@@ -10,7 +10,7 @@ export const gourmetHome = {
   accent: '#FF6B35',
   accentSoft: '#FF8C5A',
   heroFallback: ['#FF6B35', '#C2410C'] as const,
-  statAgno: '#6366F1',
+  statAgno: '#0F3D68',
   statOpen: '#F59E0B',
 };
 

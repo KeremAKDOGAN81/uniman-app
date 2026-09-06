@@ -21,8 +21,10 @@ import {
   getUserProfile,
   getActiveSemester,
   getMorningSummaryEnabled,
+  getLetterScale,
   setActiveSemester as persistActiveSemester,
   setMorningSummaryEnabled as persistMorningSummaryEnabled,
+  setLetterScale as persistLetterScale,
   initDb,
   insertAttendance,
   insertAttendanceFull,
@@ -51,7 +53,7 @@ import {
 import { isProfileComplete } from '@/lib/profile';
 import { colorForCourseName } from '@/lib/courseColor';
 import { hasAttendanceForName, hasGradeForName } from '@/lib/courseCatalog';
-import { letterFromScore } from '@/lib/gpa';
+import { letterFromScore, type LetterScaleId } from '@/lib/gpa';
 import { buildMorningSummary } from '@/lib/morningSummary';
 import {
   cancelMorningSummaryNotification,
@@ -69,6 +71,7 @@ import type {
   Note,
   Reminder,
   ReminderKind,
+  ReminderLeadHours,
   ScheduleItem,
   ThemeName,
   UserProfile,
@@ -90,9 +93,11 @@ type AppState = {
   notes: Note[];
   activeSemester: string;
   morningSummaryEnabled: boolean;
+  letterScale: LetterScaleId;
   hydrate: () => Promise<void>;
   refreshMorningSummary: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
+  setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
   setActiveSemester: (value: string) => Promise<void>;
   toggleTheme: () => Promise<void>;
@@ -144,10 +149,17 @@ type AppState = {
     kind: ReminderKind;
     dueAt: Date;
     courseName?: string;
+    leadHours?: ReminderLeadHours;
   }) => Promise<{ notified: boolean }>;
   updateReminder: (
     id: number,
-    input: { title: string; kind: ReminderKind; dueAt: Date; courseName?: string }
+    input: {
+      title: string;
+      kind: ReminderKind;
+      dueAt: Date;
+      courseName?: string;
+      leadHours?: ReminderLeadHours;
+    }
   ) => Promise<{ notified: boolean }>;
   toggleReminder: (id: number) => Promise<void>;
   removeReminder: (id: number) => Promise<void>;
@@ -205,7 +217,7 @@ async function syncMorningSummary(input: {
 }
 
 async function loadAll() {
-  const [courses, schedule, reminders, examTargets, attendance, notes, theme, onboardingDone, introDone, profile, activeSemester, morningSummaryEnabled] =
+  const [courses, schedule, reminders, examTargets, attendance, notes, theme, onboardingDone, introDone, profile, activeSemester, morningSummaryEnabled, letterScale] =
     await Promise.all([
       getCourses(),
       getSchedule(),
@@ -219,6 +231,7 @@ async function loadAll() {
       getUserProfile(),
       getActiveSemester(),
       getMorningSummaryEnabled(),
+      getLetterScale(),
     ]);
   const profileComplete = isProfileComplete(profile);
   return {
@@ -235,6 +248,7 @@ async function loadAll() {
     profileComplete,
     activeSemester,
     morningSummaryEnabled,
+    letterScale,
   };
 }
 
@@ -253,6 +267,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   notes: [],
   activeSemester: '2025-2026 Güz',
   morningSummaryEnabled: true,
+  letterScale: 'yok',
 
   hydrate: async () => {
     await initDb();
@@ -274,6 +289,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     await persistMorningSummaryEnabled(enabled);
     set({ morningSummaryEnabled: enabled });
     await get().refreshMorningSummary();
+  },
+
+  setLetterScale: async (scale) => {
+    await persistLetterScale(scale);
+    set({ letterScale: scale });
   },
 
   setTheme: async (theme) => {
@@ -321,7 +341,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addCourse: async (input) => {
-    const letter = input.letter ?? letterFromScore(input.score100 ?? 0);
+    const letter = input.letter ?? letterFromScore(input.score100 ?? 0, get().letterScale);
     const course = await insertCourse({
       name: input.name,
       ects: input.ects,
@@ -332,7 +352,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   updateCourse: async (id, input) => {
-    const letter = input.letter ?? letterFromScore(input.score100 ?? 0);
+    const letter = input.letter ?? letterFromScore(input.score100 ?? 0, get().letterScale);
     await updateCourseRow(id, {
       name: input.name,
       ects: input.ects,
@@ -459,10 +479,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addReminder: async (input) => {
+    const leadHours = input.leadHours ?? 0;
     const notificationId = await scheduleReminderNotification({
       title: input.title,
       kind: input.kind,
       dueAt: input.dueAt,
+      leadHours,
     });
     const reminder = await insertReminder({
       title: input.title,
@@ -470,6 +492,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       dueAt: input.dueAt.toISOString(),
       notificationId,
       courseName: input.courseName,
+      leadHours,
     });
     set({
       reminders: [...get().reminders, reminder].sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
@@ -495,6 +518,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               title: current.title,
               kind: current.kind,
               dueAt,
+              leadHours: current.leadHours,
             })
           : null;
       await updateReminderNotification(id, notificationId);
@@ -522,12 +546,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     const current = get().reminders.find((item) => item.id === id);
     if (!current) return { notified: false };
     await cancelReminderNotification(current.notificationId);
+    const leadHours = input.leadHours ?? current.leadHours;
     const notificationId =
       !current.done && input.dueAt.getTime() > Date.now()
         ? await scheduleReminderNotification({
             title: input.title,
             kind: input.kind,
             dueAt: input.dueAt,
+            leadHours,
           })
         : null;
     await updateReminderRow(id, {
@@ -536,6 +562,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       dueAt: input.dueAt.toISOString(),
       notificationId,
       courseName: input.courseName ?? current.courseName,
+      leadHours,
     });
     set({
       reminders: get()
@@ -548,6 +575,7 @@ export const useAppStore = create<AppState>((set, get) => ({
                 dueAt: input.dueAt.toISOString(),
                 notificationId,
                 courseName: input.courseName?.trim() ?? item.courseName,
+                leadHours,
               }
             : item
         )
@@ -718,6 +746,9 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (typeof data.morningSummaryEnabled === 'boolean') {
       await persistMorningSummaryEnabled(data.morningSummaryEnabled);
     }
+    if (data.letterScale) {
+      await persistLetterScale(data.letterScale);
+    }
 
     for (const course of data.courses) {
       await insertCourse({
@@ -785,12 +816,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     for (const reminder of data.reminders) {
       const dueAt = new Date(reminder.dueAt);
       if (Number.isNaN(dueAt.getTime())) continue;
+      const leadHours = reminder.leadHours === 1 || reminder.leadHours === 24 ? reminder.leadHours : 0;
       const notificationId =
         !reminder.done && dueAt.getTime() > Date.now()
           ? await scheduleReminderNotification({
               title: reminder.title,
               kind: reminder.kind,
               dueAt,
+              leadHours,
             })
           : null;
       const row = await insertReminder({
@@ -799,6 +832,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         dueAt: dueAt.toISOString(),
         notificationId,
         courseName: reminder.courseName,
+        leadHours,
       });
       if (reminder.done) {
         await setReminderDone(row.id, true);

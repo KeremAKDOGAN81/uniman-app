@@ -1,26 +1,21 @@
 import { useMemo } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useRouter } from 'expo-router';
 
 import {
-  EduExamCountdownCard,
   EduHomeTopBar,
   EduJoinHero,
-  EduListRow,
-  EduOngoingCourseCard,
   EduSectionTitle,
-  EduUnifiedCourseCard,
   greetingForHour,
 } from '@/components/edu';
 import { SwipeTabShell } from '@/components/SwipeTabShell';
-import { useColors } from '@/components/ui';
+import { PrimaryButton, useColors } from '@/components/ui';
 import { hrefForSwipeTab } from '@/constants/swipeTabs';
+import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { buildCourseCatalog } from '@/lib/courseCatalog';
-import { eduCardShadow, emojiForCourse, progressToneForColor } from '@/lib/courseColor';
+import { cardRadius, eduCardShadow } from '@/lib/courseColor';
 import {
-  formatCountdown,
-  formatDateTime,
   formatDurationMinutes,
   minutesFromClock,
   minutesUntilEnd,
@@ -28,52 +23,25 @@ import {
   pickNowAndNext,
   todayWeekday,
 } from '@/lib/dates';
-import { findNextExam } from '@/lib/homeInsights';
 import { displayName, profileSubtitle } from '@/lib/profile';
-import { computeGpa100, computeGpa4, formatGpa } from '@/lib/gpa';
-import { filterCoursesBySemester } from '@/lib/semester';
-import type { Reminder, ScheduleItem } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
-
-function classDuration(item: ScheduleItem): string {
-  const start = minutesFromClock(item.startTime);
-  const end = minutesFromClock(item.endTime);
-  if (start === null || end === null || end <= start) return '—';
-  return formatDurationMinutes(end - start);
-}
-
-function courseBadges(entry: ReturnType<typeof buildCourseCatalog>[number]): string[] {
-  const badges: string[] = [];
-  if (entry.scheduleCount > 0) badges.push('Program');
-  if (entry.hasGrade) badges.push(entry.gradeLetter ?? 'AGNO');
-  if (entry.hasAttendance) badges.push('Devamsızlık');
-  if (entry.hasExamTarget) badges.push('Final');
-  if (entry.noteCount > 0) badges.push(`${entry.noteCount} not`);
-  return badges.length > 0 ? badges : ['Ders'];
-}
 
 export default function HomeScreen() {
   const c = useColors();
-  const courses = useAppStore((state) => state.courses);
   const schedule = useAppStore((state) => state.schedule);
   const reminders = useAppStore((state) => state.reminders);
-  const attendance = useAppStore((state) => state.attendance);
-  const examTargets = useAppStore((state) => state.examTargets);
-  const notes = useAppStore((state) => state.notes);
-  const activeSemester = useAppStore((state) => state.activeSemester);
   const profile = useAppStore((state) => state.profile);
   const router = useRouter();
   const now = useClock(30000);
   const today = todayWeekday();
-  const todaysClasses = today ? schedule.filter((item) => item.weekday === today) : [];
+  const todaysClasses = useMemo(() => {
+    const rows = today ? schedule.filter((item) => item.weekday === today) : [];
+    return [...rows].sort((a, b) => (minutesFromClock(a.startTime) ?? 0) - (minutesFromClock(b.startTime) ?? 0));
+  }, [schedule, today]);
   const { current, next } = pickNowAndNext(todaysClasses, now);
   const openReminders = reminders.filter((item) => !item.done);
   const greeting = useMemo(() => greetingForHour(now.getHours()), [now]);
-  const semesterCourses = useMemo(
-    () => filterCoursesBySemester(courses, activeSemester),
-    [courses, activeSemester]
-  );
-  const gpa4 = computeGpa4(semesterCourses);
+
   const joinedToday = useMemo(() => {
     if (todaysClasses.length === 0) return 0;
     if (current) {
@@ -87,13 +55,6 @@ export default function HomeScreen() {
     return todaysClasses.length;
   }, [todaysClasses, current, next]);
 
-  const nextExam = useMemo(() => findNextExam(reminders, now), [reminders, now]);
-
-  const catalog = useMemo(
-    () => buildCourseCatalog({ courses, schedule, attendance, examTargets, notes, reminders }),
-    [courses, schedule, attendance, examTargets, notes, reminders]
-  );
-
   const hero = useMemo(() => {
     if (current) {
       const left = minutesUntilEnd(current, now) ?? 0;
@@ -102,7 +63,8 @@ export default function HomeScreen() {
         subtitle: current.room || 'Ders devam ediyor',
         button: 'Derse git',
         time: current.endTime,
-        action: () => router.navigate(hrefForSwipeTab('schedule') as never),
+        action: () =>
+          router.push({ pathname: '/course', params: { name: current.title } } as never),
       };
     }
     if (next) {
@@ -110,16 +72,17 @@ export default function HomeScreen() {
       return {
         title: `${next.title} — ${formatDurationMinutes(until)} sonra`,
         subtitle: next.room || 'Sıradaki ders',
-        button: 'Programa git',
+        button: 'Derse git',
         time: next.startTime,
-        action: () => router.navigate(hrefForSwipeTab('schedule') as never),
+        action: () =>
+          router.push({ pathname: '/course', params: { name: next.title } } as never),
       };
     }
-    if (today === null) {
+    if ((today === 'Cumartesi' || today === 'Pazar') && todaysClasses.length === 0) {
       return {
         title: 'Hafta sonu — program duruyor',
-        subtitle: 'Pazartesi gelince burası dolacak',
-        button: 'Program kur',
+        subtitle: schedule.length ? 'Pazartesi gelince burası dolacak' : 'İstersen Cumartesi dersi de ekleyebilirsin',
+        button: schedule.length ? 'Program' : 'Program kur',
         time: null,
         action: () => router.navigate(hrefForSwipeTab('schedule') as never),
       };
@@ -127,7 +90,7 @@ export default function HomeScreen() {
     if (todaysClasses.length === 0) {
       return {
         title: 'Bugün ders yok',
-        subtitle: `${today} için program ekle`,
+        subtitle: today ? `${today} için program ekle` : 'Program ekle',
         button: 'Ders ekle',
         time: null,
         action: () => router.navigate(hrefForSwipeTab('schedule') as never),
@@ -140,61 +103,7 @@ export default function HomeScreen() {
       time: null,
       action: () => router.navigate(hrefForSwipeTab('schedule') as never),
     };
-  }, [current, next, today, todaysClasses.length, now, router]);
-
-  const ongoingCards = useMemo(() => {
-    const cards: {
-      key: string;
-      emoji: string;
-      color: string;
-      title: string;
-      subtitle: string;
-      tags: string[];
-      progress: string;
-      progressColor: string;
-      onPress: () => void;
-    }[] = [];
-    todaysClasses.slice(0, 4).forEach((item) => {
-      const courseColor = item.color || c.accent;
-      cards.push({
-        key: `c-${item.id}`,
-        emoji: emojiForCourse(item.title),
-        color: courseColor,
-        title: item.title,
-        subtitle: `${item.startTime} – ${item.endTime}`,
-        tags: [item.weekday.slice(0, 3)],
-        progress: classDuration(item),
-        progressColor: progressToneForColor(courseColor),
-        onPress: () => router.navigate(hrefForSwipeTab('schedule') as never),
-      });
-    });
-    return cards;
-  }, [todaysClasses, router, c.accent]);
-
-  const feedItems = useMemo(() => {
-    const rows: { key: string; emoji: string; title: string; subtitle: string; accent: string; onPress: () => void }[] = [];
-    openReminders.slice(0, 3).forEach((item: Reminder) => {
-      rows.push({
-        key: `r-${item.id}`,
-        emoji: item.kind === 'sinav' ? '🎯' : '📋',
-        title: item.title,
-        subtitle: `${formatDateTime(item.dueAt)} · ${formatCountdown(item.dueAt, now)}`,
-        accent: item.kind === 'sinav' ? '#FF9F1C' : '#6C5CE7',
-        onPress: () => router.navigate(hrefForSwipeTab('track') as never),
-      });
-    });
-    attendance.filter((a) => a.used / a.limit >= 0.75).forEach((item) => {
-      rows.push({
-        key: `a-${item.id}`,
-        emoji: '⚠️',
-        title: item.name,
-        subtitle: `Devamsızlık ${item.used}/${item.limit}`,
-        accent: '#EF4444',
-        onPress: () => router.navigate(hrefForSwipeTab('track') as never),
-      });
-    });
-    return rows;
-  }, [openReminders, attendance, now, router]);
+  }, [current, next, today, todaysClasses.length, now, router, schedule.length]);
 
   return (
     <SwipeTabShell tab="index">
@@ -208,15 +117,6 @@ export default function HomeScreen() {
           onSettings={() => router.push('/settings' as never)}
         />
 
-        {nextExam ? (
-          <EduExamCountdownCard
-            title={nextExam.title}
-            countdown={nextExam.countdown}
-            dateLabel={nextExam.dateLabel}
-            onPress={() => router.navigate(hrefForSwipeTab('track') as never)}
-          />
-        ) : null}
-
         <EduJoinHero
           title={hero.title}
           subtitle={hero.subtitle}
@@ -227,104 +127,119 @@ export default function HomeScreen() {
           onPress={hero.action}
         />
 
-        {catalog.length > 0 ? (
-          <View style={{ gap: 10 }}>
-            <EduSectionTitle title="Derslerim" action="Program" onAction={() => router.navigate(hrefForSwipeTab('schedule') as never)} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-              {catalog.slice(0, 8).map((entry) => (
-                <EduUnifiedCourseCard
-                  key={entry.normalized}
-                  emoji={entry.emoji}
-                  color={entry.color}
-                  name={entry.name}
-                  badges={courseBadges(entry)}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/course',
-                      params: { name: entry.name },
-                    } as never)
-                  }
-                />
-              ))}
-            </ScrollView>
+        {schedule.length === 0 ? (
+          <View
+            style={{
+              backgroundColor: c.card,
+              borderRadius: cardRadius,
+              padding: 18,
+              borderWidth: 1,
+              borderColor: c.line,
+              gap: 12,
+              ...eduCardShadow,
+            }}>
+            <Text style={{ color: c.text, ...type.section }}>İlk adım: programını kur</Text>
+            <Text style={{ color: c.muted, ...type.body, lineHeight: 21 }}>
+              Bugünkü derslerini ekle; ana sayfa buradan dolacak.
+            </Text>
+            <PrimaryButton
+              label="Programa ilk dersi ekle"
+              onPress={() => router.navigate(hrefForSwipeTab('schedule') as never)}
+            />
           </View>
-        ) : null}
-
-        {todaysClasses.length > 0 ? (
-          <>
+        ) : (
+          <View style={{ gap: 10 }}>
             <EduSectionTitle
-              title="Bugünkü dersler"
-              action="Tümü"
+              title="Günün dersleri"
+              action="Program"
               onAction={() => router.navigate(hrefForSwipeTab('schedule') as never)}
             />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
-              {ongoingCards.map((card) => (
-                <EduOngoingCourseCard
-                  key={card.key}
-                  emoji={card.emoji}
-                  iconColor={card.color}
-                  title={card.title}
-                  subtitle={card.subtitle}
-                  tags={card.tags}
-                  progressLabel={card.progress}
-                  progressColor={card.progressColor}
-                  onPress={card.onPress}
-                />
-              ))}
-            </ScrollView>
-          </>
-        ) : null}
-
-        {semesterCourses.length > 0 ? (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: c.card,
-                borderRadius: 28,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: c.line,
-                ...eduCardShadow,
-              }}>
-              <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700' }}>AGNO</Text>
-              <Text style={{ color: c.text, fontSize: 28, fontWeight: '900', marginTop: 4 }}>{formatGpa(gpa4)}</Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>
-                {formatGpa(computeGpa100(semesterCourses), 1)} / 100 · {activeSemester}
-              </Text>
-            </View>
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: c.card,
-                borderRadius: 28,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: c.line,
-                ...eduCardShadow,
-              }}>
-              <Text style={{ color: c.muted, fontSize: 12, fontWeight: '700' }}>Hatırlatma</Text>
-              <Text style={{ color: c.text, fontSize: 28, fontWeight: '900', marginTop: 4 }}>{openReminders.length}</Text>
-              <Text style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>açık</Text>
-            </View>
+            {todaysClasses.length === 0 ? (
+              <View
+                style={{
+                  backgroundColor: c.card,
+                  borderRadius: cardRadius,
+                  padding: 18,
+                  borderWidth: 1,
+                  borderColor: c.line,
+                  ...eduCardShadow,
+                }}>
+                <Text style={{ color: c.text, ...type.bodyStrong }}>Bugün için kayıt yok</Text>
+                <Text style={{ color: c.muted, ...type.body, marginTop: 6, lineHeight: 20 }}>
+                  Program sekmesinden {today ?? 'bu güne'} ders ekleyebilirsin.
+                </Text>
+              </View>
+            ) : (
+              todaysClasses.map((item, index) => {
+                const isLive = current?.id === item.id;
+                const isNext = !isLive && next?.id === item.id;
+                return (
+                  <Animated.View
+                    key={item.id}
+                    entering={FadeInDown.delay(40 * index).duration(320).springify()}>
+                    <Pressable
+                      onPress={() =>
+                        router.push({
+                          pathname: '/course',
+                          params: { name: item.title },
+                        } as never)
+                      }
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        backgroundColor: c.card,
+                        borderRadius: cardRadius,
+                        borderWidth: 1,
+                        borderColor: isLive ? c.accent : c.line,
+                        overflow: 'hidden',
+                        ...eduCardShadow,
+                      }}>
+                      <View style={{ width: 4, alignSelf: 'stretch', backgroundColor: item.color || c.accent }} />
+                      <View style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 14, gap: 4 }}>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                          <Text style={{ color: c.accent, ...type.bodyStrong, fontSize: 13 }}>
+                            {item.startTime} – {item.endTime}
+                          </Text>
+                          {isLive ? (
+                            <View
+                              style={{
+                                backgroundColor: `${c.accent}14`,
+                                borderRadius: 999,
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                              }}>
+                              <Text style={{ color: c.accent, fontSize: 10, fontWeight: '800' }}>ŞİMDİ</Text>
+                            </View>
+                          ) : null}
+                          {isNext ? (
+                            <View
+                              style={{
+                                backgroundColor: c.bg,
+                                borderRadius: 999,
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                                borderWidth: 1,
+                                borderColor: c.line,
+                              }}>
+                              <Text style={{ color: c.muted, fontSize: 10, fontWeight: '800' }}>SIRADA</Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={{ color: c.text, ...type.bodyStrong }} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
+                          {item.room?.trim() ? item.room : 'Sınıf belirtilmedi'}
+                        </Text>
+                      </View>
+                      <Text style={{ color: c.muted, paddingRight: 12, fontSize: 16 }}>›</Text>
+                    </Pressable>
+                  </Animated.View>
+                );
+              })
+            )}
           </View>
-        ) : null}
-
-        {feedItems.length > 0 ? (
-          <View style={{ gap: 10 }}>
-            <EduSectionTitle title="Yaklaşan" action="Takip" onAction={() => router.navigate(hrefForSwipeTab('track') as never)} />
-            {feedItems.map((row) => (
-              <EduListRow
-                key={row.key}
-                emoji={row.emoji}
-                title={row.title}
-                subtitle={row.subtitle}
-                accent={row.accent}
-                onPress={row.onPress}
-              />
-            ))}
-          </View>
-        ) : null}
+        )}
       </ScrollView>
     </SwipeTabShell>
   );

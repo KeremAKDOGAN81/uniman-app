@@ -2,7 +2,6 @@ import { COURSE_COLORS } from '@/lib/types';
 
 export { COURSE_COLORS };
 
-/** EduAi paleti — her ders adına tutarlı renk. */
 export function normalizeCourseName(name: string): string {
   return name.trim().toLocaleLowerCase('tr');
 }
@@ -34,25 +33,26 @@ export function emojiForCourse(name: string): string {
   return EMOJI_POOL[hash % EMOJI_POOL.length];
 }
 
-/** Kart alt şeridi — ders rengine uyumlu ikinci ton. */
 export function progressToneForColor(color: string): string {
   const tones: Record<string, string> = {
-    '#6C5CE7': '#22C55E',
-    '#3B82F6': '#14B8A6',
-    '#EF4444': '#FF9F1C',
-    '#22C55E': '#6C5CE7',
-    '#FF9F1C': '#EF4444',
-    '#EC4899': '#6C5CE7',
-    '#14B8A6': '#3B82F6',
-    '#F97316': '#22C55E',
+    '#0F3D68': '#0F766E',
+    '#1D4ED8': '#0369A1',
+    '#0F766E': '#15803D',
+    '#C2410C': '#B45309',
+    '#DC2626': '#C2410C',
+    '#0369A1': '#1D4ED8',
+    '#15803D': '#0F766E',
+    '#B45309': '#C2410C',
   };
-  return tones[color] ?? '#6C5CE7';
+  return tones[color] ?? '#0F766E';
 }
 
 export const eduCardShadow = {
-  shadowColor: '#6C5CE7',
-  shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.08,
-  shadowRadius: 16,
-  elevation: 4,
+  shadowColor: '#0F172A',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.04,
+  shadowRadius: 8,
+  elevation: 1,
 } as const;
+
+export const cardRadius = 16;

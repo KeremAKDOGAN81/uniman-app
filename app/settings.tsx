@@ -6,7 +6,9 @@ import { useRouter } from 'expo-router';
 
 import { BackupCard } from '@/components/BackupCard';
 import { Card, Chip, Field, GhostButton, Muted, PrimaryButton, Screen, Title, useColors } from '@/components/ui';
+import { LETTER_SCALE_PRESETS, type LetterScaleId } from '@/lib/gpa';
 import { isProfileComplete } from '@/lib/profile';
+import { sanitizePersonName } from '@/lib/personName';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -16,7 +18,9 @@ export default function SettingsScreen() {
   const theme = useAppStore((state) => state.theme);
   const activeSemester = useAppStore((state) => state.activeSemester);
   const morningSummaryEnabled = useAppStore((state) => state.morningSummaryEnabled);
+  const letterScale = useAppStore((state) => state.letterScale);
   const setMorningSummaryEnabled = useAppStore((state) => state.setMorningSummaryEnabled);
+  const setLetterScale = useAppStore((state) => state.setLetterScale);
   const setActiveSemester = useAppStore((state) => state.setActiveSemester);
   const profile = useAppStore((state) => state.profile);
   const setTheme = useAppStore((state) => state.setTheme);
@@ -44,8 +48,8 @@ export default function SettingsScreen() {
 
   const onSaveProfile = async () => {
     const next = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
+      firstName: sanitizePersonName(firstName),
+      lastName: sanitizePersonName(lastName),
       department: department.trim(),
       university: university.trim(),
       year: year.trim(),
@@ -54,6 +58,8 @@ export default function SettingsScreen() {
       Alert.alert('Eksik bilgi', 'Ad, soyad ve bölüm alanları zorunludur.');
       return;
     }
+    setFirstName(next.firstName);
+    setLastName(next.lastName);
     await saveProfile(next);
     Alert.alert('Kaydedildi', 'Profil bilgilerin güncellendi.');
   };
@@ -85,8 +91,28 @@ export default function SettingsScreen() {
           <Card style={{ gap: 10 }} animationDelay={40}>
             <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Profil</Text>
             <Muted>Ana sayfada görünen adın ve bölüm bilgilerin.</Muted>
-            <Field label="Ad" value={firstName} onChangeText={setFirstName} placeholder="Ad" autoCapitalize="words" />
-            <Field label="Soyad" value={lastName} onChangeText={setLastName} placeholder="Soyad" autoCapitalize="words" />
+            <Field
+              label="Ad"
+              value={firstName}
+              onChangeText={setFirstName}
+              placeholder="Ad"
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              autoComplete="off"
+              textContentType="none"
+            />
+            <Field
+              label="Soyad"
+              value={lastName}
+              onChangeText={setLastName}
+              placeholder="Soyad"
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              autoComplete="off"
+              textContentType="none"
+            />
             <Field label="Bölüm" value={department} onChangeText={setDepartment} placeholder="Bölüm" autoCapitalize="words" />
             <Field label="Üniversite" value={university} onChangeText={setUniversity} placeholder="Üniversite" autoCapitalize="words" />
             <Field label="Sınıf" value={year} onChangeText={setYear} placeholder="2. sınıf" />
@@ -103,6 +129,24 @@ export default function SettingsScreen() {
               placeholder="2025-2026 Güz"
             />
             <PrimaryButton label="Dönemi kaydet" onPress={() => setActiveSemester(semesterDraft)} />
+          </Card>
+
+          <Card style={{ gap: 10 }} animationDelay={105}>
+            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Harf notu eşikleri</Text>
+            <Muted>100’lük nottan harf üretimi fakültelere göre değişir. Preset seç; AGNO eklerken buna göre hesaplanır.</Muted>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {LETTER_SCALE_PRESETS.map((preset) => (
+                <Chip
+                  key={preset.id}
+                  label={preset.label}
+                  selected={letterScale === preset.id}
+                  onPress={() => void setLetterScale(preset.id as LetterScaleId)}
+                />
+              ))}
+            </View>
+            <Muted>
+              {LETTER_SCALE_PRESETS.find((preset) => preset.id === letterScale)?.hint ?? ''}
+            </Muted>
           </Card>
 
           <Card style={{ gap: 10 }} animationDelay={120}>

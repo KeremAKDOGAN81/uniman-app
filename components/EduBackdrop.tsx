@@ -2,7 +2,7 @@ import { View } from 'react-native';
 
 import { useColors } from '@/components/ui';
 
-/** EduAi arka plan lekeleri */
+/** Quiet paper backdrop — no purple Edu blobs */
 export function EduBackdrop() {
   const c = useColors();
   return (
@@ -10,23 +10,12 @@ export function EduBackdrop() {
       <View
         style={{
           position: 'absolute',
-          top: -60,
-          right: -40,
-          width: 200,
-          height: 200,
+          top: -80,
+          right: -50,
+          width: 180,
+          height: 180,
           borderRadius: 999,
-          backgroundColor: `${c.accent}12`,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 180,
-          left: -70,
-          width: 160,
-          height: 160,
-          borderRadius: 999,
-          backgroundColor: `${c.pink}10`,
+          backgroundColor: `${c.accent}08`,
         }}
       />
     </View>

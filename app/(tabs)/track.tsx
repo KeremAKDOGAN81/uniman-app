@@ -14,7 +14,6 @@ import {
   EduProgressCard,
   EduSectionTitle,
   EduSegmentPills,
-  EduStatTile,
   eduGradients,
 } from '@/components/edu';
 import {
@@ -29,16 +28,22 @@ import {
 } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { collectCourseNames } from '@/lib/courseCatalog';
-import { attendanceSubtitle, statAttendanceWarnings, statOpenReminders } from '@/lib/copy';
+import { attendanceSubtitle } from '@/lib/copy';
 import { colorForCourseName, emojiForCourse } from '@/lib/courseColor';
 import { formatCountdown, formatDateTime, formatMissedDay, isUpcoming, parseLocalDateTime, toDateInput } from '@/lib/dates';
 import { findNextExam } from '@/lib/homeInsights';
 import { hapticSuccess } from '@/lib/haptics';
-import type { ReminderKind } from '@/lib/types';
+import type { ReminderKind, ReminderLeadHours } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 import { useClock } from '@/hooks/useClock';
 
 type ReminderFilter = 'open' | 'past' | 'done' | 'all';
+
+const LEAD_OPTIONS: { hours: ReminderLeadHours; label: string }[] = [
+  { hours: 0, label: 'Yok' },
+  { hours: 1, label: '1 saat kala' },
+  { hours: 24, label: '1 gün kala' },
+];
 
 export default function TrackScreen() {
   const c = useColors();
@@ -70,21 +75,7 @@ export default function TrackScreen() {
     [courses, schedule, attendance, examTargets, notes, reminders]
   );
 
-  const openReminders = useMemo(
-    () => reminders.filter((item) => !item.done && isUpcoming(item.dueAt)),
-    [reminders]
-  );
-  const attendanceWarnings = useMemo(
-    () => attendance.filter((item) => item.used / item.limit >= 0.75).length,
-    [attendance]
-  );
-
   const nextExam = useMemo(() => findNextExam(reminders, now), [reminders, now]);
-  const reminderStat = useMemo(() => statOpenReminders(openReminders.length), [openReminders.length]);
-  const attendanceStat = useMemo(
-    () => statAttendanceWarnings(attendanceWarnings),
-    [attendanceWarnings]
-  );
 
   const filteredReminders = useMemo(() => {
     return reminders.filter((item) => {
@@ -96,13 +87,16 @@ export default function TrackScreen() {
   }, [reminders, reminderFilter]);
 
   const [editingReminderId, setEditingReminderId] = useState<number | null>(null);
+  const [reminderFormOpen, setReminderFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [linkedCourse, setLinkedCourse] = useState('');
   const [kind, setKind] = useState<ReminderKind>('sinav');
   const [date, setDate] = useState(toDateInput());
   const [time, setTime] = useState('09:00');
+  const [leadHours, setLeadHours] = useState<ReminderLeadHours>(24);
 
   const [editingAttendanceId, setEditingAttendanceId] = useState<number | null>(null);
+  const [attendanceFormOpen, setAttendanceFormOpen] = useState(false);
   const [pickingAttendanceId, setPickingAttendanceId] = useState<number | null>(null);
   const [absenceDate, setAbsenceDate] = useState(toDateInput());
   const [courseName, setCourseName] = useState('');
@@ -112,6 +106,7 @@ export default function TrackScreen() {
       setTab('hatirlatma');
       setLinkedCourse(courseParam.trim());
       setTitle(`${courseParam.trim()} hatırlatması`);
+      setReminderFormOpen(true);
     }
   }, [courseParam]);
 
@@ -127,11 +122,14 @@ export default function TrackScreen() {
     setKind('sinav');
     setDate(toDateInput());
     setTime('09:00');
+    setLeadHours(24);
+    setReminderFormOpen(false);
   };
 
   const resetAttendanceForm = () => {
     setEditingAttendanceId(null);
     setCourseName('');
+    setAttendanceFormOpen(false);
     setLimit('4');
   };
 
@@ -157,12 +155,14 @@ export default function TrackScreen() {
             kind,
             dueAt,
             courseName: linkedCourse.trim() || name,
+            leadHours,
           })
         : await addReminder({
             title: name,
             kind,
             dueAt,
             courseName: linkedCourse.trim() || name,
+            leadHours,
           });
     resetReminderForm();
     hapticSuccess();
@@ -228,33 +228,10 @@ export default function TrackScreen() {
           <ScrollView contentContainerStyle={{ paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false}>
             <EduPageHeader
               badge="Takip"
-              subtitle="Sınav, ödev hatırlatmaları ve devamsızlık."
+              title="Hatırlatma ve devam"
+              subtitle="Sınav ile ödev tarihlerini planla; her ders için devamsızlık hakkını ve gelmediğin günleri takip et."
               accentColor={c.warning}
             />
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <EduStatTile
-                label={reminderStat.label}
-                value={reminderStat.value}
-                hint={reminderStat.hint}
-                gradient={eduGradients.sunset}
-              />
-              <EduStatTile
-                label={attendanceStat.label}
-                value={attendanceStat.value}
-                hint={attendanceStat.hint}
-                gradient={attendanceWarnings > 0 ? (['#EF4444', '#F97316'] as const) : eduGradients.mint}
-              />
-            </View>
-
-            {tab === 'hatirlatma' && nextExam ? (
-              <EduHeroBanner
-                badge="SIRADAKİ SINAV"
-                title={nextExam.title}
-                subtitle={`${nextExam.countdown} · ${nextExam.dateLabel}`}
-                colors={eduGradients.sunset}
-              />
-            ) : null}
 
             <EduSegmentPills
               options={[
@@ -265,12 +242,25 @@ export default function TrackScreen() {
               onChange={(key) => setTab(key as 'hatirlatma' | 'devamsizlik')}
             />
 
+            {tab === 'hatirlatma' && nextExam ? (
+              <EduHeroBanner
+                badge="SIRADAKİ SINAV"
+                title={nextExam.title}
+                subtitle={`${nextExam.countdown} · ${nextExam.dateLabel}`}
+                colors={eduGradients.sunset}
+              />
+            ) : null}
+
             {tab === 'hatirlatma' ? (
               <>
                 <EduFormCard
                   title={editingReminderId !== null ? 'Hatırlatmayı düzenle' : 'Yeni hatırlatma'}
                   accent={kindAccent}
-                  emoji={kindEmoji}>
+                  emoji={kindEmoji}
+                  collapsible
+                  open={reminderFormOpen || editingReminderId !== null}
+                  onOpenChange={setReminderFormOpen}
+                  collapsedHint="Dokunarak sınav veya ödev planı ekle">
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Chip label="Sınav" selected={kind === 'sinav'} color={c.warning} onPress={() => setKind('sinav')} />
                     <Chip label="Ödev" selected={kind === 'odev'} color={c.blue} onPress={() => setKind('odev')} />
@@ -305,6 +295,20 @@ export default function TrackScreen() {
                       setTime(nextTime);
                     }}
                   />
+                  <View style={{ gap: 6 }}>
+                    <Muted>Erken hatırlat</Muted>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                      {LEAD_OPTIONS.map((option) => (
+                        <Chip
+                          key={option.hours}
+                          label={option.label}
+                          selected={leadHours === option.hours}
+                          color={kindAccent}
+                          onPress={() => setLeadHours(option.hours)}
+                        />
+                      ))}
+                    </ScrollView>
+                  </View>
                   <PrimaryButton
                     label={editingReminderId !== null ? 'Güncelle' : 'Planla'}
                     onPress={onSaveReminder}
@@ -318,9 +322,7 @@ export default function TrackScreen() {
                   <EmptyState
                     emoji="🔔"
                     title="Hatırlatma yok"
-                    body="Sınav veya ödev tarihi ekle; zamanı gelince bildirim alırsın."
-                    actionLabel="Hatırlatma oluştur"
-                    onAction={() => setTitle(kind === 'sinav' ? 'Matematik vize' : 'Proje teslimi')}
+                    body="Yukarıdaki formu açıp sınav veya ödev tarihi ekle; zamanı gelince bildirim alırsın."
                   />
                 ) : (
                   <>
@@ -363,10 +365,12 @@ export default function TrackScreen() {
                                   setTitle(item.title);
                                   setLinkedCourse(item.courseName);
                                   setKind(item.kind);
+                                  setLeadHours(item.leadHours);
                                   setDate(toDateInput(due));
                                   setTime(
                                     `${String(due.getHours()).padStart(2, '0')}:${String(due.getMinutes()).padStart(2, '0')}`
                                   );
+                                  setReminderFormOpen(true);
                                 }}
                               />
                               <GhostButton
@@ -391,7 +395,11 @@ export default function TrackScreen() {
                 <EduFormCard
                   title={editingAttendanceId !== null ? 'Dersi düzenle' : 'Devamsızlık takibi'}
                   accent={c.danger}
-                  emoji="📉">
+                  emoji="📉"
+                  collapsible
+                  open={attendanceFormOpen || editingAttendanceId !== null}
+                  onOpenChange={setAttendanceFormOpen}
+                  collapsedHint="Dokunarak ders ve maksimum hak ekle">
                   <Field label="Dersin adı" value={courseName} onChangeText={setCourseName} placeholder="Algoritma" />
                   {courseSuggestions.length > 0 ? (
                     <CourseChipRow names={courseSuggestions} selected={courseName} onSelect={setCourseName} />
@@ -416,12 +424,7 @@ export default function TrackScreen() {
                   <EmptyState
                     emoji="📉"
                     title="Devamsızlık takibi yok"
-                    body="Ders adı ve maksimum hak gir. İstersen gelmediğin günü de kaydet."
-                    actionLabel="Ders ekle"
-                    onAction={() => {
-                      setCourseName('Algoritma');
-                      setLimit('4');
-                    }}
+                    body="Yukarıdaki formu açıp ders adı ve maksimum hak gir. İstersen gelmediğin günü de kaydet."
                   />
                 ) : (
                   <>
@@ -478,26 +481,74 @@ export default function TrackScreen() {
                               <GhostButton label="Vazgeç" onPress={() => setPickingAttendanceId(null)} />
                             </View>
                           ) : null}
-                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                            <GhostButton label="+ Devamsızlık" onPress={() => onAddAbsence(item.id, item.name)} />
-                            <GhostButton label="− Düzelt" onPress={() => bumpAttendance(item.id, -1)} />
-                            <GhostButton
-                              label="Düzenle"
-                              onPress={() => {
-                                setEditingAttendanceId(item.id);
-                                setCourseName(item.name);
-                                setLimit(String(item.limit));
-                              }}
-                            />
-                            <GhostButton
-                              label="Sil"
-                              danger
-                              onPress={() =>
-                                confirmDelete('Devamsızlık kaydı silinsin mi?', item.name, () =>
-                                  removeAttendance(item.id)
-                                )
-                              }
-                            />
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                            {(
+                              [
+                                {
+                                  key: 'add',
+                                  label: '+ Devamsızlık',
+                                  onPress: () => onAddAbsence(item.id, item.name),
+                                  danger: false,
+                                },
+                                {
+                                  key: 'fix',
+                                  label: '− Düzelt',
+                                  onPress: () => bumpAttendance(item.id, -1),
+                                  danger: false,
+                                },
+                                {
+                                  key: 'edit',
+                                  label: 'Düzenle',
+                                  onPress: () => {
+                                    setEditingAttendanceId(item.id);
+                                    setCourseName(item.name);
+                                    setLimit(String(item.limit));
+                                    setAttendanceFormOpen(true);
+                                  },
+                                  danger: false,
+                                },
+                                {
+                                  key: 'del',
+                                  label: 'Sil',
+                                  onPress: () =>
+                                    confirmDelete('Devamsızlık kaydı silinsin mi?', item.name, () =>
+                                      removeAttendance(item.id)
+                                    ),
+                                  danger: true,
+                                },
+                              ] as const
+                            ).map((action) => (
+                              <Pressable
+                                key={action.key}
+                                onPress={action.onPress}
+                                style={({ pressed }) => ({
+                                  width: '47%',
+                                  flexGrow: 1,
+                                  minWidth: '40%',
+                                  paddingVertical: 11,
+                                  paddingHorizontal: 10,
+                                  borderRadius: 12,
+                                  alignItems: 'center',
+                                  backgroundColor: pressed
+                                    ? action.danger
+                                      ? `${c.danger}18`
+                                      : `${c.accent}12`
+                                    : action.danger
+                                      ? `${c.danger}0F`
+                                      : c.bg,
+                                  borderWidth: 1,
+                                  borderColor: action.danger ? `${c.danger}33` : c.line,
+                                })}>
+                                <Text
+                                  style={{
+                                    color: action.danger ? c.danger : c.accent,
+                                    fontWeight: '700',
+                                    fontSize: 13,
+                                  }}>
+                                  {action.label}
+                                </Text>
+                              </Pressable>
+                            ))}
                           </View>
                         </EduProgressCard>
                       );

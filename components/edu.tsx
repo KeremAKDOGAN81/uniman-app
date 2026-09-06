@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useEffect } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -9,20 +10,29 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { SymbolView } from 'expo-symbols';
 
 import { useColors } from '@/components/ui';
-import { eduCardShadow } from '@/lib/courseColor';
+import { type } from '@/constants/typography';
+import { cardRadius, eduCardShadow } from '@/lib/courseColor';
 import { hapticSelect } from '@/lib/haptics';
+import { motionSpring } from '@/lib/motion';
 
 export const eduGradients = {
-  hero: ['#A594FF', '#F0A8FF'] as const,
-  primary: ['#6C5CE7', '#9F8FFF'] as const,
-  sky: ['#38BDF8', '#6366F1'] as const,
-  sunset: ['#FF9F1C', '#F97316'] as const,
-  mint: ['#22C55E', '#14B8A6'] as const,
-  slate: ['#475569', '#1E293B'] as const,
+  hero: ['#0F3D68', '#1E5A8A'] as const,
+  primary: ['#0F3D68', '#1D4ED8'] as const,
+  sky: ['#0369A1', '#1D4ED8'] as const,
+  sunset: ['#C2410C', '#B45309'] as const,
+  mint: ['#15803D', '#0F766E'] as const,
+  slate: ['#334155', '#0F172A'] as const,
 };
 
 export function greetingForHour(hour: number): string {
@@ -85,32 +95,38 @@ export function EduPageHeader({
   const c = useColors();
   const accent = accentColor ?? c.accent;
   return (
-    <Animated.View entering={FadeInDown.duration(280)} style={{ gap: 8, marginBottom: 4 }}>
+    <Animated.View entering={FadeInDown.duration(280)} style={{ gap: 10, marginBottom: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, gap: 6 }}>
+        <View style={{ flex: 1, gap: 8 }}>
           {badge ? (
             <View
               style={{
                 alignSelf: 'flex-start',
-                backgroundColor: `${accent}20`,
-                borderRadius: 999,
+                backgroundColor: `${accent}18`,
+                borderRadius: 8,
                 paddingHorizontal: 10,
-                paddingVertical: 4,
+                paddingVertical: 5,
               }}>
-              <Text style={{ color: accent, fontWeight: '800', fontSize: 11, letterSpacing: 0.4 }}>
+              <Text
+                style={{
+                  color: accent,
+                  fontFamily: type.label.fontFamily,
+                  fontSize: 11,
+                  letterSpacing: 0.6,
+                  fontWeight: '700',
+                }}>
                 {badge.toUpperCase()}
               </Text>
             </View>
           ) : null}
-          {title ? (
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '900', letterSpacing: -0.8 }}>{title}</Text>
-          ) : null}
+          {title ? <Text style={{ color: c.text, ...type.displayTitle }}>{title}</Text> : null}
           {subtitle ? (
-            <Text style={{ color: c.muted, fontSize: 14, lineHeight: 20 }}>{subtitle}</Text>
+            <Text style={{ color: c.muted, ...type.body, lineHeight: 22, maxWidth: 340 }}>{subtitle}</Text>
           ) : null}
         </View>
         {right}
       </View>
+      <View style={{ height: 1, backgroundColor: c.line, opacity: 0.9 }} />
     </Animated.View>
   );
 }
@@ -137,7 +153,7 @@ export function EduIconButton({
       style={{
         width: 44,
         height: 44,
-        borderRadius: 22,
+        borderRadius: 14,
         backgroundColor: `${c.accent}14`,
         borderWidth: 1,
         borderColor: c.line,
@@ -166,7 +182,7 @@ export function EduSectionTitle({
   const c = useColors();
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Text style={{ color: c.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 }}>{title}</Text>
+      <Text style={{ color: c.text, ...type.section }}>{title}</Text>
       {action && onAction ? (
         <Pressable onPress={onAction} hitSlop={8}>
           <Text style={{ color: c.accent, fontWeight: '700', fontSize: 13 }}>{action}</Text>
@@ -241,45 +257,94 @@ export function EduSegmentPills({
   onChange: (key: string) => void;
 }) {
   const c = useColors();
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.key === value)
+  );
+  const fill = options[selectedIndex]?.color ?? c.accent;
+  const widthSV = useSharedValue(0);
+  const xSV = useSharedValue(0);
+
+  const move = (index: number, width: number) => {
+    if (width <= 0) return;
+    xSV.value = withSpring(index * width, {
+      ...motionSpring.soft,
+      overshootClamping: true,
+    });
+  };
+
+  useEffect(() => {
+    move(selectedIndex, widthSV.value);
+  }, [selectedIndex]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    width: widthSV.value,
+    transform: [{ translateX: xSV.value }],
+  }));
+
   return (
     <View
       style={{
-        flexDirection: 'row',
         backgroundColor: c.card,
         borderRadius: 16,
-        padding: 4,
         borderWidth: 1,
         borderColor: c.line,
-        gap: 4,
+        overflow: 'hidden',
+        padding: 4,
       }}>
-      {options.map((option) => {
-        const selected = value === option.key;
-        const fill = option.color ?? c.accent;
-        return (
-          <Pressable
-            key={option.key}
-            onPress={() => {
-              hapticSelect();
-              onChange(option.key);
-            }}
-            style={{
-              flex: 1,
+      <View
+        style={{
+          flexDirection: 'row',
+          position: 'relative',
+        }}
+        onLayout={(event) => {
+          const track = event.nativeEvent.layout.width;
+          const segment = track / Math.max(options.length, 1);
+          widthSV.value = segment;
+          xSV.value = selectedIndex * segment;
+        }}>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: 0,
               borderRadius: 12,
-              paddingVertical: 10,
-              alignItems: 'center',
-              backgroundColor: selected ? fill : 'transparent',
-            }}>
-            <Text
+              backgroundColor: fill,
+            },
+            pillStyle,
+          ]}
+        />
+        {options.map((option) => {
+          const selected = value === option.key;
+          return (
+            <Pressable
+              key={option.key}
+              onPress={() => {
+                hapticSelect();
+                onChange(option.key);
+              }}
               style={{
-                color: selected ? '#FFFFFF' : c.muted,
-                fontWeight: '800',
-                fontSize: 13,
+                flex: 1,
+                borderRadius: 12,
+                paddingVertical: 10,
+                alignItems: 'center',
+                zIndex: 1,
               }}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Text
+                style={{
+                  color: selected ? '#FFFFFF' : c.muted,
+                  fontFamily: type.bodyStrong.fontFamily,
+                  fontSize: 13,
+                }}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -299,13 +364,13 @@ export function EduStatTile({
 }) {
   const valueSize = value.length > 9 ? 18 : 28;
   const body = (
-    <FauxGradient colors={gradient} style={{ borderRadius: 22, padding: 18, minHeight: 108 }}>
+    <FauxGradient colors={gradient} style={{ borderRadius: 14, padding: 18, minHeight: 108 }}>
       <Text style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '700', fontSize: 12 }}>{label}</Text>
       <Text
         style={{
           color: '#fff',
           fontSize: valueSize,
-          fontWeight: '900',
+          fontFamily: type.bodyStrong.fontFamily,
           marginTop: 6,
           letterSpacing: -0.5,
           lineHeight: valueSize + 4,
@@ -403,7 +468,7 @@ export function EduHeroBanner({
 }) {
   const content = (
     <>
-      <FauxGradient colors={colors} style={{ borderRadius: 26, padding: 22, minHeight: 156 }}>
+      <FauxGradient colors={colors} style={{ borderRadius: 16, padding: 22, minHeight: 156 }}>
         <View
           style={{
             alignSelf: 'flex-start',
@@ -415,7 +480,7 @@ export function EduHeroBanner({
           }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 11, letterSpacing: 0.5 }}>{badge}</Text>
         </View>
-        <Text style={{ color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 }}>{title}</Text>
+        <Text style={{ color: '#fff', fontSize: 24, fontFamily: type.bodyStrong.fontFamily, letterSpacing: -0.5 }}>{title}</Text>
         <Text style={{ color: 'rgba(255,255,255,0.9)', marginTop: 8, fontSize: 14, lineHeight: 20 }}>{subtitle}</Text>
         {footer ? (
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15, marginTop: 14 }}>{footer}</Text>
@@ -483,11 +548,11 @@ export function EduGpaHero({
 }) {
   const c = useColors();
   return (
-    <FauxGradient colors={eduGradients.primary} style={{ borderRadius: 32, padding: 22, gap: 16, ...eduCardShadow }}>
+    <FauxGradient colors={eduGradients.primary} style={{ borderRadius: 16, padding: 22, gap: 16, ...eduCardShadow }}>
       <Text style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '700', fontSize: 13 }}>Dönem ortalaman</Text>
       {courseCount === 0 ? (
         <>
-          <Text style={{ color: '#fff', fontSize: 32, fontWeight: '900', letterSpacing: -0.5 }}>Hesaplanmadı</Text>
+          <Text style={{ color: '#fff', fontSize: 32, fontFamily: type.bodyStrong.fontFamily, letterSpacing: -0.5 }}>Hesaplanmadı</Text>
           <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 14, lineHeight: 20 }}>
             Ders adı, AKTS ve harf notu ekle — AGNO otomatik güncellenir.
           </Text>
@@ -496,12 +561,12 @@ export function EduGpaHero({
         <>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 20 }}>
             <View>
-              <Text style={{ color: '#fff', fontSize: 44, fontWeight: '900', letterSpacing: -1 }}>{gpa4}</Text>
+              <Text style={{ color: '#fff', fontSize: 44, fontFamily: type.bodyStrong.fontFamily, letterSpacing: -1 }}>{gpa4}</Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 2 }}>4.00 sistem</Text>
             </View>
             <View style={{ width: 1, height: 52, backgroundColor: 'rgba(255,255,255,0.25)' }} />
             <View>
-              <Text style={{ color: '#fff', fontSize: 32, fontWeight: '900' }}>{gpa100}</Text>
+              <Text style={{ color: '#fff', fontSize: 32, fontFamily: type.bodyStrong.fontFamily }}>{gpa100}</Text>
               <Text style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, marginTop: 2 }}>100'lük</Text>
             </View>
           </View>
@@ -529,7 +594,7 @@ export function EduCourseChip({
       style={{
         width: 148,
         backgroundColor: c.card,
-        borderRadius: 22,
+        borderRadius: 14,
         padding: 16,
         borderWidth: 1,
         borderColor: c.line,
@@ -555,31 +620,60 @@ export function EduFormCard({
   children,
   accent,
   emoji,
+  collapsible = false,
+  open = true,
+  onOpenChange,
+  collapsedHint,
 }: {
   title: string;
   children: ReactNode;
   accent?: string;
   emoji?: string;
+  collapsible?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  collapsedHint?: string;
 }) {
   const c = useColors();
   const tone = accent ?? c.accent;
+  const showBody = !collapsible || open;
+
   return (
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 28,
+        borderRadius: 16,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: c.line,
         ...eduCardShadow,
       }}>
       <View style={{ height: 5, backgroundColor: tone }} />
-      <View style={{ padding: 18, gap: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ padding: showBody ? 18 : 14, gap: showBody ? 12 : 0 }}>
+        <Pressable
+          disabled={!collapsible}
+          onPress={() => {
+            if (!collapsible || !onOpenChange) return;
+            hapticSelect();
+            onOpenChange(!open);
+          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {emoji ? <EduIconBubble emoji={emoji} color={tone} size={40} /> : null}
-          <Text style={{ color: c.text, fontWeight: '800', fontSize: 17, flex: 1 }}>{title}</Text>
-        </View>
-        {children}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={{ color: c.text, fontFamily: type.bodyStrong.fontFamily, fontSize: 17 }}>{title}</Text>
+            {collapsible && !open && collapsedHint ? (
+              <Text style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{collapsedHint}</Text>
+            ) : null}
+          </View>
+          {collapsible ? (
+            <Text style={{ color: c.muted, fontSize: 18, fontWeight: '700' }}>{open ? '▾' : '▸'}</Text>
+          ) : null}
+        </Pressable>
+        {showBody ? (
+          <Animated.View entering={FadeIn.duration(220)} layout={LinearTransition.duration(200)} style={{ gap: 12 }}>
+            {children}
+          </Animated.View>
+        ) : null}
       </View>
     </View>
   );
@@ -607,7 +701,7 @@ export function EduColorCard({
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 28,
+        borderRadius: 16,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: c.line,
@@ -714,6 +808,12 @@ export function EduHomeTopBar({
   notifyCount?: number;
 }) {
   const c = useColors();
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toLocaleUpperCase('tr') ?? '')
+    .join('');
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 }}>
@@ -722,20 +822,20 @@ export function EduHomeTopBar({
             width: 46,
             height: 46,
             borderRadius: 23,
-            backgroundColor: `${c.accent}22`,
+            backgroundColor: `${c.accent}14`,
             alignItems: 'center',
             justifyContent: 'center',
-            borderWidth: 2,
-            borderColor: `${c.accent}33`,
+            borderWidth: 1,
+            borderColor: c.line,
             flexShrink: 0,
           }}>
-          <Text style={{ fontSize: 22 }}>🎓</Text>
+          <Text style={{ color: c.accent, fontWeight: '800', fontSize: 14 }}>{initials || 'U'}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: c.muted, fontSize: 13 }} numberOfLines={1}>
+          <Text style={{ color: c.muted, ...type.caption, fontWeight: '500' }} numberOfLines={1}>
             {greeting}
           </Text>
-          <Text style={{ color: c.text, fontSize: 18, fontWeight: '800' }} numberOfLines={1}>
+          <Text style={{ color: c.text, ...type.title }} numberOfLines={1}>
             {name}
           </Text>
           {subtitle ? (
@@ -769,7 +869,7 @@ export function EduHomeTopBar({
                 width: 8,
                 height: 8,
                 borderRadius: 4,
-                backgroundColor: c.orange,
+                backgroundColor: c.warning,
               }}
             />
           ) : null}
@@ -780,12 +880,14 @@ export function EduHomeTopBar({
             width: 42,
             height: 42,
             borderRadius: 21,
-            backgroundColor: c.accent,
+            backgroundColor: c.card,
+            borderWidth: 1,
+            borderColor: c.line,
             alignItems: 'center',
             justifyContent: 'center',
             ...eduCardShadow,
           }}>
-          <Text style={{ fontSize: 18 }}>⚙️</Text>
+          <Text style={{ fontSize: 16 }}>⚙</Text>
         </Pressable>
       </View>
     </View>
@@ -814,97 +916,62 @@ export function EduJoinHero({
   const showTime = Boolean(timeLabel);
   const showSide = showStat || showTime;
   return (
-    <View style={{ position: 'relative', marginBottom: 8 }}>
-      <FauxGradient
-        colors={eduGradients.hero}
-        style={{ borderRadius: 36, padding: 22, minHeight: showSide ? 176 : 148, overflow: 'hidden' }}>
-        <View
-          style={{
-            position: 'absolute',
-            top: -40,
-            right: -30,
-            width: 140,
-            height: 140,
-            borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.2)',
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            bottom: -50,
-            left: -20,
-            width: 100,
-            height: 100,
-            borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.12)',
-          }}
-        />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-          <View style={{ flex: 1, gap: 10 }}>
-            <Text style={{ color: '#111827', fontSize: 21, fontWeight: '900', lineHeight: 27, letterSpacing: -0.4 }}>
-              {title}
-            </Text>
-            <Text style={{ color: 'rgba(17,24,39,0.72)', fontSize: 14, fontWeight: '600' }}>{subtitle}</Text>
-            <Pressable
-              onPress={onPress}
-              style={{
-                alignSelf: 'flex-start',
-                backgroundColor: c.accent,
-                borderRadius: 999,
-                paddingHorizontal: 22,
-                paddingVertical: 12,
-                marginTop: 4,
-                ...eduCardShadow,
-              }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{buttonLabel}</Text>
-            </Pressable>
-          </View>
-          {showSide ? (
-            <View style={{ alignItems: 'flex-end', justifyContent: 'space-between', minHeight: showTime && showStat ? 120 : 72 }}>
-              {showStat ? (
-                <View
-                  style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: 36,
-                    backgroundColor: 'rgba(255,255,255,0.55)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderWidth: 1,
-                    borderColor: 'rgba(255,255,255,0.7)',
-                  }}>
-                  <Text style={{ color: '#111827', fontWeight: '800', fontSize: 11, textAlign: 'center', lineHeight: 14 }}>
-                    {statValue}
-                  </Text>
-                  {statLabel ? (
-                    <Text style={{ color: 'rgba(17,24,39,0.6)', fontSize: 9, textAlign: 'center', marginTop: 2 }}>
-                      {statLabel}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : (
-                <View />
-              )}
-              {showTime ? (
-                <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', letterSpacing: -0.5 }}>{timeLabel}</Text>
-              ) : null}
-            </View>
-          ) : null}
+    <View
+      style={{
+        backgroundColor: c.accent,
+        borderRadius: cardRadius,
+        padding: 20,
+        minHeight: showSide ? 148 : 128,
+        overflow: 'hidden',
+        marginBottom: 4,
+      }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1, gap: 8 }}>
+          <Text style={{ color: '#FFFFFF', ...type.displayTitle, fontSize: 22, lineHeight: 28 }}>{title}</Text>
+          <Text style={{ color: 'rgba(255,255,255,0.78)', ...type.body }}>{subtitle}</Text>
+          <Pressable
+            onPress={onPress}
+            style={{
+              alignSelf: 'flex-start',
+              backgroundColor: '#FFFFFF',
+              borderRadius: 999,
+              paddingHorizontal: 18,
+              paddingVertical: 10,
+              marginTop: 6,
+            }}>
+            <Text style={{ color: c.accent, fontWeight: '800', fontSize: 14 }}>{buttonLabel}</Text>
+          </Pressable>
         </View>
-      </FauxGradient>
-      <View
-        style={{
-          position: 'absolute',
-          bottom: -16,
-          left: '50%',
-          marginLeft: -30,
-          width: 60,
-          height: 60,
-          borderRadius: 30,
-          backgroundColor: c.bg,
-        }}
-      />
+        {showSide ? (
+          <View style={{ alignItems: 'flex-end', justifyContent: 'space-between', minHeight: showTime && showStat ? 100 : 64 }}>
+            {showStat ? (
+              <View
+                style={{
+                  minWidth: 68,
+                  paddingHorizontal: 10,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255,255,255,0.22)',
+                }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14, textAlign: 'center' }}>{statValue}</Text>
+                {statLabel ? (
+                  <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 9, textAlign: 'center', marginTop: 2 }}>
+                    {statLabel}
+                  </Text>
+                ) : null}
+              </View>
+            ) : (
+              <View />
+            )}
+            {showTime ? (
+              <Text style={{ color: '#FFFFFF', fontSize: 26, fontWeight: '800', letterSpacing: -0.5 }}>{timeLabel}</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -934,7 +1001,7 @@ export function EduOngoingCourseCard({
       style={{
         width: 220,
         backgroundColor: c.card,
-        borderRadius: 32,
+        borderRadius: 16,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: c.line,
@@ -954,7 +1021,7 @@ export function EduOngoingCourseCard({
           }}>
           <Text style={{ fontSize: 22 }}>{emoji}</Text>
         </View>
-        <Text style={{ color: c.text, fontWeight: '900', fontSize: 16, lineHeight: 21 }} numberOfLines={2}>
+        <Text style={{ color: c.text, fontFamily: type.bodyStrong.fontFamily, fontSize: 16, lineHeight: 21 }} numberOfLines={2}>
           {title}
         </Text>
         <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
@@ -1013,7 +1080,7 @@ export function EduActivityCard({ label, percent }: { label: string; percent: nu
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 28,
+        borderRadius: 16,
         padding: 18,
         flexDirection: 'row',
         alignItems: 'center',
@@ -1024,12 +1091,12 @@ export function EduActivityCard({ label, percent }: { label: string; percent: nu
       }}>
       <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Text style={{ color: c.text, fontWeight: '900', fontSize: 18 }}>{percent}%</Text>
+        <Text style={{ color: c.text, fontFamily: type.bodyStrong.fontFamily, fontSize: 18 }}>{percent}%</Text>
         <View
           style={{
             width: 44,
             height: 44,
-            borderRadius: 22,
+            borderRadius: 14,
             borderWidth: 4,
             borderColor: `${c.success}55`,
             alignItems: 'center',
@@ -1114,24 +1181,37 @@ export function EduTimelineClassCard({
   const c = useColors();
   const fill = color ?? c.accent;
   const card = (
-    <FauxGradient colors={[fill, '#5B4AE8']} style={{ borderRadius: 28, padding: 18, gap: 12, ...eduCardShadow }}>
+    <View
+      style={{
+        backgroundColor: fill,
+        borderRadius: 16,
+        padding: 20,
+        gap: 12,
+        overflow: 'hidden',
+        ...eduCardShadow,
+      }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontWeight: '900' }}>✓</Text>
-        </View>
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.22)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+        <View
+          style={{
+            backgroundColor: 'rgba(255,255,255,0.18)',
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 6,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.22)',
+          }}>
           <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12 }}>{timeRange}</Text>
         </View>
       </View>
-      <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', letterSpacing: -0.3 }}>{title}</Text>
-      {subtitle ? <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 }}>{subtitle}</Text> : null}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+      <Text style={{ color: '#fff', ...type.displayTitle, fontSize: 22, lineHeight: 28 }}>{title}</Text>
+      {subtitle ? <Text style={{ color: 'rgba(255,255,255,0.78)', fontSize: 13, lineHeight: 18 }}>{subtitle}</Text> : null}
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
           <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>⏱ {duration}</Text>
         </View>
         {tag ? (
-          <View style={{ backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
-            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>⚡ {tag}</Text>
+          <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}>
+            <Text style={{ color: '#fff', fontSize: 11, fontWeight: '700' }}>🔔 {tag}</Text>
           </View>
         ) : null}
       </View>
@@ -1141,7 +1221,7 @@ export function EduTimelineClassCard({
             gap: 8,
             paddingTop: 12,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(255,255,255,0.22)',
+            borderTopColor: 'rgba(255,255,255,0.18)',
           }}>
           <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '700' }}>Bu ders için hatırlat</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -1155,12 +1235,12 @@ export function EduTimelineClassCard({
                     onRemindChange(option.hours);
                   }}
                   style={{
-                    backgroundColor: selected ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.18)',
+                    backgroundColor: selected ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
                     borderRadius: 999,
                     paddingHorizontal: 14,
                     paddingVertical: 8,
                     borderWidth: 1,
-                    borderColor: selected ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.28)',
+                    borderColor: selected ? '#FFFFFF' : 'rgba(255,255,255,0.24)',
                   }}>
                   <Text style={{ color: selected ? fill : '#fff', fontWeight: '700', fontSize: 12 }}>{option.label}</Text>
                 </Pressable>
@@ -1173,11 +1253,11 @@ export function EduTimelineClassCard({
         <View
           style={{
             flexDirection: 'row',
-            gap: 8,
+            gap: 10,
             marginTop: 4,
             paddingTop: 12,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(255,255,255,0.22)',
+            borderTopColor: 'rgba(255,255,255,0.18)',
           }}>
           {onEdit ? (
             <Pressable
@@ -1187,12 +1267,12 @@ export function EduTimelineClassCard({
               }}
               style={({ pressed }) => ({
                 flex: 1,
-                backgroundColor: pressed ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.18)',
-                borderRadius: 14,
-                paddingVertical: 10,
+                backgroundColor: pressed ? 'rgba(255,255,255,0.95)' : '#FFFFFF',
+                borderRadius: 999,
+                paddingVertical: 11,
                 alignItems: 'center',
               })}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>Düzenle</Text>
+              <Text style={{ color: fill, fontWeight: '800', fontSize: 13 }}>Düzenle</Text>
             </Pressable>
           ) : null}
           {onDelete ? (
@@ -1203,17 +1283,19 @@ export function EduTimelineClassCard({
               }}
               style={({ pressed }) => ({
                 flex: 1,
-                backgroundColor: pressed ? 'rgba(255,255,255,0.32)' : 'rgba(255,255,255,0.18)',
-                borderRadius: 14,
-                paddingVertical: 10,
+                backgroundColor: pressed ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.14)',
+                borderRadius: 999,
+                paddingVertical: 11,
                 alignItems: 'center',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.28)',
               })}>
               <Text style={{ color: '#FFE4E4', fontWeight: '800', fontSize: 13 }}>Sil</Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
-    </FauxGradient>
+    </View>
   );
   if (!onPress) return card;
   return (
@@ -1253,12 +1335,12 @@ export function EduExamCountdownCard({
 }) {
   const c = useColors();
   const card = (
-    <FauxGradient colors={eduGradients.sunset} style={{ borderRadius: 32, padding: 20, gap: 6, ...eduCardShadow }}>
+    <FauxGradient colors={eduGradients.sunset} style={{ borderRadius: 16, padding: 20, gap: 6, ...eduCardShadow }}>
       <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '800', letterSpacing: 0.4 }}>
         SIRADAKİ SINAV
       </Text>
-      <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900', letterSpacing: -0.4 }}>{title}</Text>
-      <Text style={{ color: '#fff', fontSize: 30, fontWeight: '900', marginTop: 4 }}>{countdown}</Text>
+      <Text style={{ color: '#fff', fontSize: 22, fontFamily: type.bodyStrong.fontFamily, letterSpacing: -0.4 }}>{title}</Text>
+      <Text style={{ color: '#fff', fontSize: 30, fontFamily: type.bodyStrong.fontFamily, marginTop: 4 }}>{countdown}</Text>
       <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 13, fontWeight: '600' }}>{dateLabel}</Text>
     </FauxGradient>
   );
@@ -1276,7 +1358,7 @@ export function EduWeeklySummaryCard({ line }: { line: string }) {
     <View
       style={{
         backgroundColor: c.card,
-        borderRadius: 28,
+        borderRadius: 16,
         padding: 18,
         borderWidth: 1,
         borderColor: c.line,

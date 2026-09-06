@@ -27,16 +27,18 @@ import { filterCoursesBySemester } from '@/lib/semester';
 import { LETTER_GRADES, type LetterGrade } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-export function GradesPanel() {
+export function GradesPanel({ initialName }: { initialName?: string }) {
   const c = useColors();
   const courses = useAppStore((state) => state.courses);
   const activeSemester = useAppStore((state) => state.activeSemester);
   const schedule = useAppStore((state) => state.schedule);
+  const letterScale = useAppStore((state) => state.letterScale);
   const addCourse = useAppStore((state) => state.addCourse);
   const updateCourse = useAppStore((state) => state.updateCourse);
   const removeCourse = useAppStore((state) => state.removeCourse);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [name, setName] = useState('');
+  const [formOpen, setFormOpen] = useState(Boolean(initialName?.trim()));
+  const [name, setName] = useState(initialName?.trim() ?? '');
   const [ects, setEcts] = useState('5');
   const [score, setScore] = useState('');
   const [letter, setLetter] = useState<LetterGrade>('CC');
@@ -48,7 +50,7 @@ export function GradesPanel() {
     setScore(value);
     const numeric = Number(value.replace(',', '.'));
     if (value.trim() && Number.isFinite(numeric) && numeric >= 0 && numeric <= 100) {
-      setLetter(letterFromScore(numeric));
+      setLetter(letterFromScore(numeric, letterScale));
     }
   };
 
@@ -58,6 +60,7 @@ export function GradesPanel() {
     setEcts('5');
     setScore('');
     setLetter('CC');
+    setFormOpen(false);
   };
 
   const onEdit = (course: (typeof courses)[number]) => {
@@ -66,6 +69,7 @@ export function GradesPanel() {
     setEcts(String(course.ects));
     setScore(course.score100 !== null ? String(course.score100) : '');
     setLetter(course.letter);
+    setFormOpen(true);
   };
 
   const onSave = async () => {
@@ -87,7 +91,7 @@ export function GradesPanel() {
     const payload = {
       name: trimmed,
       ects: credits,
-      letter: numeric === null ? letter : letterFromScore(numeric),
+      letter: numeric === null ? letter : letterFromScore(numeric, letterScale),
       score100: numeric,
     };
     if (editingId !== null) {
@@ -112,7 +116,11 @@ export function GradesPanel() {
       <EduFormCard
         title={editingId !== null ? 'Dersi düzenle' : 'Ders ekle'}
         accent={formAccent}
-        emoji={name.trim() ? emojiForCourse(name) : '📊'}>
+        emoji={name.trim() ? emojiForCourse(name) : '📊'}
+        collapsible
+        open={formOpen || editingId !== null}
+        onOpenChange={setFormOpen}
+        collapsedHint="Dokunarak AGNO için ders ekle">
         <Field label="Ders adı" value={name} onChangeText={setName} placeholder="Örn. Veri Yapıları" />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -152,13 +160,7 @@ export function GradesPanel() {
         <EmptyState
           emoji="📊"
           title="Ders kaydı yok"
-          body="Ders adı, AKTS ve harf notu gir. AGNO otomatik hesaplanır."
-          actionLabel="Ders ekle"
-          onAction={() => {
-            setName('Veri Yapıları');
-            setEcts('5');
-            setLetter('BB');
-          }}
+          body="Yukarıdaki formu açıp ders adı, AKTS ve harf notu gir. AGNO otomatik hesaplanır."
         />
       ) : (
         semesterCourses.map((course) => {

@@ -4,7 +4,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { Card, GhostButton, Muted, Screen, Title, useColors } from '@/components/ui';
+import { Card, Muted, Screen, Title, useColors } from '@/components/ui';
 import { buildWeeklyReport } from '@/lib/weeklyReport';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -54,7 +54,6 @@ export default function WeeklyReportScreen() {
             </Animated.View>
           ))}
 
-          <GhostButton label="Odak moduna geç" onPress={() => router.push('/focus' as never)} />
         </ScrollView>
       </Screen>
     </SafeAreaView>

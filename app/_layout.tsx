@@ -1,4 +1,10 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import {
+  SourceSerif4_400Regular,
+  SourceSerif4_600SemiBold,
+  SourceSerif4_700Bold,
+  useFonts,
+} from '@expo-google-fonts/source-serif-4';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -40,6 +46,11 @@ export default function RootLayout() {
   const theme = useAppStore((state) => state.theme);
   const hydrate = useAppStore((state) => state.hydrate);
   const c = palettes[theme];
+  const [fontsLoaded] = useFonts({
+    SourceSerif4_400Regular,
+    SourceSerif4_600SemiBold,
+    SourceSerif4_700Bold,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +62,7 @@ export default function RootLayout() {
         console.error('App hydrate failed', error);
         useAppStore.setState({ ready: true });
       } finally {
-        if (!cancelled) {
+        if (!cancelled && fontsLoaded) {
           await SplashScreen.hideAsync().catch(() => undefined);
         }
       }
@@ -59,9 +70,9 @@ export default function RootLayout() {
     return () => {
       cancelled = true;
     };
-  }, [hydrate]);
+  }, [hydrate, fontsLoaded]);
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: palettes.light.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={palettes.light.accent} />
@@ -111,7 +122,6 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen name="course" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
-            <Stack.Screen name="focus" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
             <Stack.Screen name="weekly-report" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
             <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
           </Stack>

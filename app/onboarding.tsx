@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -17,20 +17,18 @@ import Animated, {
   FadeInUp,
   SlideInRight,
   SlideOutLeft,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
-import { EduHashtagChip, FauxGradient } from '@/components/edu';
+import { EduHashtagChip } from '@/components/edu';
 import { Field, PrimaryButton, useColors } from '@/components/ui';
+import { type } from '@/constants/typography';
 import { isProfileComplete } from '@/lib/profile';
+import { sanitizePersonName } from '@/lib/personName';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { useAppStore } from '@/store/useAppStore';
+import { cardRadius } from '@/lib/courseColor';
 
 const { width } = Dimensions.get('window');
 
@@ -43,7 +41,7 @@ const STEPS = [
     title: 'Üniversite işlerin tek uygulamada',
     body: 'Hesap yok, sunucu yok. Ders programın, notların, AGNO’n ve hatırlatmaların yalnızca bu telefonda durur.',
     points: ['Kurulum bir dakikadan kısa', 'Verin dışarı çıkmaz', 'Ücretsiz, reklam yok'],
-    accent: '#6C5CE7',
+    accent: '#0F3D68',
   },
   {
     emoji: '📅',
@@ -51,7 +49,7 @@ const STEPS = [
     title: 'Haftalık ders saatlerini yönet',
     body: 'Hangi gün, hangi sınıf, kaçta başlıyor — kartlarla görürsün. İstersen dersi paylaşır, dersten önce hatırlatma alırsın.',
     points: ['Günlük ve haftalık görünüm', 'Renkli ders kartları', 'Dersten 1–3 saat önce bildirim'],
-    accent: '#5B7CFA',
+    accent: '#1D4ED8',
   },
   {
     emoji: '📝',
@@ -59,7 +57,7 @@ const STEPS = [
     title: 'Ders notunu unutma',
     body: 'Hızlı not al, derse etiketle, önemli olanı sabitle. İstersen fotoğraf da eklenir.',
     points: ['Ders etiketleri', 'Arama ve sabitleme', 'Galeri fotoğrafı'],
-    accent: '#E879F9',
+    accent: '#0F766E',
   },
   {
     emoji: '🧮',
@@ -67,7 +65,7 @@ const STEPS = [
     title: 'AGNO ve final hedefini gör',
     body: 'Vize ve ağırlıkları gir, finalden kaç alman gerektiğini anında hesapla. Dönem ortalaman da burada.',
     points: ['Final hedefi', 'Dönem AGNO', 'Kaydedilen hesaplar'],
-    accent: '#22C55E',
+    accent: '#15803D',
   },
   {
     emoji: '🔔',
@@ -75,7 +73,7 @@ const STEPS = [
     title: 'Sınav, ödev, devamsızlık',
     body: 'Tarihleri kaçırma. Devamsızlık hakkını say, istersen gelmediğin günü de kaydet.',
     points: ['Yerel bildirim', 'Sınav / ödev hatırlatması', 'Gün gün devamsızlık'],
-    accent: '#FF9F1C',
+    accent: '#C2410C',
     askNotify: true,
   },
   {
@@ -84,41 +82,9 @@ const STEPS = [
     title: 'Bir sonraki adım: seni tanıyalım',
     body: 'Sekmeler arasında sağa-sola kaydırarak gezinirsin. Şimdi adın ve bölümün, ardından ana sayfa.',
     points: ['Kaydırarak sekme değiştir', 'Ayarlar’dan profili güncelle', 'Yedek alıp geri yükle'],
-    accent: '#14B8A6',
+    accent: '#0F766E',
   },
 ] as const;
-
-function FloatingOrb({
-  size,
-  color,
-  top,
-  left,
-  delay,
-}: {
-  size: number;
-  color: string;
-  top: number;
-  left: number;
-  delay: number;
-}) {
-  const drift = useSharedValue(0);
-  useEffect(() => {
-    drift.value = withRepeat(
-      withSequence(withTiming(-8, { duration: 1200 + delay }), withTiming(8, { duration: 1200 + delay })),
-      -1,
-      true
-    );
-  }, [delay, drift]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: drift.value }] }));
-  return (
-    <Animated.View
-      style={[
-        style,
-        { position: 'absolute', top, left, width: size, height: size, borderRadius: size / 2, backgroundColor: color },
-      ]}
-    />
-  );
-}
 
 export default function OnboardingScreen() {
   const c = useColors();
@@ -174,8 +140,8 @@ export default function OnboardingScreen() {
 
   const submitProfile = async () => {
     const profile = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
+      firstName: sanitizePersonName(firstName),
+      lastName: sanitizePersonName(lastName),
       department: department.trim(),
       university: university.trim(),
       year: year.trim(),
@@ -184,6 +150,8 @@ export default function OnboardingScreen() {
       Alert.alert('Eksik bilgi', 'Ad, soyad ve bölüm alanları zorunludur.');
       return;
     }
+    setFirstName(profile.firstName);
+    setLastName(profile.lastName);
     await saveProfile(profile);
     router.replace('/(tabs)');
   };
@@ -200,13 +168,13 @@ export default function OnboardingScreen() {
               entering={FadeIn.duration(300)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8 }}>
               <Image source={require('../assets/images/icon.png')} style={{ width: 36, height: 36, borderRadius: 12 }} />
-              <Text style={{ color: c.accent, fontWeight: '900', fontSize: 20 }}>UniMan</Text>
+              <Text style={{ color: c.accent, ...type.title }}>UniMan</Text>
             </Animated.View>
 
             <Animated.View entering={FadeInDown.duration(350)} style={{ marginTop: 28, gap: 8 }}>
-              <Text style={{ color: c.muted, fontSize: 13, fontWeight: '800', letterSpacing: 0.4 }}>SON ADIM</Text>
-              <Text style={{ color: c.text, fontSize: 28, fontWeight: '900', letterSpacing: -0.5 }}>Seni tanıyalım</Text>
-              <Text style={{ color: c.muted, fontSize: 15, lineHeight: 22 }}>
+              <Text style={{ color: c.muted, ...type.label }}>SON ADIM</Text>
+              <Text style={{ color: c.text, ...type.displayHero }}>Seni tanıyalım</Text>
+              <Text style={{ color: c.muted, ...type.body }}>
                 Ana sayfada adınla karşılanırız. Bu bilgiler yalnızca cihazda kalır, hesap açılmaz.
               </Text>
             </Animated.View>
@@ -217,13 +185,33 @@ export default function OnboardingScreen() {
                 marginTop: 24,
                 gap: 14,
                 backgroundColor: c.card,
-                borderRadius: 28,
+                borderRadius: 16,
                 padding: 18,
                 borderWidth: 1,
                 borderColor: c.line,
               }}>
-              <Field label="Ad" value={firstName} onChangeText={setFirstName} placeholder="Kerem" autoCapitalize="words" />
-              <Field label="Soyad" value={lastName} onChangeText={setLastName} placeholder="Akdoğan" autoCapitalize="words" />
+              <Field
+                label="Ad"
+                value={firstName}
+                onChangeText={setFirstName}
+                placeholder="Kerem"
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
+                textContentType="none"
+              />
+              <Field
+                label="Soyad"
+                value={lastName}
+                onChangeText={setLastName}
+                placeholder="Akdoğan"
+                autoCapitalize="none"
+                autoCorrect={false}
+                spellCheck={false}
+                autoComplete="off"
+                textContentType="none"
+              />
               <Field
                 label="Bölüm"
                 value={department}
@@ -261,7 +249,7 @@ export default function OnboardingScreen() {
           style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Image source={require('../assets/images/icon.png')} style={{ width: 36, height: 36, borderRadius: 12 }} />
-            <Text style={{ color: c.accent, fontWeight: '900', fontSize: 20 }}>UniMan</Text>
+            <Text style={{ color: c.accent, ...type.title }}>UniMan</Text>
           </View>
           <Pressable onPress={() => void goToProfile()} hitSlop={10}>
             <Text style={{ color: c.muted, fontWeight: '700' }}>Atla</Text>
@@ -284,25 +272,25 @@ export default function OnboardingScreen() {
             entering={SlideInRight.duration(280).springify()}
             exiting={SlideOutLeft.duration(180)}
             style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
-            <View style={{ alignItems: 'center', minHeight: width * 0.38, justifyContent: 'center' }}>
-              <FloatingOrb size={100} color={`${current.accent}22`} top={12} left={width * 0.08} delay={0} />
-              <FloatingOrb size={60} color={`${current.accent}18`} top={48} left={width * 0.62} delay={150} />
-              <FauxGradient
-                colors={[current.accent, '#E879F9']}
-                style={{ borderRadius: 28, paddingVertical: 22, paddingHorizontal: 24, width: width * 0.72, alignItems: 'center' }}>
-                <Text style={{ color: 'rgba(255,255,255,0.92)', fontWeight: '800', fontSize: 13, marginBottom: 8 }}>
+            <View style={{ alignItems: 'center', minHeight: width * 0.32, justifyContent: 'center' }}>
+              <View
+                style={{
+                  borderRadius: cardRadius,
+                  paddingVertical: 28,
+                  paddingHorizontal: 24,
+                  width: width * 0.72,
+                  alignItems: 'center',
+                  backgroundColor: current.accent,
+                }}>
+                <Text style={{ color: 'rgba(255,255,255,0.9)', fontWeight: '800', fontSize: 13, marginBottom: 8 }}>
                   {current.headline}
                 </Text>
-                <Text style={{ fontSize: 52 }}>{current.emoji}</Text>
-              </FauxGradient>
+                <Text style={{ fontSize: 48 }}>{current.emoji}</Text>
+              </View>
             </View>
 
-            <Text style={{ color: c.text, fontSize: 26, fontWeight: '900', textAlign: 'center', lineHeight: 32, letterSpacing: -0.5 }}>
-              {current.title}
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 15, lineHeight: 22, textAlign: 'center', paddingHorizontal: 8 }}>
-              {current.body}
-            </Text>
+            <Text style={{ color: c.text, ...type.displayTitle, textAlign: 'center' }}>{current.title}</Text>
+            <Text style={{ color: c.muted, ...type.body, textAlign: 'center', paddingHorizontal: 8 }}>{current.body}</Text>
 
             <View style={{ gap: 8, marginTop: 4 }}>
               {current.points.map((point) => (

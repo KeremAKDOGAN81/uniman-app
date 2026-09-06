@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import {
+  Platform,
   Pressable,
   Text,
   TextInput,
@@ -20,7 +21,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { palettes, type ThemeColors } from '@/constants/theme';
-import { eduCardShadow } from '@/lib/courseColor';
+import { type } from '@/constants/typography';
+import { cardRadius, eduCardShadow } from '@/lib/courseColor';
 import { hapticSelect } from '@/lib/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -65,7 +67,7 @@ export function Card({
       style={[
         {
           backgroundColor: c.card,
-          borderRadius: 28,
+          borderRadius: cardRadius,
           padding: 16,
           borderWidth: 1,
           borderColor: c.line,
@@ -80,16 +82,12 @@ export function Card({
 
 export function Title({ children }: { children: ReactNode }) {
   const c = useColors();
-  return (
-    <Text style={{ color: c.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.6 }}>
-      {children}
-    </Text>
-  );
+  return <Text style={{ color: c.text, ...type.displayTitle }}>{children}</Text>;
 }
 
 export function Muted({ children }: { children: ReactNode }) {
   const c = useColors();
-  return <Text style={{ color: c.muted, fontSize: 13 }}>{children}</Text>;
+  return <Text style={{ color: c.muted, ...type.caption, fontWeight: '500' }}>{children}</Text>;
 }
 
 export function PrimaryButton({
@@ -125,7 +123,7 @@ export function PrimaryButton({
         style={[
           {
             backgroundColor: c.accent,
-            borderRadius: 16,
+            borderRadius: 14,
             paddingVertical: 15,
             alignItems: 'center',
             opacity: disabled ? 0.45 : 1,
@@ -173,56 +171,83 @@ export function Chip({
 }) {
   const c = useColors();
   const fill = color ?? c.accent;
+  const scale = useSharedValue(1);
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+
   return (
     <Pressable
       onPress={() => {
         hapticSelect();
         onPress();
       }}
-      style={({ pressed }) => ({
-        borderWidth: 1,
-        borderColor: selected ? fill : c.line,
-        backgroundColor: selected ? fill : c.bgElevated,
-        borderRadius: 999,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        opacity: pressed ? 0.85 : 1,
-      })}>
-      <Text style={{ color: selected ? '#FFFFFF' : c.muted, fontWeight: '700', fontSize: 13 }}>
-        {label}
-      </Text>
+      onPressIn={() => {
+        scale.value = withSpring(0.94, { damping: 18, stiffness: 420 });
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 16, stiffness: 380 });
+      }}>
+      <Animated.View
+        style={[
+          {
+            borderWidth: 1,
+            borderColor: selected ? fill : c.line,
+            backgroundColor: selected ? fill : c.bgElevated,
+            borderRadius: 999,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          },
+          anim,
+        ]}>
+        <Text style={{ color: selected ? '#FFFFFF' : c.muted, fontWeight: '700', fontSize: 13 }}>{label}</Text>
+      </Animated.View>
     </Pressable>
   );
 }
 
 export function Field({ label, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
+  const focused = useSharedValue(0);
+  const borderStyle = useAnimatedStyle(() => ({
+    borderColor: interpolateColor(focused.value, [0, 1], [c.line, c.accent]),
+  }));
+
   return (
     <View style={{ gap: 6 }}>
-      <Text
-        style={{
-          color: c.muted,
-          fontSize: 12,
-          fontWeight: '700',
-          letterSpacing: 0.3,
-          textTransform: 'uppercase',
-        }}>
-        {label}
-      </Text>
-      <TextInput
-        placeholderTextColor={c.muted}
-        style={{
-          backgroundColor: c.bgElevated,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: c.line,
-          color: c.text,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
-          fontSize: 16,
-        }}
-        {...props}
-      />
+      <Text style={{ color: c.muted, ...type.label }}>{label}</Text>
+      <Animated.View
+        style={[
+          {
+            backgroundColor: c.bgElevated,
+            borderRadius: 12,
+            borderWidth: 1.5,
+          },
+          borderStyle,
+        ]}>
+        <TextInput
+          placeholderTextColor={c.muted}
+          {...props}
+          onFocus={(event) => {
+            focused.value = withTiming(1, { duration: 180 });
+            props.onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            focused.value = withTiming(0, { duration: 180 });
+            props.onBlur?.(event);
+          }}
+          style={[
+            {
+              color: c.text,
+              paddingHorizontal: 14,
+              paddingVertical: 12,
+              fontSize: 16,
+              includeFontPadding: false,
+            },
+            // Never force a custom font on Android TextInputs — breaks ğ/ş/ı glyphs & IME.
+            Platform.OS === 'ios' ? { fontFamily: type.body.fontFamily } : null,
+            props.style,
+          ]}
+        />
+      </Animated.View>
     </View>
   );
 }
@@ -244,8 +269,8 @@ export function EmptyState({
   return (
     <Card style={{ alignItems: 'center', gap: 8 }}>
       <Text style={{ fontSize: 36 }}>{emoji}</Text>
-      <Text style={{ color: c.text, fontSize: 16, fontWeight: '800', textAlign: 'center' }}>{title}</Text>
-      <Text style={{ color: c.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{body}</Text>
+      <Text style={{ color: c.text, fontSize: 16, fontFamily: type.bodyStrong.fontFamily, textAlign: 'center' }}>{title}</Text>
+      <Text style={{ color: c.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: type.body.fontFamily }}>{body}</Text>
       {actionLabel && onAction ? (
         <View style={{ marginTop: 6, alignSelf: 'stretch' }}>
           <PrimaryButton label={actionLabel} onPress={onAction} />

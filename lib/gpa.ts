@@ -24,6 +24,39 @@ const MIDPOINT_100: Record<LetterGrade, number> = {
   FF: 25,
 };
 
+/** AA eşiğinden FF’ye doğru azalan alt sınırlar (9 değer). */
+export type LetterScaleId = 'yok' | 'strict' | 'lenient';
+
+export const LETTER_SCALE_PRESETS: {
+  id: LetterScaleId;
+  label: string;
+  hint: string;
+  thresholds: number[];
+}[] = [
+  {
+    id: 'yok',
+    label: 'YÖK tipik',
+    hint: 'AA ≥ 90 · CC ≥ 70 · DD ≥ 60',
+    thresholds: [90, 85, 80, 75, 70, 65, 60, 50],
+  },
+  {
+    id: 'strict',
+    label: 'Sıkı',
+    hint: 'AA ≥ 93 · CC ≥ 73 · DD ≥ 63',
+    thresholds: [93, 88, 83, 78, 73, 68, 63, 53],
+  },
+  {
+    id: 'lenient',
+    label: 'Esnek',
+    hint: 'AA ≥ 87 · CC ≥ 67 · DD ≥ 57',
+    thresholds: [87, 82, 77, 72, 67, 62, 57, 47],
+  },
+];
+
+export function isLetterScaleId(value: string): value is LetterScaleId {
+  return LETTER_SCALE_PRESETS.some((preset) => preset.id === value);
+}
+
 export function isLetterGrade(value: string): value is LetterGrade {
   return (LETTER_GRADES as readonly string[]).includes(value);
 }
@@ -32,16 +65,18 @@ export function pointsFromLetter(letter: LetterGrade): number {
   return POINTS[letter];
 }
 
-export function letterFromScore(score: number): LetterGrade {
+export function letterFromScore(score: number, scaleId: LetterScaleId = 'yok'): LetterGrade {
   const clamped = Math.min(100, Math.max(0, score));
-  if (clamped >= 90) return 'AA';
-  if (clamped >= 85) return 'BA';
-  if (clamped >= 80) return 'BB';
-  if (clamped >= 75) return 'CB';
-  if (clamped >= 70) return 'CC';
-  if (clamped >= 65) return 'DC';
-  if (clamped >= 60) return 'DD';
-  if (clamped >= 50) return 'FD';
+  const preset = LETTER_SCALE_PRESETS.find((item) => item.id === scaleId) ?? LETTER_SCALE_PRESETS[0];
+  const [aa, ba, bb, cb, cc, dc, dd, fd] = preset.thresholds;
+  if (clamped >= aa) return 'AA';
+  if (clamped >= ba) return 'BA';
+  if (clamped >= bb) return 'BB';
+  if (clamped >= cb) return 'CB';
+  if (clamped >= cc) return 'CC';
+  if (clamped >= dc) return 'DC';
+  if (clamped >= dd) return 'DD';
+  if (clamped >= fd) return 'FD';
   return 'FF';
 }
 

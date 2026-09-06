@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 
 import { SwipeTabShell } from '@/components/SwipeTabShell';
 import {
@@ -16,7 +17,6 @@ import {
   EduPageHeader,
   EduSectionTitle,
   EduSegmentPills,
-  EduStatTile,
   eduGradients,
 } from '@/components/edu';
 import {
@@ -33,8 +33,8 @@ import { CountNumber } from '@/components/CountNumber';
 import { GradesPanel } from './grades';
 import { confirmDelete } from '@/lib/confirm';
 import { colorForCourseName, emojiForCourse } from '@/lib/courseColor';
+import { type } from '@/constants/typography';
 import { calculateRequiredFinal, finalMessage } from '@/lib/finalGrade';
-import { statAgno, statLatestFinal } from '@/lib/copy';
 import { hapticSuccess, hapticWarning } from '@/lib/haptics';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -55,8 +55,8 @@ function finalAccent(required: number, c: ReturnType<typeof useColors>): string 
 
 export default function CalculatorScreen() {
   const c = useColors();
+  const params = useLocalSearchParams<{ tab?: string | string[]; ders?: string | string[] }>();
   const schedule = useAppStore((state) => state.schedule);
-  const courses = useAppStore((state) => state.courses);
   const examTargets = useAppStore((state) => state.examTargets);
   const addExamTarget = useAppStore((state) => state.addExamTarget);
   const updateExamTarget = useAppStore((state) => state.updateExamTarget);
@@ -72,6 +72,13 @@ export default function CalculatorScreen() {
   const [resultText, setResultText] = useState<string | null>(null);
   const [requiredFinal, setRequiredFinal] = useState<number | null>(null);
   const [resultTone, setResultTone] = useState<'critical' | 'hard' | 'ok' | 'easy' | 'passed'>('ok');
+
+  useEffect(() => {
+    const tabRaw = Array.isArray(params.tab) ? params.tab[0] : params.tab;
+    const dersRaw = Array.isArray(params.ders) ? params.ders[0] : params.ders;
+    if (tabRaw === 'agno' || tabRaw === 'final') setPane(tabRaw);
+    if (dersRaw?.trim()) setName(dersRaw.trim());
+  }, [params.tab, params.ders]);
 
   const resetTargetForm = () => {
     setEditingTargetId(null);
@@ -91,9 +98,6 @@ export default function CalculatorScreen() {
   }[resultTone];
 
   const formAccent = name.trim() ? colorForCourseName(name, schedule) : c.success;
-
-  const finalStat = useMemo(() => statLatestFinal(examTargets), [examTargets]);
-  const agnoStat = useMemo(() => statAgno(courses), [courses]);
 
   const onAddExtra = () => {
     setExtras((rows) => [...rows, { id: String(Date.now()), score: '', weight: '' }]);
@@ -145,36 +149,22 @@ export default function CalculatorScreen() {
         <Screen>
           <EduPageHeader
             badge="Hesap"
-            subtitle="Final hedefi ve dönem ortalamasını hesapla."
+            title="Final ve AGNO"
+            subtitle="Vize ile yüzdelerden final hedefini çıkar; AGNO sekmesinde dönem derslerini ve ortalamanı tut."
             accentColor={c.success}
           />
-
-          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 4 }}>
-            <EduStatTile
-              label={finalStat.label}
-              value={finalStat.value}
-              hint={finalStat.hint}
-              gradient={eduGradients.mint}
-            />
-            <EduStatTile
-              label={agnoStat.label}
-              value={agnoStat.value}
-              hint={agnoStat.hint}
-              gradient={eduGradients.primary}
-            />
-          </View>
 
           <EduSegmentPills
             options={[
               { key: 'final', label: 'Final', color: c.success },
-              { key: 'agno', label: 'AGNO', color: c.pink },
+              { key: 'agno', label: 'AGNO', color: c.accent },
             ]}
             value={pane}
             onChange={(key) => setPane(key as 'final' | 'agno')}
           />
           <View style={{ height: 8 }} />
           {pane === 'agno' ? (
-            <GradesPanel />
+            <GradesPanel initialName={name} />
           ) : (
           <ScrollView contentContainerStyle={{ paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false}>
             {requiredFinal !== null && resultText ? (
@@ -191,14 +181,7 @@ export default function CalculatorScreen() {
                       : eduGradients.sky
                 }
               />
-            ) : (
-              <EduHeroBanner
-                badge="FİNAL HESABI"
-                title="Henüz hesaplanmadı"
-                subtitle="Vize notunu ve ağırlıkları gir, final hedefini gör."
-                colors={eduGradients.mint}
-              />
-            )}
+            ) : null}
 
             <EduFormCard
               title={editingTargetId !== null ? 'Hesabı güncelle' : 'Final hesabı'}
@@ -236,7 +219,7 @@ export default function CalculatorScreen() {
               {extras.map((row, index) => (
                 <View key={row.id} style={{ gap: 8 }}>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ color: c.text, fontWeight: '800' }}>Ek etkinlik {index + 1}</Text>
+                    <Text style={{ color: c.text, ...type.bodyStrong }}>Ek etkinlik {index + 1}</Text>
                     <GhostButton
                       label="Kaldır"
                       danger
@@ -283,7 +266,7 @@ export default function CalculatorScreen() {
             </EduFormCard>
 
             {resultText && requiredFinal !== null ? (
-              <Card style={{ borderColor: toneColor, borderWidth: 2, gap: 8, borderRadius: 28 }}>
+              <Card style={{ borderColor: toneColor, borderWidth: 2, gap: 8, borderRadius: 16 }}>
                 <Muted>Finalden alman gereken</Muted>
                 <CountNumber value={requiredFinal} color={toneColor} />
                 <Text style={{ color: toneColor, fontWeight: '700', fontSize: 16, lineHeight: 22 }}>{resultText}</Text>
@@ -295,9 +278,7 @@ export default function CalculatorScreen() {
               <EmptyState
                 emoji="🎯"
                 title="Kayıtlı final hesabı yok"
-                body="Vize, yüzde ve varsa ek etkinlikleri gir. Hesapla dediğinde sonuç burada saklanır."
-                actionLabel="Formu doldur"
-                onAction={() => setName('Veri Yapıları')}
+                body="Yukarıdaki forma vize, yüzde ve varsa ek etkinlikleri gir. Hesapla dediğinde sonuç burada saklanır."
               />
             ) : (
               examTargets.map((item) => {

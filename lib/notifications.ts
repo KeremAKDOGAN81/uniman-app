@@ -12,6 +12,8 @@ const EXPO_WEEKDAY: Record<Weekday, number> = {
   Çarşamba: 4,
   Perşembe: 5,
   Cuma: 6,
+  Cumartesi: 7,
+  Pazar: 1,
 };
 
 export function classRemindClock(
@@ -65,32 +67,74 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return status === 'granted';
 }
 
+function packNotificationIds(ids: string[]): string | null {
+  const clean = ids.filter(Boolean);
+  if (clean.length === 0) return null;
+  return clean.join(',');
+}
+
+export function unpackNotificationIds(value: string | null | undefined): string[] {
+  if (!value) return [];
+  return value.split(',').map((part) => part.trim()).filter(Boolean);
+}
+
 export async function scheduleReminderNotification(input: {
   title: string;
   kind: ReminderKind;
   dueAt: Date;
+  /** 0 = sadece saatinde; 1 = 1 saat önce + saatinde; 24 = 1 gün önce + saatinde */
+  leadHours?: 0 | 1 | 24;
 }): Promise<string | null> {
   const allowed = await ensureNotificationPermission();
   if (!allowed) return null;
-  if (input.dueAt.getTime() <= Date.now()) return null;
 
   const kindLabel = input.kind === 'sinav' ? 'Sınav' : 'Ödev';
-  const identifier = await Notifications.scheduleNotificationAsync({
-    content: {
-      title: `${kindLabel} hatırlatması`,
-      body: `${input.title} — ${input.dueAt.toLocaleTimeString('tr-TR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })}`,
-      sound: 'default',
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: input.dueAt,
-      channelId: CHANNEL_ID,
-    },
+  const timeLabel = input.dueAt.toLocaleString('tr-TR', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
   });
-  return identifier;
+  const ids: string[] = [];
+  const now = Date.now();
+  const lead = input.leadHours ?? 0;
+
+  if (lead > 0) {
+    const earlyAt = new Date(input.dueAt.getTime() - lead * 60 * 60 * 1000);
+    if (earlyAt.getTime() > now) {
+      const earlyId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: lead === 24 ? `${kindLabel} yarın` : `${kindLabel} 1 saat kala`,
+          body: `${input.title} — ${timeLabel}`,
+          sound: 'default',
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: earlyAt,
+          channelId: CHANNEL_ID,
+        },
+      });
+      ids.push(earlyId);
+    }
+  }
+
+  if (input.dueAt.getTime() > now) {
+    const dueId = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `${kindLabel} hatırlatması`,
+        body: `${input.title} — ${timeLabel}`,
+        sound: 'default',
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: input.dueAt,
+        channelId: CHANNEL_ID,
+      },
+    });
+    ids.push(dueId);
+  }
+
+  return packNotificationIds(ids);
 }
 
 export async function scheduleClassReminderNotification(input: {
@@ -123,10 +167,12 @@ export async function scheduleClassReminderNotification(input: {
 
 export async function cancelReminderNotification(id: string | null): Promise<void> {
   if (!id) return;
-  try {
-    await Notifications.cancelScheduledNotificationAsync(id);
-  } catch {
-    // Already fired or missing — ignore.
+  for (const part of unpackNotificationIds(id)) {
+    try {
+      await Notifications.cancelScheduledNotificationAsync(part);
+    } catch {
+      // Already fired or missing — ignore.
+    }
   }
 }
 

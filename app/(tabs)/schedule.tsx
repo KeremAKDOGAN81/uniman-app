@@ -1,4 +1,4 @@
-﻿import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { CourseChipRow } from '@/components/CourseChipRow';
@@ -6,7 +6,6 @@ import { SwipeTabShell } from '@/components/SwipeTabShell';
 import { WeekScheduleGrid } from '@/components/WeekScheduleGrid';
 import { TimePickerField } from '@/components/TimePickerField';
 import {
-  EduActivityCard,
   EduFormCard,
   EduIconButton,
   EduPageHeader,
@@ -115,6 +114,7 @@ export default function ScheduleScreen() {
   const [day, setDay] = useState<Weekday>(todayWeekday() ?? 'Pazartesi');
   const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:00');
@@ -135,7 +135,7 @@ export default function ScheduleScreen() {
 
   const warnIfNoNotify = (hours: RemindHours, notified: boolean) => {
     if (hours > 0 && !notified) {
-      Alert.alert('Kaydedildi, bildirim yok', 'Bildirim iznini Ayarlar’dan UniMan için aç.');
+      Alert.alert('Kaydedildi, bildirim yok', "Bildirim iznini Ayarlar'dan UniMan için aç..");
     }
   };
 
@@ -146,6 +146,7 @@ export default function ScheduleScreen() {
     setRemindHours(0);
     setStartTime('09:00');
     setEndTime('10:00');
+    setFormOpen(false);
   };
 
   const offerCourseLinks = (courseName: string) => {
@@ -158,7 +159,7 @@ export default function ScheduleScreen() {
     ];
     if (missingGrade) {
       actions.unshift({
-        text: 'AGNO’ya ekle',
+        text: "AGNO'ya ekle",
         onPress: () => {
           void ensureGradeForCourse(courseName).then(() => hapticSuccess());
         },
@@ -235,6 +236,7 @@ export default function ScheduleScreen() {
     setEndTime(item.endTime);
     setRoom(item.room);
     setRemindHours(item.remindHours);
+    setFormOpen(true);
   };
 
   const onChangeReminder = async (id: number, hours: RemindHours) => {
@@ -249,24 +251,16 @@ export default function ScheduleScreen() {
           <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false}>
             <EduPageHeader
               badge="Program"
-              subtitle="Haftalık ders saatlerin ve hatırlatmalar."
+              title="Haftalık ders programı"
+              subtitle="Güne veya haftaya göre derslerini ekle, saatlerini düzenle ve dersten önce hatırlatma kur."
               right={
                 schedule.length > 0 ? (
                   <EduIconButton
-                    label="Programı paylaş"
+                    label="Program? payla?"
                     onPress={() => shareSchedule(schedule)}
                     symbol={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
                   />
                 ) : null
-              }
-            />
-
-            <EduActivityCard
-              label="Hatırlatılan ders"
-              percent={
-                dayItems.length
-                  ? Math.round((dayItems.filter((i) => i.remindHours > 0).length / dayItems.length) * 100)
-                  : 0
               }
             />
 
@@ -291,9 +285,7 @@ export default function ScheduleScreen() {
               <EmptyState
                 emoji="📅"
                 title={`${day} günü ders yok`}
-                body="Ders adı, saat ve sınıf ekle. Ana sayfa bugünkü programı buradan okur."
-                actionLabel="Ders ekle"
-                onAction={() => setTitle('Nesne Tabanlı Programlama')}
+                body="Aşağıdan ders adı, saat ve sınıf ekleyebilirsin. Ana sayfa bugünkü programı buradan okur."
               />
             ) : (
               dayItems.map((item) => {
@@ -308,7 +300,7 @@ export default function ScheduleScreen() {
                     title={item.title}
                     subtitle={item.room || 'Sınıf belirtilmedi'}
                     duration={duration}
-                    tag={item.remindHours ? `${item.remindHours} saat kala` : 'Ders'}
+                    tag={item.remindHours > 0 ? `${item.remindHours} saat kala` : undefined}
                     color={item.color || c.accent}
                     remindHours={item.remindHours}
                     remindOptions={REMIND_OPTIONS}
@@ -321,7 +313,12 @@ export default function ScheduleScreen() {
             )}
 
             <View ref={formRef}>
-            <EduFormCard title={editingId !== null ? 'Dersi güncelle' : `${day} için ders ekle`}>
+            <EduFormCard
+              title={editingId !== null ? 'Dersi güncelle' : `${day} için ders ekle`}
+              collapsible
+              open={formOpen || editingId !== null}
+              onOpenChange={setFormOpen}
+              collapsedHint="Dokunarak formu aç — saat, sınıf ve hatırlatma ekle">
               <Field
                 label="Ders adı"
                 value={title}
@@ -333,7 +330,7 @@ export default function ScheduleScreen() {
               ) : null}
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <TimePickerField label="Başlangıç" value={startTime} onChange={setStartTime} />
-                <TimePickerField label="Bitiş" value={endTime} onChange={setEndTime} />
+                <TimePickerField label="Biti?" value={endTime} onChange={setEndTime} />
               </View>
               <Field label="Sınıf / lab" value={room} onChangeText={setRoom} placeholder="B-204" />
               <RemindRow value={remindHours} onChange={setRemindHours} label="Yeni ders eklerken hatırlat" />

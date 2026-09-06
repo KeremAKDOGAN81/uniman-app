@@ -4,36 +4,37 @@
 
 Program, AGNO, final hedefi, not ve hatırlatma için **çevrimdışı** öğrenci asistanı. **React Native (Expo SDK 57)**. Tüm veriler telefonda **SQLite**’ta kalır — hesap yok, sunucu yok.
 
-**Paket:** `com.kodlarinefendisi.uniman`
+**Paket:** `com.kodlarinefendisi.uniman` · **Sürüm:** 1.2.0
 
 ## Öne çıkanlar
 
-- **Renkli Edu arayüz** — oval kartlar, gradientler, derse göre otomatik renk.
-- **Kaydırmalı sekmeler** — üst barı kaydır, noktalara dokun veya okları kullan (alt tab bar yok).
-- **Ders merkezi** — ana sayfadaki ders kartından program, not, devamsızlık ve hızlı işlemler.
-- **Sabah özeti** — her gün 07:30 bildirim + ana sayfada Bugün kartı.
-- **Haftalık rapor & odak modu** — haftalık özet ekranı ve pomodoro tarzı çalışma sayacı.
-- **İlk açılış** — kısa tanıtım, profil (ad, bölüm). Profil kaydedilmeden uygulama açılmaz.
+- **Campus Ink arayüz** — kağıt gri zemin, lacivert vurgu (`#0F3D68`), Source Serif başlıklar, sade ders kartları.
+- **Alt sekme çubuğu** — Ana sayfa, Program, Hesap, Notlar, Takip (`InkTabBar`).
+- **Ana sayfa bugüne odaklı** — selamlama + canlı/sıradaki ders + **Günün dersleri**.
+- **Ders merkezi** — not, devamsızlık, hatırlatma, AGNO / final kısayolları.
+- **Hatırlatmalar** — dersten 1–3 saat önce; sınav/ödevde 1 saat veya 1 gün kala.
+- **Hafta sonu programı** — Cumartesi ve Pazar desteklenir.
+- **Harf notu presetleri** — Ayarlar’da YÖK tipik / sıkı / esnek eşikler.
+- **İlk açılış** — kısa tanıtım, profil. Profil kaydedilmeden uygulama açılmaz.
 - **Gizlilik** — veriler telefondan çıkmaz; yalnızca JSON yedek dışa aktarırsan paylaşırsın.
 
 ## Sekmeler
 
 | Sekme | Ne işe yarar? |
 |-------|----------------|
-| **Ana sayfa** | Selamlama, sıradaki sınav, bugünkü dersler, sabah özeti, haftalık özet, **Derslerim**, dönem AGNO, boş saatler. |
-| **Program** | Gün / hafta görünümü, Pazartesi–Cuma programı, 1 / 2 / 3 saat önce bildirim, haftayı paylaş. |
-| **Hesap** | **Final:** vize + ağırlıklı etkinliklerden gerekli not. **AGNO:** ayarlardaki aktif döneme göre ortalama. |
-| **Notlar** | Derse etiketli notlar, markdown önizleme, isteğe bağlı fotoğraf, sabitleme, arama. |
-| **Takip** | Sınav/ödev hatırlatmaları ve devamsızlık limiti. |
+| **Ana sayfa** | Selamlama, şimdiki/sıradaki ders, günün program satırları. |
+| **Program** | Gün / hafta (Pzt–Paz), sınıf, ders hatırlatması, haftayı paylaş. |
+| **Hesap** | **Final:** vize + ağırlıklı etkinliklerden gerekli not. **AGNO:** aktif döneme göre ortalama. |
+| **Notlar** | Derse etiketli notlar, markdown, fotoğraf, sabitleme, arama. |
+| **Takip** | Sınav/ödev hatırlatmaları (erken uyarı seçenekli) ve devamsızlık. |
 
 ### Ek ekranlar
 
 | Ekran | Ne işe yarar? |
 |-------|----------------|
-| **Ders merkezi** | Derse özel özet: + not, + devamsızlık, final, hatırlatma, odak modu. |
-| **Haftalık rapor** | Sınavlar, devamsızlık uyarıları, boş saatler, dönem AGNO. |
-| **Odak modu** | 25 / 45 / 15 dakika çalışma sayacı. |
-| **Ayarlar** | Profil, aktif dönem, tema, bildirimler, sabah özeti, yedek. |
+| **Ders merkezi** | Derse özel: not, devamsızlık, hatırlatma, AGNO / final. |
+| **Ayarlar** | Profil, dönem, harf eşikleri, tema, bildirimler, sabah özeti, yedek. |
+| **Haftalık rapor** | İsteğe bağlı özet ekranı (ana sayfada link yok). |
 
 ## Ders birleştirme
 
@@ -50,13 +51,13 @@ Expo Router ekranları
 
 ## Yedek
 
-Ayarlar → JSON dışa aktar (dersler, program, hatırlatmalar, notlar, final hedefleri, devamsızlık, profil, tema, **aktif dönem**, **sabah özeti**). Not fotoğrafları cihaza özel URI’dır; başka telefonda içe aktarınca görünmeyebilir.
+Ayarlar → JSON dışa aktar (dersler, program, hatırlatmalar, notlar, final hedefleri, devamsızlık, profil, tema, aktif dönem, sabah özeti, harf ölçeği). Not fotoğrafları cihaza özel URI’dır; başka telefonda içe aktarınca görünmeyebilir.
 
 ## Çalıştırma
 
 JDK 17, Android SDK ve emülatör veya cihaz gerekir.
 
-**İlk kurulum / native paket sonrası** (ör. fotoğraf seçici):
+**İlk kurulum / native paket sonrası:**
 
 ```bash
 npm install
@@ -73,13 +74,11 @@ Yenileme: Metro terminalinde `r`, veya emülatörde **Ctrl+M → Reload**.
 
 ## Telefona APK
 
-Bağımsız preview `.apk` (dev client değil):
-
 ```bash
 npx eas-cli build --platform android --profile preview
 ```
 
-Expo build sayfasından APK’yı indir, telefona at, kur. iPhone bu APK’yı kuramaz.
+Expo build sayfasından APK’yı indir, telefona at, kur.
 
 ## Gizlilik
 

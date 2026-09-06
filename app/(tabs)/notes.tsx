@@ -7,12 +7,9 @@ import { SwipeTabShell } from '@/components/SwipeTabShell';
 import {
   EduColorCard,
   EduFormCard,
-  EduHeroBanner,
   EduPageHeader,
   EduSearchBar,
   EduSectionTitle,
-  EduStatTile,
-  eduGradients,
 } from '@/components/edu';
 import {
   Chip,
@@ -26,7 +23,6 @@ import {
 } from '@/components/ui';
 import { confirmDelete } from '@/lib/confirm';
 import { collectCourseNames } from '@/lib/courseCatalog';
-import { statNoteTags, statNotesTotal } from '@/lib/copy';
 import { colorForCourseName, emojiForCourse } from '@/lib/courseColor';
 import { formatDateTime } from '@/lib/dates';
 import { renderMarkdownPreview } from '@/lib/markdownPreview';
@@ -49,6 +45,7 @@ export default function NotesScreen() {
   const removeNote = useAppStore((state) => state.removeNote);
   const toggleNotePinned = useAppStore((state) => state.toggleNotePinned);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [noteTitle, setNoteTitle] = useState('');
   const [noteBody, setNoteBody] = useState('');
   const [courseName, setCourseName] = useState('');
@@ -74,17 +71,10 @@ export default function NotesScreen() {
     }).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.id - a.id);
   }, [notes, query, courseFilter]);
 
-  const tagCount = useMemo(() => {
-    const tags = new Set(notes.map((n) => n.courseName.trim()).filter(Boolean));
-    return tags.size;
-  }, [notes]);
-
-  const notesStat = useMemo(() => statNotesTotal(notes.length), [notes.length]);
-  const tagsStat = useMemo(() => statNoteTags(tagCount), [tagCount]);
-
   useEffect(() => {
     if (courseParam?.trim() && editingId === null) {
       setCourseName(courseParam.trim());
+      setFormOpen(true);
     }
   }, [courseParam, editingId]);
 
@@ -94,6 +84,7 @@ export default function NotesScreen() {
     setNoteBody('');
     setImageUri('');
     setCourseName(courseParam?.trim() ?? '');
+    setFormOpen(false);
   };
 
   const pickImage = async () => {
@@ -139,36 +130,21 @@ export default function NotesScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Screen>
           <ScrollView contentContainerStyle={{ paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false}>
-            <EduPageHeader badge="Notlar" subtitle="Ders notlarını kaydet, etiketle ve ara." accentColor={c.pink} />
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <EduStatTile
-                label={notesStat.label}
-                value={notesStat.value}
-                hint={notesStat.hint}
-                gradient={['#E879F9', '#6C5CE7'] as const}
-              />
-              <EduStatTile
-                label={tagsStat.label}
-                value={tagsStat.value}
-                hint={tagsStat.hint}
-                gradient={eduGradients.sky}
-              />
-            </View>
-
-            {notes.length > 0 ? (
-              <EduHeroBanner
-                badge="DEFTER"
-                title={`${notes.length} not kayıtlı`}
-                subtitle={tagCount ? `${tagCount} derse ayrılmış` : 'Notlarına ders etiketi ekle'}
-                colors={['#A594FF', '#F0A8FF'] as const}
-              />
-            ) : null}
+            <EduPageHeader
+              badge="Notlar"
+              title="Ders defterin"
+              subtitle="Derslerine etiketli notlar yaz, ara ve sabitle. Programdan bir derse dokunarak da buraya gelebilirsin."
+              accentColor={c.accent}
+            />
 
             <EduFormCard
               title={editingId !== null ? 'Notu düzenle' : 'Hızlı not'}
               accent={formAccent}
-              emoji={courseName.trim() ? emojiForCourse(courseName) : '📝'}>
+              emoji={courseName.trim() ? emojiForCourse(courseName) : '📝'}
+              collapsible
+              open={formOpen || editingId !== null}
+              onOpenChange={setFormOpen}
+              collapsedHint="Dokunarak not formunu aç">
               <Field label="Ders etiketi" value={courseName} onChangeText={setCourseName} placeholder="Veri Yapıları" />
               <CourseChipRow names={courseSuggestions} selected={courseName} onSelect={setCourseName} />
               <Field label="Başlık" value={noteTitle} onChangeText={setNoteTitle} placeholder="Ağaçlar — özet" />
@@ -220,9 +196,7 @@ export default function NotesScreen() {
               <EmptyState
                 emoji="📝"
                 title="Henüz not yok"
-                body="Ders etiketi seç, başlık ve içerik yaz. Programdan derse dokunarak da not açabilirsin."
-                actionLabel="Not yazmaya başla"
-                onAction={() => setCourseName(courseParam?.trim() || 'Veri Yapıları')}
+                body="Yukarıdaki formu açıp ders etiketi, başlık ve içerik yaz. Programdan derse dokunarak da not açabilirsin."
               />
             ) : filtered.length === 0 ? (
               <EmptyState emoji="🔎" title="Eşleşen not yok" body="Başka bir kelime dene veya aramayı sil." />
@@ -261,6 +235,7 @@ export default function NotesScreen() {
                           setNoteBody(note.body);
                           setCourseName(note.courseName);
                           setImageUri(note.imageUri ?? '');
+                          setFormOpen(true);
                         }}
                       />
                       <GhostButton

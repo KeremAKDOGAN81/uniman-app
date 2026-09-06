@@ -49,6 +49,8 @@ type ReminderRow = {
   due_at: string;
   notification_id: string | null;
   done: number;
+  course_name?: string;
+  lead_hours?: number | null;
 };
 
 function getDb(): SQLite.SQLiteDatabase {
@@ -139,6 +141,9 @@ async function migrateExtendedColumns(database: SQLite.SQLiteDatabase): Promise<
   if (!reminderCols.some((c) => c.name === 'course_name')) {
     await database.execAsync("ALTER TABLE reminders ADD COLUMN course_name TEXT NOT NULL DEFAULT ''");
   }
+  if (!reminderCols.some((c) => c.name === 'lead_hours')) {
+    await database.execAsync('ALTER TABLE reminders ADD COLUMN lead_hours INTEGER NOT NULL DEFAULT 0');
+  }
 
   const noteCols = await database.getAllAsync<{ name: string }>('PRAGMA table_info(notes)');
   if (!noteCols.some((c) => c.name === 'pinned')) {
@@ -174,7 +179,7 @@ async function migrateScheduleColumns(database: SQLite.SQLiteDatabase): Promise<
     await database.execAsync('ALTER TABLE schedule ADD COLUMN notification_id TEXT');
   }
   if (!names.has('color')) {
-    await database.execAsync("ALTER TABLE schedule ADD COLUMN color TEXT NOT NULL DEFAULT '#4F46E5'");
+    await database.execAsync("ALTER TABLE schedule ADD COLUMN color TEXT NOT NULL DEFAULT '#0F3D68'");
   }
 }
 
@@ -230,6 +235,21 @@ export async function getActiveSemester(): Promise<string> {
 
 export async function setActiveSemester(value: string): Promise<void> {
   await setSetting('active_semester', value.trim() || '2025-2026 Güz');
+}
+
+export async function getLetterScale(): Promise<'yok' | 'strict' | 'lenient'> {
+  const value = await getSetting('letter_scale');
+  if (value === 'strict' || value === 'lenient' || value === 'yok') return value;
+  return 'yok';
+}
+
+export async function setLetterScale(value: 'yok' | 'strict' | 'lenient'): Promise<void> {
+  await setSetting('letter_scale', value);
+}
+
+function normalizeLeadHours(value: number | null | undefined): 0 | 1 | 24 {
+  if (value === 1 || value === 24) return value;
+  return 0;
 }
 
 export async function insertCourse(input: {
@@ -349,7 +369,8 @@ export async function getReminders(): Promise<Reminder[]> {
     dueAt: row.due_at,
     notificationId: row.notification_id,
     done: row.done === 1,
-    courseName: (row as { course_name?: string }).course_name ?? '',
+    courseName: row.course_name ?? '',
+    leadHours: normalizeLeadHours(row.lead_hours),
   }));
 }
 
@@ -359,15 +380,18 @@ export async function insertReminder(input: {
   dueAt: string;
   notificationId: string | null;
   courseName?: string;
+  leadHours?: 0 | 1 | 24;
 }): Promise<Reminder> {
   const courseName = input.courseName?.trim() ?? '';
+  const leadHours = normalizeLeadHours(input.leadHours);
   const result = await getDb().runAsync(
-    'INSERT INTO reminders (title, kind, due_at, notification_id, done, course_name) VALUES (?, ?, ?, ?, 0, ?)',
+    'INSERT INTO reminders (title, kind, due_at, notification_id, done, course_name, lead_hours) VALUES (?, ?, ?, ?, 0, ?, ?)',
     input.title,
     input.kind,
     input.dueAt,
     input.notificationId,
-    courseName
+    courseName,
+    leadHours
   );
   return {
     id: Number(result.lastInsertRowId),
@@ -377,6 +401,7 @@ export async function insertReminder(input: {
     notificationId: input.notificationId,
     done: false,
     courseName,
+    leadHours,
   };
 }
 
@@ -733,15 +758,18 @@ export async function updateReminder(
     dueAt: string;
     notificationId: string | null;
     courseName?: string;
+    leadHours?: 0 | 1 | 24;
   }
 ): Promise<void> {
+  const leadHours = normalizeLeadHours(input.leadHours);
   await getDb().runAsync(
-    'UPDATE reminders SET title = ?, kind = ?, due_at = ?, notification_id = ?, course_name = ? WHERE id = ?',
+    'UPDATE reminders SET title = ?, kind = ?, due_at = ?, notification_id = ?, course_name = ?, lead_hours = ? WHERE id = ?',
     input.title,
     input.kind,
     input.dueAt,
     input.notificationId,
     input.courseName?.trim() ?? '',
+    leadHours,
     id
   );
 }

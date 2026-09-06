@@ -3,8 +3,19 @@ export type ThemeName = 'light' | 'dark';
 export const LETTER_GRADES = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF'] as const;
 export type LetterGrade = (typeof LETTER_GRADES)[number];
 
-export const WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'] as const;
+export const WEEKDAYS = [
+  'Pazartesi',
+  'Salı',
+  'Çarşamba',
+  'Perşembe',
+  'Cuma',
+  'Cumartesi',
+  'Pazar',
+] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
+
+/** Sınav/ödev erken hatırlatma: 0 yok, 1 = 1 saat, 24 = 1 gün */
+export type ReminderLeadHours = 0 | 1 | 24;
 
 export type Course = {
   id: number;
@@ -32,14 +43,14 @@ export type ExamTarget = {
 export type RemindHours = 0 | 1 | 2 | 3;
 
 export const COURSE_COLORS = [
-  '#6C5CE7',
-  '#3B82F6',
-  '#22C55E',
-  '#FF9F1C',
-  '#EF4444',
-  '#EC4899',
-  '#14B8A6',
-  '#F97316',
+  '#0F3D68',
+  '#1D4ED8',
+  '#0F766E',
+  '#C2410C',
+  '#DC2626',
+  '#0369A1',
+  '#15803D',
+  '#B45309',
 ] as const;
 
 export type CourseColor = (typeof COURSE_COLORS)[number];
@@ -66,6 +77,8 @@ export type Reminder = {
   notificationId: string | null;
   done: boolean;
   courseName: string;
+  /** Erken bildirim: 0 | 1 saat | 24 saat (1 gün) */
+  leadHours: ReminderLeadHours;
 };
 
 export type AttendanceItem = {

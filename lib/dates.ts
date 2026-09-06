@@ -2,6 +2,16 @@ import { WEEKDAYS, type ScheduleItem, type Weekday } from '@/lib/types';
 
 const ALL_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
+const WEEKDAY_SHORT: Record<Weekday, string> = {
+  Pazartesi: 'Pzt',
+  Salı: 'Sal',
+  Çarşamba: 'Çar',
+  Perşembe: 'Per',
+  Cuma: 'Cum',
+  Cumartesi: 'Cmt',
+  Pazar: 'Paz',
+};
+
 export function getWeekDayStrip(now = new Date()): {
   key: Weekday;
   label: string;
@@ -19,7 +29,7 @@ export function getWeekDayStrip(now = new Date()): {
     date.setDate(monday.getDate() + index);
     return {
       key,
-      label: key.slice(0, 3),
+      label: WEEKDAY_SHORT[key],
       dayNum: date.getDate(),
       isToday: date.toDateString() === now.toDateString(),
     };

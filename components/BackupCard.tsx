@@ -59,6 +59,7 @@ export function BackupCard() {
       profile: state.profile,
       activeSemester: state.activeSemester,
       morningSummaryEnabled: state.morningSummaryEnabled,
+      letterScale: state.letterScale,
       courses: state.courses,
       schedule: state.schedule,
       reminders: state.reminders,

@@ -4,40 +4,41 @@
 
 Offline-first student assistant for schedule, GPA, final targets, notes, and reminders. Built with **React Native (Expo SDK 57)**. All data stays on the device in **SQLite** — no account, no backend.
 
-**Package:** `com.kodlarinefendisi.uniman`
+**Package:** `com.kodlarinefendisi.uniman` · **Version:** 1.2.0
 
 ## Highlights
 
-- **Colorful Edu UI** — rounded cards, gradients, per-course colors (from course name).
-- **Swipe tabs** — five main screens; swipe the header, tap dots, or use arrows (no bottom tab bar).
-- **Course hub** — tap a course on Home for schedule, grades, attendance, notes, and quick actions.
-- **Morning summary** — daily 07:30 local notification + Today card on Home.
-- **Weekly report & focus mode** — week overview screen and Pomodoro-style focus timer from free slots.
-- **Onboarding** — short intro, then profile (name, department). App unlocks after profile is saved.
+- **Campus Ink UI** — paper background, navy accent (`#0F3D68`), Source Serif titles, solid course cards.
+- **Bottom tab bar** — Home, Schedule, Calc, Notes, Track (`InkTabBar`).
+- **Home focused on today** — greeting + live/next class hero + **Today’s classes** list.
+- **Course hub** — open a class for notes, attendance, reminders, AGNO / final shortcuts.
+- **Class & exam reminders** — 1–3 h before class; exams/homework can alert 1 h or 1 day early.
+- **Weekend schedule** — Saturday and Sunday supported.
+- **Letter-grade presets** — YÖK-typical / strict / lenient thresholds in Settings.
+- **Onboarding** — short intro, then profile. App unlocks after profile is saved.
 - **Privacy** — data never leaves the phone unless you export a JSON backup.
 
 ## Screens
 
 | Tab | What it does |
 |-----|----------------|
-| **Home** | Greeting, next exam, today’s classes, morning summary, weekly summary, **My courses**, semester AGNO, free hours, links to weekly report. |
-| **Schedule** | Day / week view, Mon–Fri timetable, class reminders (1 / 2 / 3 h before), share week as text. |
-| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** semester GPA (4.00 and 100-point), filtered by active semester in Settings. |
-| **Notes** | Course-tagged notes, markdown preview, optional photo, pin, search & filter. |
-| **Track** | Exam/homework reminders (local notifications) and attendance limits. |
+| **Home** | Greeting, current/next class, today’s timetable rows. |
+| **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. |
+| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** semester GPA (4.00 / 100), filtered by active semester. |
+| **Notes** | Course-tagged notes, markdown preview, optional photo, pin, search. |
+| **Track** | Exam/homework reminders (with optional early alert) and attendance limits. |
 
 ### Extra routes
 
 | Screen | What it does |
 |--------|----------------|
-| **Course hub** | Per-course dashboard: quick add note, bump attendance, final calc, reminder, focus mode. |
-| **Weekly report** | Generated summary: exams, attendance warnings, free hours, semester AGNO. |
-| **Focus** | 25 / 45 / 15 minute timer for study sessions. |
-| **Settings** | Profile, active semester, theme, notifications, morning summary toggle, backup. |
+| **Course hub** | Per-course actions: note, attendance, reminder, AGNO / final when missing. |
+| **Settings** | Profile, semester, letter-scale presets, theme, notifications, morning summary, backup. |
+| **Weekly report** | Optional summary screen (not linked from Home). |
 
 ## Course linking
 
-Course names are shared across schedule, AGNO, attendance, notes, and final targets via `lib/courseCatalog.ts`. Chips suggest existing names; course hub ties everything together.
+Course names are shared across schedule, AGNO, attendance, notes, and final targets via `lib/courseCatalog.ts`. Chips suggest existing names; the course hub ties everything together.
 
 ## Architecture
 
@@ -48,17 +49,17 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/weeklyReport.ts`, `lib/freeHours.ts`, `components/SwipeTabShell.tsx`, `components/edu.tsx`.
+Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`, `components/edu.tsx`.
 
 ## Backup
 
-Settings → export JSON (courses, schedule, reminders, notes, exam targets, attendance, profile, theme, **active semester**, **morning summary**). Import replaces on-device data after confirmation. Note photo URIs are device-local and may not work after import on another phone.
+Settings → export JSON (courses, schedule, reminders, notes, exam targets, attendance, profile, theme, active semester, morning summary, letter scale). Import replaces on-device data after confirmation. Note photo URIs are device-local and may not work after import on another phone.
 
 ## Run locally
 
 Requires JDK 17, Android SDK, and a device or emulator.
 
-**First install / after adding native modules** (e.g. photo picker):
+**First install / after adding native modules:**
 
 ```bash
 npm install
@@ -75,13 +76,11 @@ Reload: Metro terminal `r`, or emulator **Ctrl+M → Reload**.
 
 ## Sideload APK (Android)
 
-Standalone preview APK (no dev client):
-
 ```bash
 npx eas-cli build --platform android --profile preview
 ```
 
-Download the APK from the Expo build page, copy to the phone, install (allow unknown sources). iPhone cannot install this APK.
+Download the APK from the Expo build page, install on the phone (allow unknown sources).
 
 ## Privacy
 

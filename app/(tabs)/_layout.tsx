@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { InkTabBar } from '@/components/InkTabBar';
 import { useColors } from '@/components/ui';
 
 export default function TabLayout() {
@@ -7,9 +8,15 @@ export default function TabLayout() {
 
   return (
     <Tabs
+      tabBar={(props) => (
+        <InkTabBar
+          state={props.state}
+          descriptors={props.descriptors as never}
+          navigation={props.navigation as never}
+        />
+      )}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: { display: 'none' },
         sceneStyle: { backgroundColor: c.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Ana Sayfa' }} />
