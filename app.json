@@ -13,10 +13,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.kodlarinefendisi.uniman"
+      "bundleIdentifier": "com.uniman.app"
     },
     "android": {
-      "package": "com.kodlarinefendisi.uniman",
+      "package": "com.uniman.app",
       "versionCode": 2,
       "userInterfaceStyle": "automatic",
       "adaptiveIcon": {

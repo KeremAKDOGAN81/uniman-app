@@ -4,7 +4,7 @@
 
 Program, AGNO, final hedefi, not ve hatırlatma için **çevrimdışı** öğrenci asistanı. **React Native (Expo SDK 57)**. Tüm veriler telefonda **SQLite**’ta kalır — hesap yok, sunucu yok.
 
-**Paket:** `com.kodlarinefendisi.uniman` · **Sürüm:** 1.2.0
+**Paket:** `com.uniman.app` · **Sürüm:** 1.2.0
 
 ## Öne çıkanlar
 
