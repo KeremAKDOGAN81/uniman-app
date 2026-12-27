@@ -8,7 +8,7 @@ import { useActiveTerm, useTermCourses } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
 import { normalizeCourseName } from '@/lib/courseName';
 import { formatTurkishDay, isUpcoming, parseTurkishDay, typeTurkishDay } from '@/lib/dates';
-import { nextTermName } from '@/lib/terms';
+import { nextTermName, termDatesFit } from '@/lib/terms';
 import { useToast } from '@/lib/toast';
 import type { Term } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -54,7 +54,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
       ask('Tarih anlaşılmadı', 'Günü 08.02.2027 biçiminde yaz.');
       return;
     }
-    if (startsOn && endsOn && endsOn < startsOn) {
+    if (!termDatesFit({ startsOn, endsOn })) {
       ask('Tarihler uyuşmuyor', 'Bitiş günü başlangıçtan sonra olmalı.');
       return;
     }
@@ -70,6 +70,17 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
       const same = terms.find((term) => normalizeCourseName(term.name) === normalizeCourseName(trimmed));
       // Yanlışlıkla başlatılıp geri alınan dönem arşivdedir; yenisi yerine o açılır.
       if (mode === 'start' && same && same.id !== activeTermId) {
+        // Boş bırakılan tarih, dönemin kayıtlı tarihini silmez.
+        const dates = { startsOn: startsOn ?? same.startsOn, endsOn: endsOn ?? same.endsOn };
+        if (!termDatesFit(dates)) {
+          ask(
+            'Tarihler uyuşmuyor',
+            `Bitiş günü başlangıçtan sonra olmalı. Arşivdeki ${same.name} için kayıtlı ${
+              startsOn ? `bitiş ${formatTurkishDay(dates.endsOn!)}` : `başlangıç ${formatTurkishDay(dates.startsOn!)}`
+            }.`
+          );
+          return;
+        }
         ask(
           `${same.name} arşivde var`,
           `Etkin yaparsan içindekilerle geri gelir, ${current?.name} arşive kaydedilir.`,
@@ -79,12 +90,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
               text: 'Etkin yap',
               onPress: async () => {
                 await activateTerm(same.id);
-                // Boş bırakılan tarih, dönemin kayıtlı tarihini silmez.
-                await updateTerm(same.id, {
-                  name: same.name,
-                  startsOn: startsOn ?? same.startsOn,
-                  endsOn: endsOn ?? same.endsOn,
-                });
+                await updateTerm(same.id, { name: same.name, ...dates });
                 toast(`${same.name} etkin`);
                 close();
               },

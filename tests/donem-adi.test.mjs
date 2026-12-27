@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { formatTurkishDay, parseTurkishDay, typeTurkishDay } from '@/lib/dates';
-import { nextTermName, suggestTermName, termPosition } from '@/lib/terms';
+import { nextTermName, suggestTermName, termDatesFit, termPosition } from '@/lib/terms';
 
 test('dönemler adındaki yıl ve mevsime göre sıralanır', () => {
   assert.equal(termPosition('2026-2027 Güz'), 20261);
@@ -18,6 +18,13 @@ test('dönemler adındaki yıl ve mevsime göre sıralanır', () => {
   assert.equal(termPosition('2026/27 Yaz'), 20263);
   assert.equal(termPosition('2026 – 2027 Bahar'), 20262);
   assert.equal(termPosition('2027 Bahar 1. grup'), 20262);
+});
+
+test('dönemin bitişi başlangıcından önce olamaz, eksik tarih sorun değildir', () => {
+  assert.equal(termDatesFit({ startsOn: '2027-02-08', endsOn: '2027-05-28' }), true);
+  assert.equal(termDatesFit({ startsOn: '2027-06-10', endsOn: '2027-05-28' }), false);
+  assert.equal(termDatesFit({ startsOn: '2027-06-10', endsOn: null }), true);
+  assert.equal(termDatesFit({ startsOn: null, endsOn: '2027-05-28' }), true);
 });
 
 test('açılışta içinde bulunulan dönem önerilir', () => {

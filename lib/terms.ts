@@ -1,3 +1,5 @@
+import type { Term } from '@/lib/types';
+
 const SEASONS = [
   { order: 1, label: 'Güz', pattern: /g[üu]z/ },
   { order: 2, label: 'Bahar', pattern: /bahar/ },
@@ -24,6 +26,11 @@ const yearRange = (year: number) => `${year}-${year + 1}`;
 export function termPosition(name: string): number | null {
   const parsed = parseTerm(name);
   return parsed && parsed.year * 10 + parsed.season;
+}
+
+/** Bitiş başlangıçtan önce değil; tarihlerden biri yoksa denetlenecek bir şey de yok. */
+export function termDatesFit({ startsOn, endsOn }: Pick<Term, 'startsOn' | 'endsOn'>): boolean {
+  return !startsOn || !endsOn || startsOn <= endsOn;
 }
 
 /** Eylül–ocak güz, şubat–haziran bahar, temmuz–ağustos yaz. */
