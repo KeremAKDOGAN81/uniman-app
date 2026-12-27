@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
 
@@ -51,7 +51,7 @@ export function LineBoard({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
-  const boardRef = useRef<View>(null);
+  const boardRef = useRef<ViewInstance>(null);
   const rows = useRef(new Map<string, Row>());
   const latest = useRef({ marker, fill });
   const boardTop = useRef<number | null>(null);

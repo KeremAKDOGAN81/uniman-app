@@ -22,7 +22,7 @@ export function writeBackupFile(file: File): Promise<number> {
   return inTurn(async () => {
     const data = useAppStore.getState();
     let missing = 0;
-    file.write(`${stringifyBackup(data, { withPhotos: true })}\n`);
+    file.writeSync(`${stringifyBackup(data, { withPhotos: true })}\n`);
     for (const { imageUri } of data.notes) {
       if (!imageUri) continue;
       let photo = new Uint8Array();
@@ -57,7 +57,7 @@ export function openBackupFile(file: File): () => Promise<void> {
     const parts: Uint8Array[] = [];
     let length = 0;
     for (;;) {
-      const chunk = handle.readBytes(CHUNK);
+      const chunk = handle.readBytesSync(CHUNK);
       const end = chunk.indexOf(NEWLINE);
       const part = end < 0 ? chunk : chunk.subarray(0, end);
       parts.push(part);
@@ -76,7 +76,7 @@ export function openBackupFile(file: File): () => Promise<void> {
 
   const nextPhoto = (): Uint8Array | null => {
     const size = readLine();
-    const photo = handle.readBytes(Number(size) || 0);
+    const photo = handle.readBytesSync(Number(size) || 0);
     if (!/^\d+$/.test(size) || photo.length < Number(size)) {
       throw new BackupError(
         'Dosyanın sonu eksik, yarım kopyalanmış olabilir. Mevcut verilerin olduğu gibi duruyor. Dosyayı yeniden gönder ya da başka bir yedek seç.'

@@ -2,7 +2,7 @@
 
 [Türkçe](README.md)
 
-Offline-first student assistant for schedule, GPA, final targets, notes, and reminders. Built with **React Native (Expo SDK 57)**. All data stays on the device in **SQLite** — no account, no backend.
+Offline-first student assistant for schedule, GPA, final targets, notes, and reminders. Built with **React Native (Expo SDK 58)**. All data stays on the device in **SQLite** — no account, no backend.
 
 **Package:** `com.uniman.app` · **Version:** 1.2.0
 
@@ -95,4 +95,4 @@ Public policy (Google Play): [PRIVACY.md](PRIVACY.md)
 
 ## Docs
 
-Expo SDK reference: [docs.expo.dev v57](https://docs.expo.dev/versions/v57.0.0/)
+Expo SDK reference: [docs.expo.dev v58](https://docs.expo.dev/versions/v58.0.0/)

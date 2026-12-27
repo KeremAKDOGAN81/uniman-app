@@ -89,7 +89,7 @@ for (const [name, remove] of [
 ]) {
   test(`${name} silinince bildirimi ve not fotoğrafı geride kalmaz`, async () => {
     const photo = new File(Paths.cache, 'tahta.jpg');
-    photo.write('tahta');
+    photo.writeSync('tahta');
     await app().addNote({ courseId: fizik.id, title: 'Tahta', body: '', imageUri: photo.uri });
     const { imageUri } = app().notes[0];
     await remove();

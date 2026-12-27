@@ -49,7 +49,7 @@ test('açılınca hemen yedek alınır, sonra 3 ayda bir', async () => {
 
 test('otomatik yedek başka telefona fotoğraflarıyla yüklenir', async () => {
   const photo = new File(Paths.cache, 'tahta.jpg');
-  photo.write('tahta');
+  photo.writeSync('tahta');
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: photo.uri });
   setPicked(BELGELER);
   await turnOnAutoBackup();
@@ -116,7 +116,7 @@ test('açılış ve öne gelme aynı ana denk gelirse bir kez sorulur', async ()
 
 test('yazarken kapanan uygulamanın yarım dosyası sonraki yedekte silinir', async () => {
   const photo = new File(Paths.cache, 'tahta.jpg');
-  photo.write('tahta');
+  photo.writeSync('tahta');
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: photo.uri });
   setPicked(BELGELER);
   await turnOnAutoBackup();
@@ -162,7 +162,7 @@ test('telefonda yer kalmazsa yarım dosya kalmaz, eskiler durur, bir hafta sonra
   await turnOnAutoBackup();
   await press('Klasör seç');
   const photo = new File(Paths.cache, 'tahta.jpg');
-  photo.write('x'.repeat(5000));
+  photo.writeSync('x'.repeat(5000));
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: photo.uri });
 
   setFreeBytes(3000);

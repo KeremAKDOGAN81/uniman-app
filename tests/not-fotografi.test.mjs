@@ -13,7 +13,7 @@ beforeEach(newPhone);
 
 function pickedPhoto(content, name = content) {
   const file = new File(Paths.cache, `${name}.jpg`);
-  file.write(content);
+  file.writeSync(content);
   return file.uri;
 }
 const addNote = (title, imageUri = '') => app().addNote({ title, body: '', courseId: null, imageUri });

@@ -33,7 +33,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 
 ### 1. Temeli değiştir
 
-- [ ] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts`, `lib/backupFile.ts`, `lib/phoneBackup.ts`) uyarlanır.
+- [x] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts`, `lib/backupFile.ts`, `lib/phoneBackup.ts`) uyarlanır.
 - [x] Yeni veri yapısını kur: dönem, ders, sonra bunlara bağlı program, not, devamsızlık, sınav/ödev ve final hedefi. Tasarımı: [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md), planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
 - [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
 - [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.

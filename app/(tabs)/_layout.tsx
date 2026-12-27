@@ -8,7 +8,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <InkTabBar state={props.state} navigation={props.navigation as never} />}
+      tabBar={(props) => <InkTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: c.bg },

@@ -10,6 +10,7 @@ import {
   View,
   type LayoutChangeEvent,
   type PressableProps,
+  type ScrollViewInstance,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
@@ -199,7 +200,7 @@ export function ChipRow<K extends string | number>({
   /** Çizginin yanındaki satırlarda sola taşmaz. */
   bleedLeft?: boolean;
 }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const revealed = useRef(false);
   const places = useRef(new Map<K, { x: number; width: number }>());
   const view = useRef({ x: 0, width: 0 });

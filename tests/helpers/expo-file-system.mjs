@@ -109,9 +109,13 @@ export class File extends Entry {
     if (unreadable.has(this.uri)) throw new Error('Dosya okunamadı');
     return new Uint8Array(fs.readFileSync(toPath(this.uri)));
   }
-  write(content, { append = false } = {}) {
+  async write(content, options) {
+    await new Promise(setImmediate);
+    this.writeSync(content, options);
+  }
+  writeSync(content, { append = false } = {}) {
     // iPhone'da yer bitince hata vermek yerine uygulamayı kapatıyor.
-    if (append && this.uri.startsWith('file:')) throw new Error('Dosyaya ekleme open() ile yapılmalı');
+    if (append) throw new Error('Dosyaya ekleme open() ile yapılmalı');
     takeSpace(content);
     fs.writeFileSync(toPath(this.uri), content);
   }
@@ -119,11 +123,19 @@ export class File extends Entry {
     const fd = fs.openSync(toPath(this.uri), mode === FileMode.Append ? 'a' : 'r');
     return {
       offset: 0,
-      writeBytes(bytes) {
+      async writeBytes(bytes) {
+        await new Promise(setImmediate);
+        this.writeBytesSync(bytes);
+      },
+      writeBytesSync(bytes) {
         takeSpace(bytes);
         fs.writeSync(fd, bytes);
       },
-      readBytes(length) {
+      async readBytes(length) {
+        await new Promise(setImmediate);
+        return this.readBytesSync(length);
+      },
+      readBytesSync(length) {
         const buffer = new Uint8Array(length);
         const read = fs.readSync(fd, buffer, 0, length, this.offset);
         this.offset += read;

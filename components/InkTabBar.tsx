@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,15 +9,6 @@ import { useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { hapticSelect } from '@/lib/haptics';
 import { glide } from '@/lib/motion';
-
-type TabRoute = { key: string; name: string; params?: object };
-type InkTabBarProps = {
-  state: { index: number; routes: TabRoute[] };
-  navigation: {
-    emit: (event: { type: string; target: string; canPreventDefault: boolean }) => { defaultPrevented: boolean };
-    navigate: (name: string, params?: object) => void;
-  };
-};
 
 const TABS: Record<string, { label: string; icon: IconName }> = {
   index: { label: 'Ana', icon: 'home-outline' },
@@ -29,7 +21,7 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
 const INDICATOR = 28;
 
 /** Üst çizgisinde seçili sekmenin işareti kayan alt çubuk. */
-export function InkTabBar({ state, navigation }: InkTabBarProps) {
+export function InkTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
@@ -74,10 +66,10 @@ export function InkTabBar({ state, navigation }: InkTabBarProps) {
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
             onPress={() => {
-              const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (focused || event.defaultPrevented) return;
               hapticSelect();
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }}
             style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 3 }}>
             <Ionicons name={icon} size={23} color={color} />

@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını tek yerde tutan, internetsiz çalışan öğrenci uygulaması. **React Native (Expo SDK 57)** ile yazıldı. Bütün veriler telefondaki **SQLite** veritabanında kalır. Hesap açman gerekmez, sunucu yoktur.
+Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını tek yerde tutan, internetsiz çalışan öğrenci uygulaması. **React Native (Expo SDK 58)** ile yazıldı. Bütün veriler telefondaki **SQLite** veritabanında kalır. Hesap açman gerekmez, sunucu yoktur.
 
 **Paket:** `com.uniman.app` · **Sürüm:** 1.2.0
 
@@ -101,4 +101,4 @@ Google Play için yayımlanan gizlilik politikası: [PRIVACY.md](PRIVACY.md)
 
 ## Belgeler
 
-Expo SDK belgeleri (İngilizce): [docs.expo.dev v57](https://docs.expo.dev/versions/v57.0.0/)
+Expo SDK belgeleri (İngilizce): [docs.expo.dev v58](https://docs.expo.dev/versions/v58.0.0/)

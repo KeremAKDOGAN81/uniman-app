@@ -51,7 +51,7 @@ export async function exportBackupFile() {
 /** Başka telefondan gelen yedek dosyasını seçer ve yükler. */
 export async function restoreFile(bytes, beforeConfirm = () => {}) {
   const file = new File(Paths.cache, 'gelen-yedek');
-  file.write(bytes);
+  file.writeSync(bytes);
   const load = openBackupFile(file);
   beforeConfirm();
   await load();
