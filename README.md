@@ -1,91 +1,93 @@
 # UniMan
 
-[Türkçe](README.tr.md)
+[English](README.en.md)
 
-Offline-first student assistant for schedule, GPA, final targets, notes, and reminders. Built with **React Native (Expo SDK 57)**. All data stays on the device in **SQLite** — no account, no backend.
+Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını tek yerde tutan, internetsiz çalışan öğrenci uygulaması. **React Native (Expo SDK 57)** ile yazıldı. Bütün veriler telefondaki **SQLite** veritabanında kalır. Hesap açman gerekmez, sunucu yoktur.
 
-**Package:** `com.uniman.app` · **Version:** 1.2.0
+**Paket:** `com.uniman.app` · **Sürüm:** 1.2.0
 
-## Highlights
+## Öne çıkanlar
 
-- **Campus Ink UI** — paper background, navy accent (`#0F3D68`), Source Serif titles, solid course cards.
-- **Bottom tab bar** — Home, Schedule, Calc, Notes, Track (`InkTabBar`).
-- **Home focused on today** — greeting + live/next class hero + **Today’s classes** list.
-- **Course hub** — open a class for notes, attendance, reminders, AGNO / final shortcuts.
-- **Class & exam reminders** — 1–3 h before class; exams/homework can alert 1 h or 1 day early.
-- **Weekend schedule** — Saturday and Sunday supported.
-- **Letter-grade presets** — YÖK-typical / strict / lenient thresholds in Settings.
-- **Onboarding** — short intro, then profile. App unlocks after profile is saved.
-- **Privacy** — data never leaves the phone unless you export a JSON backup.
+- **Campus Ink arayüzü:** kâğıt tonunda zemin, lacivert vurgu (`#0F3D68`), Source Serif başlıklar, düz renkli ders kartları.
+- **Alt sekme çubuğu:** Ana Sayfa, Program, Hesap, Notlar, Takip (`InkTabBar`).
+- **Bugüne odaklı ana sayfa:** selamlama, şu anki veya sıradaki ders ve **Günün dersleri** listesi.
+- **Ders merkezi:** bir derse dokununca not, devamsızlık, hatırlatma ve AGNO / final kısayolları açılır.
+- **Ders ve sınav hatırlatmaları:** dersten 1–3 saat önce; sınav ve ödevlerde istersen 1 saat veya 1 gün kala.
+- **Hafta sonu programı:** cumartesi ve pazar dersleri de eklenebilir.
+- **Harf notu eşikleri:** Ayarlar'da YÖK tipik, sıkı ve esnek seçenekleri var.
+- **İlk açılış:** kısa bir tanıtım, ardından profil. Uygulama, profil kaydedilince açılır.
+- **Gizlilik:** JSON yedeğini kendin dışa aktarmadıkça verilerin telefondan çıkmaz.
 
-## Screens
+## Sekmeler
 
-| Tab | What it does |
-|-----|----------------|
-| **Home** | Greeting, current/next class, today’s timetable rows. |
-| **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. |
-| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** semester GPA (4.00 / 100), filtered by active semester. |
-| **Notes** | Course-tagged notes, markdown preview, optional photo, pin, search. |
-| **Track** | Exam/homework reminders (with optional early alert) and attendance limits. |
+| Sekme | Ne işe yarar? |
+|-------|----------------|
+| **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. |
+| **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. |
+| **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **AGNO:** aktif dönemin ortalaması (4,00'lük ve 100'lük). |
+| **Notlar** | Derse etiketli notlar, markdown önizleme, isteğe bağlı fotoğraf, sabitleme, arama. |
+| **Takip** | Sınav ve ödev hatırlatmaları (isteğe bağlı erken uyarı) ile devamsızlık sınırı. |
 
-### Extra routes
+### Diğer ekranlar
 
-| Screen | What it does |
-|--------|----------------|
-| **Course hub** | Per-course actions: note, attendance, reminder, AGNO / final when missing. |
-| **Settings** | Profile, semester, letter-scale presets, theme, notifications, morning summary, backup. |
-| **Weekly report** | Optional summary screen (not linked from Home). |
+| Ekran | Ne işe yarar? |
+|-------|----------------|
+| **Ders merkezi** | Derse özel işlemler: not, devamsızlık, hatırlatma; kayıt yoksa AGNO / final ekleme. |
+| **Ayarlar** | Profil, dönem, harf notu eşikleri, tema, bildirimler, sabah özeti, yedek. |
+| **Haftalık rapor** | İsteğe bağlı özet ekranı (ana sayfada bağlantısı yok). |
 
-## Course linking
+## Ortak ders adları
 
-Course names are shared across schedule, AGNO, attendance, notes, and final targets via `lib/courseCatalog.ts`. Chips suggest existing names; the course hub ties everything together.
+Program, AGNO, devamsızlık, notlar ve final hedefleri aynı ders adlarını kullanır (`lib/courseCatalog.ts`). Ders adı girerken kayıtlı dersler öneri olarak çıkar; bir dersin bütün kayıtları ders merkezinde toplanır.
 
-## Architecture
+## Mimari
 
 ```
-Expo Router screens
+Expo Router ekranları
   → Zustand (useAppStore)
   → expo-sqlite (uniman.db)
-  → expo-notifications (local only)
+  → expo-notifications (yalnızca yerel)
 ```
 
-Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`, `components/edu.tsx`.
+Önemli modüller: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`, `components/edu.tsx`.
 
-## Backup
+## Yedek
 
-Settings → export JSON (courses, schedule, reminders, notes, exam targets, attendance, profile, theme, active semester, morning summary, letter scale). Import replaces on-device data after confirmation. Note photo URIs are device-local and may not work after import on another phone.
+Ayarlar'dan JSON olarak dışa aktarılır. Yedekte dersler, program, hatırlatmalar, notlar, final hedefleri, devamsızlık, profil, tema, aktif dönem, sabah özeti ve harf notu eşikleri bulunur.
 
-## Run locally
+İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Not fotoğraflarının yolu cihaza özeldir; yedeği başka bir telefona yüklersen fotoğraflar görünmeyebilir.
 
-Requires JDK 17, Android SDK, and a device or emulator.
+## Bilgisayarda çalıştırma
 
-**First install / after adding native modules:**
+JDK 17, Android SDK ve bir cihaz veya emülatör gerekir.
+
+**İlk kurulumda veya yeni bir native modül ekledikten sonra:**
 
 ```bash
 npm install
 npx expo run:android
 ```
 
-**Daily JS development** (dev client already on device/emulator):
+**Günlük geliştirmede** (dev client cihazda veya emülatörde yüklüyse):
 
 ```bash
 npm start
 ```
 
-Reload: Metro terminal `r`, or emulator **Ctrl+M → Reload**.
+Yenilemek için Metro terminalinde `r` tuşuna bas veya emülatörde **Ctrl+M → Reload** seç.
 
-## Sideload APK (Android)
+## Telefona APK kurma (Android)
 
 ```bash
 npx eas-cli build --platform android --profile preview
 ```
 
-Download the APK from the Expo build page, install on the phone (allow unknown sources).
+APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinmeyen kaynaklardan yüklemeye izin ver.
 
-## Privacy
+## Gizlilik
 
-Public policy (Google Play): [PRIVACY.md](PRIVACY.md)
+Google Play için yayımlanan gizlilik politikası: [PRIVACY.md](PRIVACY.md)
 
-## Docs
+## Belgeler
 
-Expo SDK reference: [docs.expo.dev v57](https://docs.expo.dev/versions/v57.0.0/)
+Expo SDK belgeleri (İngilizce): [docs.expo.dev v57](https://docs.expo.dev/versions/v57.0.0/)
