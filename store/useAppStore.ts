@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { parseBackup, type BackupData } from '@/lib/backup';
 import { normalizeCourseName } from '@/lib/courseName';
 import {
   deleteRow,
@@ -13,6 +14,7 @@ import {
   initDb,
   insertRow,
   readData,
+  replaceData,
   setActiveTermId,
   setIntroDone,
   setLetterScale as persistLetterScale,
@@ -25,7 +27,7 @@ import {
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
-import { deleteNoteImage, keepNoteImage } from '@/lib/noteImages';
+import { deleteNoteImage, keepNoteImage, restoreNoteImage } from '@/lib/noteImages';
 import {
   cancelMorningSummaries,
   cancelReminderNotification,
@@ -109,6 +111,8 @@ type AppState = AppData & {
   updateNote: (id: number, input: NoteInput) => Promise<void>;
   removeNote: (id: number) => Promise<void>;
   toggleNotePinned: (id: number) => Promise<void>;
+  /** Hata verirse telefondaki kayıtlar olduğu gibi kalır. */
+  importBackup: (raw: string) => Promise<void>;
 };
 
 const NO_DATA: AppData = {
@@ -177,6 +181,18 @@ async function loadAll() {
     morningSummaryEnabled,
     letterScale,
   };
+}
+
+async function restoreBackup(data: BackupData, images: string[]): Promise<void> {
+  await replaceData({ ...data, notes: data.notes.map((note, index) => ({ ...note, imageUri: images[index] })) });
+  await setActiveTermId(data.activeTermId);
+  await setSetting('theme', data.theme);
+  await persistMorningSummaryEnabled(data.morningSummaryEnabled);
+  await persistLetterScale(data.letterScale);
+  if (data.profile && isProfileComplete(data.profile)) {
+    await setUserProfile(data.profile);
+    await setOnboardingDone(true);
+  }
 }
 
 let hydrating: Promise<void> | null = null;
@@ -579,6 +595,37 @@ export const useAppStore = create<AppState>((set, get) => {
         if (!current) return;
         await updateRow('notes', id, { pinned: !current.pinned });
         await reload();
+      }),
+
+    importBackup: (raw) =>
+      inOrder(async () => {
+        const data = parseBackup(raw);
+        const previous = get();
+        const previousImages = new Set(previous.notes.map((note) => note.imageUri));
+        const images: string[] = [];
+
+        try {
+          for (const note of data.notes) images.push(restoreNoteImage(note));
+          await withTransaction(() => restoreBackup(data, images));
+        } catch (error) {
+          images.filter((uri) => !previousImages.has(uri)).forEach(deleteNoteImage);
+          throw error;
+        }
+
+        set({ ...(await loadAll()), ready: true });
+
+        // Veri artık yerinde; buradan sonraki bir aksilik geri yüklemeyi başarısız saymamalı.
+        try {
+          for (const { notificationId } of [...previous.reminders, ...previous.slots]) {
+            await cancelReminderNotification(notificationId);
+          }
+          [...previousImages].filter((uri) => !images.includes(uri)).forEach(deleteNoteImage);
+          for (const reminder of get().reminders) await rescheduleReminder(reminder);
+          await rescheduleClasses(get().slots);
+          await get().refreshMorningSummary();
+        } catch (error) {
+          console.warn('Yedekteki bildirimler kurulamadı', error);
+        }
       }),
   };
 });

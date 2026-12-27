@@ -1,82 +1,95 @@
-import type {
-  AttendanceItem,
-  Course,
-  ExamTarget,
-  Reminder,
-  ReminderLeadHours,
-  ScheduleItem,
-  ThemeName,
-  UserProfile,
-} from '@/lib/types';
-import { parseMissedDates } from '@/lib/attendance';
-import type { LetterScaleId } from '@/lib/gpa';
-import { isLetterScaleId } from '@/lib/gpa';
+import { isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import type { BackupNote } from '@/lib/noteImages';
+import { WEEKDAYS, type AppData, type ThemeName, type UserProfile } from '@/lib/types';
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
-export type UniManBackup = {
-  version: number;
-  exportedAt: string;
-  theme: ThemeName;
-  profile?: UserProfile | null;
-  activeSemester?: string;
-  morningSummaryEnabled?: boolean;
-  letterScale?: LetterScaleId;
-  courses: Course[];
-  schedule: ScheduleItem[];
-  reminders: Reminder[];
-  examTargets: ExamTarget[];
-  attendance: AttendanceItem[];
+/** İletisi kullanıcıya olduğu gibi gösterilir. */
+export class BackupError extends Error {}
+
+export type BackupData = Omit<AppData, 'notes'> & {
   notes: BackupNote[];
+  activeTermId: number;
+  theme: ThemeName;
+  profile: UserProfile | null;
+  morningSummaryEnabled: boolean;
+  letterScale: LetterScaleId;
 };
 
-function normalizeLeadHours(value: unknown): ReminderLeadHours {
-  if (value === 1 || value === 24) return value;
-  return 0;
+const LISTS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
+
+/** Bildirim numaraları telefona özgüdür, dosyaya yazılmaz. */
+function withoutNotification<T extends { notificationId: string | null }>({ notificationId, ...row }: T) {
+  return row;
 }
 
-export function stringifyBackup(data: Omit<UniManBackup, 'version' | 'exportedAt'>): string {
-  const payload: UniManBackup = {
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    ...data,
-  };
-  return JSON.stringify(payload, null, 2);
+/** Fazla alanları olan bir nesne de verilebilir; dosyaya yalnızca BackupData alanları yazılır. */
+export function stringifyBackup(data: BackupData): string {
+  return JSON.stringify(
+    {
+      version: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      theme: data.theme,
+      profile: data.profile,
+      morningSummaryEnabled: data.morningSummaryEnabled,
+      letterScale: data.letterScale,
+      activeTermId: data.activeTermId,
+      terms: data.terms,
+      courses: data.courses,
+      slots: data.slots.map((slot) => ({
+        ...withoutNotification(slot),
+        weekday: WEEKDAYS.indexOf(slot.weekday) + 1,
+      })),
+      absences: data.absences,
+      finalPlans: data.finalPlans,
+      reminders: data.reminders.map(withoutNotification),
+      notes: data.notes,
+    },
+    null,
+    2
+  );
 }
 
-export function parseBackup(raw: string): UniManBackup {
-  const parsed = JSON.parse(raw) as UniManBackup;
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Geçersiz yedek');
+/**
+ * Dosyayı okur. Eksik alan ve olmayan derse bağlı kayıt burada aranmaz;
+ * onları tablolar geri yükleme sırasında reddeder.
+ */
+export function parseBackup(raw: string): BackupData {
+  const parsed = JSON.parse(raw);
+  if (typeof parsed?.version === 'number' && parsed.version > BACKUP_VERSION) {
+    throw new BackupError("Bu yedek UniMan'ın daha yeni bir sürümünden. Önce uygulamayı güncelle.");
   }
-  if (!Array.isArray(parsed.courses) || !Array.isArray(parsed.schedule)) {
-    throw new Error('Yedekte ders veya program yok');
+  if (parsed?.version !== BACKUP_VERSION) {
+    throw new BackupError('Bu dosya UniMan yedeği değil ya da eski bir deneme sürümünden.');
+  }
+  for (const list of LISTS) {
+    if (!Array.isArray(parsed[list])) throw new Error(`Yedekte ${list} listesi yok`);
+  }
+  if (!parsed.terms.some((term: { id: unknown }) => term.id === parsed.activeTermId)) {
+    throw new Error('Yedekteki etkin dönem listede yok');
+  }
+  for (const plan of parsed.finalPlans) {
+    if (!Array.isArray(plan.extras)) throw new Error('Yedekteki final hesabı eksik');
+  }
+  for (const reminder of parsed.reminders) {
+    if (Number.isNaN(Date.parse(reminder.dueAt))) throw new Error('Yedekteki hatırlatmanın tarihi geçersiz');
   }
   return {
-    version: BACKUP_VERSION,
-    exportedAt: parsed.exportedAt ?? new Date().toISOString(),
     theme: parsed.theme === 'dark' ? 'dark' : 'light',
     profile: parsed.profile ?? null,
-    activeSemester: typeof parsed.activeSemester === 'string' ? parsed.activeSemester : undefined,
-    morningSummaryEnabled:
-      typeof parsed.morningSummaryEnabled === 'boolean' ? parsed.morningSummaryEnabled : undefined,
-    letterScale:
-      typeof parsed.letterScale === 'string' && isLetterScaleId(parsed.letterScale)
-        ? parsed.letterScale
-        : undefined,
+    morningSummaryEnabled: parsed.morningSummaryEnabled !== false,
+    letterScale: isLetterScaleId(parsed.letterScale) ? parsed.letterScale : 'yok',
+    activeTermId: parsed.activeTermId,
+    terms: parsed.terms,
     courses: parsed.courses,
-    schedule: parsed.schedule,
-    reminders: (parsed.reminders ?? []).map((item) => ({
-      ...item,
-      leadHours: normalizeLeadHours((item as Reminder).leadHours),
-      courseName: typeof item.courseName === 'string' ? item.courseName : '',
+    slots: parsed.slots.map((slot: { weekday: number }) => ({
+      ...slot,
+      weekday: WEEKDAYS[slot.weekday - 1],
+      notificationId: null,
     })),
-    examTargets: parsed.examTargets ?? [],
-    attendance: (parsed.attendance ?? []).map((item) => ({
-      ...item,
-      missedDates: parseMissedDates(item.missedDates),
-    })),
-    notes: parsed.notes ?? [],
+    absences: parsed.absences,
+    finalPlans: parsed.finalPlans,
+    reminders: parsed.reminders.map((reminder: object) => ({ ...reminder, notificationId: null })),
+    notes: parsed.notes,
   };
 }

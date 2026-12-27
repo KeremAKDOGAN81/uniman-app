@@ -216,10 +216,17 @@ function keyColumn(table: keyof AppData): string {
   return fields[key].column;
 }
 
-/** Bütün kayıtları siler; ayarlara dokunmaz. */
-export async function clearData(): Promise<void> {
-  for (const { name } of Object.values(TABLES)) {
-    await getDb().execAsync(`DELETE FROM ${name}`);
+/**
+ * Bütün kayıtların yerine verilenleri, kendi numaralarıyla yazar; ayarlara dokunmaz.
+ * `withTransaction` içinde çağrılır: olmayan bir derse bağlı kayıt varsa işlem en sonda geri alınır.
+ */
+export async function replaceData(data: AppData): Promise<void> {
+  // Tekrar alınan ders, henüz eklenmemiş eski derse bağlı olabilir; bağlantılar en sonda denetlenir.
+  await getDb().execAsync('PRAGMA defer_foreign_keys = ON');
+  const tables = Object.keys(TABLES) as (keyof AppData)[];
+  for (const table of tables) await getDb().execAsync(`DELETE FROM ${TABLES[table].name}`);
+  for (const table of tables) {
+    for (const row of data[table]) await insertRow(table, row);
   }
 }
 

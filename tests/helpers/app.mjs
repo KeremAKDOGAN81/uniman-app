@@ -37,10 +37,5 @@ export async function addClass(weekday, name, startTime, endTime, extra = {}) {
 }
 
 export function exportBackup(notes = app().notes) {
-  const { theme, profile, activeSemester, morningSummaryEnabled, letterScale } = app();
-  const { courses, schedule, reminders, examTargets, attendance } = app();
-  return stringifyBackup({
-    theme, profile, activeSemester, morningSummaryEnabled, letterScale,
-    courses, schedule, reminders, examTargets, attendance, notes,
-  });
+  return stringifyBackup({ ...app(), notes });
 }

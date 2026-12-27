@@ -5,7 +5,7 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { Sheet, useSheet } from '@/components/Sheet';
 import { Field, PrimaryButton } from '@/components/ui';
 import { ask } from '@/lib/ask';
-import { stringifyBackup } from '@/lib/backup';
+import { BackupError, stringifyBackup } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
 import { attachNoteImages, type BackupNote } from '@/lib/noteImages';
 import { useAppStore } from '@/store/useAppStore';
@@ -42,10 +42,12 @@ export function BackupRows() {
       setPaste('');
       pasteSheet.close();
       ask('Yedek yüklendi', 'Yedekteki dersler, program ve notlar artık bu telefonda.');
-    } catch {
+    } catch (error) {
       ask(
         'Yedek yüklenemedi',
-        'Dosya eksik veya bozuk. Mevcut verilerin olduğu gibi duruyor. UniMan yedeğini dosyadan seç veya olduğu gibi yapıştır.'
+        error instanceof BackupError
+          ? error.message
+          : 'Dosya eksik veya bozuk. Mevcut verilerin olduğu gibi duruyor. UniMan yedeğini dosyadan seç veya olduğu gibi yapıştır.'
       );
     }
   };
@@ -61,20 +63,7 @@ export function BackupRows() {
 
   const onExport = async () => {
     const state = useAppStore.getState();
-    const toJson = (notes: BackupNote[]) =>
-      stringifyBackup({
-        theme: state.theme,
-        profile: state.profile,
-        activeSemester: state.activeSemester,
-        morningSummaryEnabled: state.morningSummaryEnabled,
-        letterScale: state.letterScale,
-        courses: state.courses,
-        schedule: state.schedule,
-        reminders: state.reminders,
-        examTargets: state.examTargets,
-        attendance: state.attendance,
-        notes,
-      });
+    const toJson = (notes: BackupNote[]) => stringifyBackup({ ...state, notes });
     const shared = await exportToFile(toJson(await attachNoteImages(state.notes)));
     if (!shared) {
       await Share.share({
