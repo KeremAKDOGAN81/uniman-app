@@ -10,7 +10,7 @@ import { ChipRow, Empty, PAGE_PADDING, type Option } from '@/components/ui';
 import { useClock } from '@/hooks/useClock';
 import { isUpcoming } from '@/lib/dates';
 import { findNextExam } from '@/lib/homeInsights';
-import { visibleReminders } from '@/lib/termScope';
+import { courseLabel, visibleReminders } from '@/lib/termScope';
 import { useAppStore } from '@/store/useAppStore';
 
 type Filter = 'open' | 'past' | 'done' | 'all';
@@ -33,6 +33,7 @@ const NONE: Record<Filter, string> = {
 export function RemindersPane({ sheet }: { sheet: SheetHandle<ReminderDraft> }) {
   const all = useAppStore((state) => state.reminders);
   const courses = useAppStore((state) => state.courses);
+  const terms = useAppStore((state) => state.terms);
   const activeTermId = useAppStore((state) => state.activeTermId);
   const now = useClock(15000);
   const reminders = useMemo(
@@ -82,6 +83,7 @@ export function RemindersPane({ sheet }: { sheet: SheetHandle<ReminderDraft> }) 
     <ReminderRow
       key={item.id}
       item={item}
+      course={courseLabel(item.courseId, courses, terms, activeTermId)}
       now={now}
       index={index}
       last={index === count - 1 && !(filter === 'all' && coming.length === 0)}

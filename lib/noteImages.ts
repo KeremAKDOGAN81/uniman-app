@@ -61,6 +61,20 @@ export function deleteNoteImage(uri: string): void {
   }
 }
 
+/** Hiçbir nota bağlı olmayan fotoğrafları siler; yarıda kalan bir silmeden geriye kalmış olabilir. */
+export function sweepNoteImages(notes: Note[]): void {
+  const folder = imageFolder();
+  const used = new Set(notes.map((note) => note.imageUri.split('/').pop()));
+  try {
+    if (!folder.exists) return;
+    for (const file of folder.list()) {
+      if (file instanceof File && !used.has(file.uri.split('/').pop())) deleteNoteImage(file.uri);
+    }
+  } catch (error) {
+    console.warn('Artık not fotoğrafları silinemedi', error);
+  }
+}
+
 export async function attachNoteImages(notes: Note[]): Promise<BackupNote[]> {
   const result: BackupNote[] = [];
   for (const note of notes) {

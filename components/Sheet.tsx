@@ -17,6 +17,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { PAGE_PADDING, PrimaryButton, RoundButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { settle } from '@/lib/motion';
+import { createSheetTurns } from '@/lib/sheetTurns';
 
 export type SheetHandle<T> = {
   open: boolean;
@@ -25,7 +26,7 @@ export type SheetHandle<T> = {
   /** Her açılışta artar; formun boş ya da yeni kayıtla başlaması için anahtar olur. */
   turn: number;
   show: (value?: T | null) => void;
-  /** `after`, sayfa tamamen kapandıktan sonra çalışır. */
+  /** `after`, sayfa ekrandan kalkınca çalışır. */
   close: (after?: () => void) => void;
   onClosed: () => void;
 };
@@ -36,20 +37,23 @@ export function useSheet<T = never>(): SheetHandle<T> {
     value: null,
     turn: 0,
   });
-  const pending = useRef<(() => void) | undefined>(undefined);
-  const show = useCallback((value: T | null = null) => {
-    setState((last) => ({ open: true, value, turn: last.turn + 1 }));
-  }, []);
-  const close = useCallback((after?: () => void) => {
-    // Kapanırken boşluğa bir daha dokunmak, kapanınca sorulacak soruyu silmesin.
-    if (after) pending.current = after;
-    setState((last) => ({ ...last, open: false }));
-  }, []);
-  const onClosed = useCallback(() => {
-    pending.current?.();
-    pending.current = undefined;
-  }, []);
-  return { ...state, show, close, onClosed };
+  const [turns] = useState(createSheetTurns);
+  const show = useCallback(
+    (value: T | null = null) => {
+      const turn = turns.open();
+      setState({ open: true, value, turn });
+    },
+    [turns]
+  );
+  const { turn } = state;
+  // Form kendi açılışının `close`unu tutar; kaydı geç biterse sonradan açılan formu kapatmaz.
+  const close = useCallback(
+    (after?: () => void) => {
+      if (turns.close(turn, after)) setState((last) => ({ ...last, open: false }));
+    },
+    [turns, turn]
+  );
+  return { ...state, show, close, onClosed: turns.closed };
 }
 
 /** Alttan açılan sayfa. Bütün formlar burada durur. */

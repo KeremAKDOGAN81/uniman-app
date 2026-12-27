@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
+import { AbsenceDays } from '@/components/AbsenceDays';
 import { AbsenceSheet } from '@/components/forms/AbsenceSheet';
+import { AttendanceSheet, type AttendanceDraft } from '@/components/forms/AttendanceSheet';
 import { CourseSheet, type CourseDraft } from '@/components/forms/CourseSheet';
 import { FinalSheet, type FinalDraft } from '@/components/forms/FinalSheet';
 import { NoteSheet, type NoteDraft } from '@/components/forms/NoteSheet';
@@ -17,6 +19,7 @@ import { Actions, Empty, PAGE_PADDING, RoundButton, SoftButton, useColors } from
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
 import { useCourse } from '@/hooks/useTermData';
+import { absenceStatus } from '@/lib/attendance';
 import { confirmDelete } from '@/lib/confirm';
 import { WEEKDAY_SHORT } from '@/lib/dates';
 import { planResult } from '@/lib/finalGrade';
@@ -44,6 +47,7 @@ export default function CourseScreen() {
   const noteSheet = useSheet<NoteDraft>();
   const reminderSheet = useSheet<ReminderDraft>();
   const absenceSheet = useSheet<number>();
+  const attendanceSheet = useSheet<AttendanceDraft>();
   const [leaving, setLeaving] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const toggle = (key: string) => setOpenKey((last) => (last === key ? null : key));
@@ -63,7 +67,7 @@ export default function CourseScreen() {
           <Empty
             title="Bu derse ait kayıt kalmadı"
             action="Ana sayfaya dön"
-            onAction={() => router.navigate('/(tabs)')}
+            onAction={() => router.dismissTo('/(tabs)')}
           />
         </View>
       </Page>
@@ -78,7 +82,7 @@ export default function CourseScreen() {
   const slots = allSlots
     .filter(mine)
     .sort((a, b) => WEEKDAYS.indexOf(a.weekday) - WEEKDAYS.indexOf(b.weekday) || a.startTime.localeCompare(b.startTime));
-  const missed = allAbsences.filter(mine).length;
+  const missed = allAbsences.filter(mine);
   const plan = finalPlans.find(mine);
   const final = plan ? planResult(plan) : null;
   const courseNotes = notes
@@ -88,8 +92,9 @@ export default function CourseScreen() {
     .filter(mine)
     .sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt));
 
+  // Açık sekmelere dönülür; `navigate` onların ikinci bir kopyasını açardı.
   const calculator = (tab: 'agno' | 'final', adding: boolean) =>
-    router.navigate({
+    router.dismissTo({
       pathname: '/(tabs)/calculator',
       params: { tab, istek: String(Date.now()), ders: adding ? courseId : '' },
     });
@@ -98,17 +103,16 @@ export default function CourseScreen() {
     confirmDelete(
       'Ders silinsin mi?',
       contents ? `${name} ile birlikte ${contents} silinecek. Geri alınamaz.` : name,
-      async () => {
+      () => {
         setLeaving(true);
-        await removeCourse(courseId);
         router.back();
+        return removeCourse(courseId);
       }
     );
   };
   const facts = [
     older ? `${termName(older.termId)} dersinin tekrarı` : null,
     [letter ? `Harf notu ${letter}` : null, credits === null ? null : `${credits} AKTS`].filter(Boolean).join(', '),
-    absenceLimit !== null ? `Devamsızlık ${missed}/${absenceLimit}` : missed > 0 ? `${missed} devamsızlık` : null,
     final ? (final.requiredFinal <= 0 ? 'Final olmadan da geçiyorsun' : `Finalden gereken ${final.requiredFinal}`) : null,
   ].filter(Boolean);
 
@@ -164,7 +168,7 @@ export default function CourseScreen() {
                   archived
                     ? undefined
                     : () =>
-                        router.navigate({
+                        router.dismissTo({
                           pathname: '/(tabs)/schedule',
                           params: { gun: item.weekday, istek: String(Date.now()) },
                         })
@@ -177,6 +181,28 @@ export default function CourseScreen() {
             <LineItem size="small" faded title="Programda yok" />
           </LineRow>
         )}
+
+        {missed.length > 0 || absenceLimit !== null ? (
+          <>
+            {heading('b-devamsizlik', 'Devamsızlık')}
+            <LineRow id="devamsizlik" height={62}>
+              <LineItem
+                size="small"
+                title={missed.length > 0 ? `${missed.length} devamsızlık` : 'Devamsızlık yok'}
+                detail={absenceLimit === null ? undefined : absenceStatus(absenceLimit, missed.length)}
+                open={openKey === 'devamsizlik'}
+                onPress={() => toggle('devamsizlik')}>
+                {missed.length > 0 ? <AbsenceDays course={course} missed={missed} /> : null}
+                <Actions>
+                  <SoftButton
+                    label={absenceLimit === null ? 'Devamsızlık hakkını yaz' : 'Hakkı düzenle'}
+                    onPress={() => attendanceSheet.show({ courseId })}
+                  />
+                </Actions>
+              </LineItem>
+            </LineRow>
+          </>
+        ) : null}
 
         {courseReminders.length > 0 ? heading('b-hatirlatma', 'Sınav ve ödevler') : null}
         {courseReminders.map((item, index) => (
@@ -217,6 +243,7 @@ export default function CourseScreen() {
       <NoteSheet sheet={noteSheet} />
       <ReminderSheet sheet={reminderSheet} />
       <AbsenceSheet sheet={absenceSheet} />
+      <AttendanceSheet sheet={attendanceSheet} />
     </Page>
   );
 }

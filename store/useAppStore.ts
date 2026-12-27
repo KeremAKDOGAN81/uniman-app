@@ -27,7 +27,7 @@ import {
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
-import { deleteNoteImage, keepNoteImage, restoreNoteImage } from '@/lib/noteImages';
+import { deleteNoteImage, keepNoteImage, restoreNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import {
   cancelMorningSummaries,
   cancelReminderNotification,
@@ -354,6 +354,7 @@ export const useAppStore = create<AppState>((set, get) => {
         await initDb();
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
+        sweepNoteImages(get().notes);
         try {
           await syncNotifications();
         } catch (error) {

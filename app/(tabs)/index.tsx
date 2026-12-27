@@ -14,6 +14,7 @@ import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput, todayWeekday }
 import { buildDayLine, dayLabel, dueLabel, nextClassDay, shortDuration } from '@/lib/dayLine';
 import { hapticSuccess } from '@/lib/haptics';
 import { recordAbsence } from '@/lib/recordAbsence';
+import { courseLabel } from '@/lib/termScope';
 import type { Reminder } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -32,6 +33,8 @@ export default function HomeScreen() {
   const now = useClock(15000);
   const schedule = useSchedule();
   const courses = useAppStore((state) => state.courses);
+  const terms = useAppStore((state) => state.terms);
+  const activeTermId = useAppStore((state) => state.activeTermId);
   const reminders = useAppStore((state) => state.reminders);
   const absences = useAppStore((state) => state.absences);
   const profile = useAppStore((state) => state.profile);
@@ -82,7 +85,12 @@ export default function HomeScreen() {
         <LineItem
           size="small"
           title={item.title}
-          detail={`${item.kind === 'sinav' ? 'Sınav' : 'Ödev'}, ${due.detail}`}
+          detail={[
+            `${item.kind === 'sinav' ? 'Sınav' : 'Ödev'}, ${due.detail}`,
+            courseLabel(item.courseId, courses, terms, activeTermId),
+          ]
+            .filter(Boolean)
+            .join('\n')}
           open={openKey === key}
           onPress={() => toggle(key)}>
           <Actions>

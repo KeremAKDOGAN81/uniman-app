@@ -45,6 +45,10 @@ export class Directory extends Entry {
     if (this.exists && !idempotent) throw new Error('Klasör zaten var');
     fs.mkdirSync(fileURLToPath(this.uri), { recursive: intermediates || idempotent });
   }
+  list() {
+    const folder = fileURLToPath(this.uri);
+    return fs.readdirSync(folder).map((name) => new File(path.join(folder, name)));
+  }
 }
 
 export class File extends Entry {

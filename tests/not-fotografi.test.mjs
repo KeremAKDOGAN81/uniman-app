@@ -86,3 +86,13 @@ test('fotoğraf değişince veya not silinince eski dosya telefonda kalmaz', asy
   await app().removeNote(id);
   assert.equal(exists(second), false);
 });
+
+test('yarıda kalan silmenin fotoğrafı açılışta silinir, kullanılanlar kalır', async () => {
+  for (const name of ['silinen', 'duran']) {
+    await app().addNote({ title: name, body: '', courseId: null, imageUri: pickedPhoto(name) });
+  }
+  const [silinen, duran] = ['silinen', 'duran'].map((title) => app().notes.find((note) => note.title === title).imageUri);
+  rawExec("DELETE FROM notes WHERE title = 'silinen'");
+  await restart();
+  assert.deepEqual([exists(silinen), exists(duran)], [false, true]);
+});

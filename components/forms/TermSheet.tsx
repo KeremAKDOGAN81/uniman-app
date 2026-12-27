@@ -6,6 +6,7 @@ import { Field, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useActiveTerm, useTermCourses } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
+import { normalizeCourseName } from '@/lib/courseName';
 import { formatTurkishDay, isUpcoming, parseTurkishDay, typeTurkishDay } from '@/lib/dates';
 import { nextTermName } from '@/lib/terms';
 import { useToast } from '@/lib/toast';
@@ -30,6 +31,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
   const startTerm = useAppStore((state) => state.startTerm);
   const addPastTerm = useAppStore((state) => state.addPastTerm);
   const updateTerm = useAppStore((state) => state.updateTerm);
+  const activateTerm = useAppStore((state) => state.activateTerm);
   const toast = useToast((state) => state.show);
   // Form açıkken arşive giden dönem; başlatınca etkin dönem değişse de ekranda bu kalır.
   const active = useActiveTerm();
@@ -64,6 +66,27 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
           ? await updateTerm(item.id, input)
           : await addPastTerm(input);
     if (result === 'duplicate') {
+      const { terms, activeTermId } = useAppStore.getState();
+      const same = terms.find((term) => normalizeCourseName(term.name) === normalizeCourseName(trimmed));
+      // Yanlışlıkla başlatılıp geri alınan dönem arşivdedir; yenisi yerine o açılır.
+      if (mode === 'start' && same && same.id !== activeTermId) {
+        ask(
+          `${same.name} arşivde var`,
+          `Etkin yaparsan içindekilerle geri gelir, ${current?.name} arşive kaydedilir.`,
+          [
+            { text: 'Vazgeç', style: 'cancel' },
+            {
+              text: 'Etkin yap',
+              onPress: () =>
+                void activateTerm(same.id).then(() => {
+                  toast(`${same.name} etkin`);
+                  close();
+                }),
+            },
+          ]
+        );
+        return;
+      }
       ask('Bu adda bir dönem var', `${trimmed} zaten kayıtlı.`);
       return;
     }

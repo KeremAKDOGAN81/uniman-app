@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { AbsenceDays } from '@/components/AbsenceDays';
 import type { AttendanceDraft } from '@/components/forms/AttendanceSheet';
 import type { SheetHandle } from '@/components/Sheet';
 import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useTermCourses } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
-import { confirmDelete } from '@/lib/confirm';
-import { formatMissedDay } from '@/lib/dates';
 import { revealed, rowEnter, rowExit, rowLayout } from '@/lib/motion';
 import type { Absence, Course } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -136,41 +135,12 @@ function AttendanceDetails({
   absence: SheetHandle<number>;
 }) {
   const c = useColors();
-  const removeAbsence = useAppStore((state) => state.removeAbsence);
   const updateCourse = useAppStore((state) => state.updateCourse);
-  const dated = missed
-    .flatMap(({ id, missedOn }) => (missedOn ? [{ id, day: missedOn }] : []))
-    .sort((a, b) => a.day.localeCompare(b.day));
-  const undated = missed.filter((item) => !item.missedOn);
 
   return (
     <Animated.View entering={revealed} style={{ gap: 14, paddingTop: 16 }}>
       {missed.length > 0 ? (
-        <Actions>
-          {dated.map(({ id, day }) => (
-            <SoftButton
-              key={id}
-              label={`${formatMissedDay(day)}  ×`}
-              accessibilityLabel={`${formatMissedDay(day)} devamsızlığını sil`}
-              onPress={() =>
-                confirmDelete('Bu devamsızlık silinsin mi?', `${course.name}, ${formatMissedDay(day)}`, () =>
-                  removeAbsence(id)
-                )
-              }
-            />
-          ))}
-          {undated.length > 0 ? (
-            <SoftButton
-              label={`Günü belli olmayan ${undated.length}  ×`}
-              accessibilityLabel="Günü belli olmayan bir devamsızlığı sil"
-              onPress={() =>
-                confirmDelete('Bir devamsızlık silinsin mi?', `${course.name}, günü belli olmayan`, () =>
-                  removeAbsence(undated[0].id)
-                )
-              }
-            />
-          ) : null}
-        </Actions>
+        <AbsenceDays course={course} missed={missed} />
       ) : (
         <Text style={[type.small, { color: c.muted }]}>Henüz devamsızlık yok.</Text>
       )}

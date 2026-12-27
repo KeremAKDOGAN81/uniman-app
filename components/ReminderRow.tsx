@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 /** Çizgi üzerinde bir sınav ya da ödev. */
 export function ReminderRow({
   item,
+  course,
   now,
   open,
   onToggle,
@@ -18,6 +19,8 @@ export function ReminderRow({
   last,
 }: {
   item: Reminder;
+  /** Dersin adı; ders sayfasında ve derssiz kayıtta boş. */
+  course?: string;
   now: Date;
   open: boolean;
   onToggle: () => void;
@@ -39,7 +42,7 @@ export function ReminderRow({
       index={index}>
       <LineItem
         title={item.title}
-        detail={item.done ? `${kind}, tamamlandı` : `${kind}, ${due.detail}`}
+        detail={[`${kind}, ${item.done ? 'tamamlandı' : due.detail}`, course].filter(Boolean).join('\n')}
         faded={item.done}
         struck={item.done}
         open={open}
