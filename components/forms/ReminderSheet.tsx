@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { TimeFields } from '@/components/forms/TimeFields';
-import { Sheet, type SheetHandle } from '@/components/Sheet';
-import { ChipRow, Field, Labelled, PrimaryButton } from '@/components/ui';
+import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { ChipRow, Field, Labelled } from '@/components/ui';
 import { EARLY_REMINDERS, REMINDER_KINDS } from '@/constants/options';
+import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
+import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { comingDateInputs, formatDay, padTime, parseLocalDateTime, toDateInput } from '@/lib/dates';
 import { hapticSuccess } from '@/lib/haptics';
 import { warnNotificationsOff } from '@/lib/notifyWarning';
@@ -13,7 +15,7 @@ import { useToast } from '@/lib/toast';
 import type { Reminder, ReminderKind, ReminderLeadHours } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-export type ReminderDraft = { courseName?: string; item?: Reminder };
+export type ReminderDraft = { courseId?: number; item?: Reminder };
 
 export function ReminderSheet({ sheet }: { sheet: SheetHandle<ReminderDraft> }) {
   return (
@@ -24,7 +26,7 @@ export function ReminderSheet({ sheet }: { sheet: SheetHandle<ReminderDraft> }) 
 }
 
 function ReminderForm({
-  draft: { courseName: startCourse, item },
+  draft: { courseId: startCourseId, item },
   close,
 }: {
   draft: ReminderDraft;
@@ -36,9 +38,9 @@ function ReminderForm({
   const due = item ? new Date(item.dueAt) : null;
   const [kind, setKind] = useState<ReminderKind>(item?.kind ?? 'sinav');
   const [title, setTitle] = useState(item?.title ?? '');
-  const [courseName, setCourseName] = useState(
-    item ? (item.courseName === item.title ? '' : item.courseName) : (startCourse ?? '')
-  );
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const course = useCourse(item ? item.courseId : startCourseId);
+  const [choice, setChoice] = useState<CourseChoice>({ courseId: course?.id ?? null, name: course?.name ?? '' });
   const [date, setDate] = useState(due ? toDateInput(due) : comingDateInputs()[1]);
   const [time, setTime] = useState(due ? `${due.getHours()}:${due.getMinutes()}` : '09:00');
   const [leadHours, setLeadHours] = useState<ReminderLeadHours>(item?.leadHours ?? 24);
@@ -63,17 +65,13 @@ function ReminderForm({
       ask('Zamanı geçmiş', 'İleri bir gün ya da saat seç.');
       return;
     }
-    const input = {
-      title: title.trim(),
-      kind,
-      dueAt,
-      courseName: courseName.trim(),
-      leadHours,
-    };
+    const { courseId, repeats } = await resolveCourse(choice);
+    const input = { courseId, title: title.trim(), kind, dueAt, leadHours };
     const { notified } = item ? await updateReminder(item.id, input) : await addReminder(input);
     hapticSuccess();
     toast(item ? 'Hatırlatma güncellendi' : 'Hatırlatma eklendi');
     close(() => {
+      offerRepeat(courseId, repeats);
       if (future && !notified) warnNotificationsOff();
     });
   };
@@ -87,7 +85,14 @@ function ReminderForm({
         onChangeText={setTitle}
         placeholder={kind === 'sinav' ? 'Olasılık vizesi' : 'Proje teslimi'}
       />
-      <CourseField label="Ders (isteğe bağlı)" value={courseName} onChange={setCourseName} />
+      <CourseField
+        label="Ders (isteğe bağlı)"
+        value={choice}
+        onChange={setChoice}
+        termId={course?.termId ?? activeTermId}
+        allowNew={!item}
+        optional
+      />
       <Labelled label="Gün">
         <ChipRow options={days} value={date} onChange={setDate} />
       </Labelled>
@@ -95,7 +100,7 @@ function ReminderForm({
       <Labelled label="Erken haber ver">
         <ChipRow options={EARLY_REMINDERS} value={leadHours} onChange={setLeadHours} />
       </Labelled>
-      <PrimaryButton label={item ? 'Değişiklikleri kaydet' : 'Hatırlatmayı ekle'} onPress={() => void save()} />
+      <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Hatırlatmayı ekle'} onSave={save} />
     </>
   );
 }

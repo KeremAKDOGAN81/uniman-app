@@ -14,7 +14,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { PAGE_PADDING, RoundButton, useColors } from '@/components/ui';
+import { PAGE_PADDING, PrimaryButton, RoundButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { settle } from '@/lib/motion';
 
@@ -111,6 +111,8 @@ export function Sheet<T>({
       <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={[styles.bottom, { paddingTop: insets.top + 12 }]}>
         <Animated.View
           accessibilityViewIsModal
+          // Kapanırken basılan düğme kaydı ikinci kez eklemesin.
+          pointerEvents={open ? 'auto' : 'none'}
           style={[styles.panel, { backgroundColor: c.sheet }, panel]}>
           <View style={styles.head}>
             <Text accessibilityRole="header" style={[type.sheetTitle, { color: c.text, flex: 1 }]}>
@@ -130,6 +132,21 @@ export function Sheet<T>({
       </KeyboardAvoidingView>
     </Modal>
   );
+}
+
+/** Formun kaydet düğmesi. Kayıt sürerken gelen ikinci basış sayılmaz. */
+export function SaveButton({ label, onSave }: { label: string; onSave: () => Promise<void> }) {
+  const saving = useRef(false);
+  const press = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await onSave();
+    } finally {
+      saving.current = false;
+    }
+  };
+  return <PrimaryButton label={label} onPress={() => void press()} />;
 }
 
 const styles = StyleSheet.create({

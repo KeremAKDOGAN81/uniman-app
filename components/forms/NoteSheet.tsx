@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Image } from 'react-native';
 
 import { CourseField } from '@/components/forms/CourseField';
-import { Sheet, type SheetHandle } from '@/components/Sheet';
-import { Actions, Field, PrimaryButton, SoftButton, useColors } from '@/components/ui';
+import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { Actions, Field, SoftButton, useColors } from '@/components/ui';
+import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
+import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { hapticSuccess } from '@/lib/haptics';
 import { pickNoteImage } from '@/lib/pickNoteImage';
 import { useToast } from '@/lib/toast';
 import type { Note } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-export type NoteDraft = { courseName?: string; item?: Note };
+export type NoteDraft = { courseId?: number; item?: Note };
 
-export function NoteSheet({ sheet, onAdded }: { sheet: SheetHandle<NoteDraft>; onAdded?: (courseName: string) => void }) {
+export function NoteSheet({ sheet, onAdded }: { sheet: SheetHandle<NoteDraft>; onAdded?: (courseId: number | null) => void }) {
   return (
     <Sheet sheet={sheet} title={sheet.value?.item ? 'Notu düzenle' : 'Not yaz'}>
       <NoteForm draft={sheet.value ?? {}} close={sheet.close} onAdded={onAdded} />
@@ -22,19 +24,21 @@ export function NoteSheet({ sheet, onAdded }: { sheet: SheetHandle<NoteDraft>; o
 }
 
 function NoteForm({
-  draft: { courseName: startCourse, item },
+  draft: { courseId: startCourseId, item },
   close,
   onAdded,
 }: {
   draft: NoteDraft;
   close: SheetHandle<NoteDraft>['close'];
-  onAdded?: (courseName: string) => void;
+  onAdded?: (courseId: number | null) => void;
 }) {
   const c = useColors();
   const addNote = useAppStore((state) => state.addNote);
   const updateNote = useAppStore((state) => state.updateNote);
   const toast = useToast((state) => state.show);
-  const [courseName, setCourseName] = useState(item?.courseName ?? startCourse ?? '');
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const course = useCourse(item ? item.courseId : startCourseId);
+  const [choice, setChoice] = useState<CourseChoice>({ courseId: course?.id ?? null, name: course?.name ?? '' });
   const [title, setTitle] = useState(item?.title ?? '');
   const [body, setBody] = useState(item?.body ?? '');
   const [imageUri, setImageUri] = useState(item?.imageUri ?? '');
@@ -49,17 +53,14 @@ function NoteForm({
       ask('Başlık boş', 'Nota bir başlık yaz.');
       return;
     }
-    if (!courseName.trim()) {
-      ask('Ders boş', 'Notun hangi derse ait olduğunu yaz ya da seç.');
-      return;
-    }
-    const input = { title: title.trim(), body: body.trim(), courseName: courseName.trim(), imageUri };
+    const { courseId, repeats } = await resolveCourse(choice);
+    const input = { courseId, title: title.trim(), body: body.trim(), imageUri };
     if (item) await updateNote(item.id, input);
     else await addNote(input);
     hapticSuccess();
     toast(item ? 'Not güncellendi' : 'Not eklendi');
-    if (!item) onAdded?.(input.courseName);
-    close();
+    if (!item) onAdded?.(courseId);
+    close(() => offerRepeat(courseId, repeats));
   };
 
   return (
@@ -72,7 +73,14 @@ function NoteForm({
         placeholder={'## Başlık\n- madde\n**kalın** yazı'}
         multiline
       />
-      <CourseField value={courseName} onChange={setCourseName} />
+      <CourseField
+        label="Ders (isteğe bağlı)"
+        value={choice}
+        onChange={setChoice}
+        termId={course?.termId ?? activeTermId}
+        allowNew={!item}
+        optional
+      />
       {imageUri ? (
         <Image
           source={{ uri: imageUri }}
@@ -85,7 +93,7 @@ function NoteForm({
         <SoftButton label={imageUri ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle'} onPress={() => void pick()} />
         {imageUri ? <SoftButton label="Fotoğrafı kaldır" danger onPress={() => setImageUri('')} /> : null}
       </Actions>
-      <PrimaryButton label={item ? 'Değişiklikleri kaydet' : 'Notu ekle'} onPress={() => void save()} />
+      <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Notu ekle'} onSave={save} />
     </>
   );
 }

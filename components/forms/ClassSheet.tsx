@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { router } from 'expo-router';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { TimeFields } from '@/components/forms/TimeFields';
-import { Sheet, type SheetHandle } from '@/components/Sheet';
-import { ChipRow, Field, Labelled, PrimaryButton } from '@/components/ui';
+import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { ChipRow, Field, Labelled } from '@/components/ui';
 import { CLASS_REMINDERS } from '@/constants/options';
+import { useCourse, useSchedule } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
-import { hasAttendanceForName, hasGradeForName } from '@/lib/courseCatalog';
+import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { minutesFromClock, padTime } from '@/lib/dates';
-import { hapticSuccess } from '@/lib/haptics';
 import { warnNotificationsOff } from '@/lib/notifyWarning';
-import { offerCourseRename } from '@/lib/offerCourseRename';
 import { useToast } from '@/lib/toast';
 import { WEEKDAYS, type RemindHours, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -26,37 +24,9 @@ function clock(minutes: number): string {
   return `${String(Math.floor(capped / 60)).padStart(2, '0')}:${String(capped % 60).padStart(2, '0')}`;
 }
 
-/** Programa yeni eklenen dersi devamsızlık ve AGNO'ya da almayı önerir. */
-function offerCourseLinks(courseName: string): void {
-  const { attendance, courses, ensureAttendanceForCourse } = useAppStore.getState();
-  const links: { text: string; onPress: () => void }[] = [];
-  if (!hasAttendanceForName(courseName, attendance)) {
-    links.push({
-      text: 'Devamsızlığa ekle',
-      onPress: () => void ensureAttendanceForCourse(courseName).then(() => hapticSuccess()),
-    });
-  }
-  if (!hasGradeForName(courseName, courses)) {
-    links.push({
-      text: "AGNO'ya ekle",
-      // Not bilinmeden kayıt açılmaz; harf notu AGNO formunda seçilir.
-      onPress: () =>
-        router.navigate({
-          pathname: '/(tabs)/calculator',
-          params: { tab: 'agno', ders: courseName, istek: String(Date.now()) },
-        }),
-    });
-  }
-  if (links.length === 0) return;
-  ask(courseName, 'Bu dersi başka nerede takip etmek istersin?', [
-    ...links,
-    { text: 'Şimdi değil', style: 'cancel' },
-  ]);
-}
-
 export function ClassSheet({ sheet, onSaved }: { sheet: SheetHandle<ClassDraft>; onSaved: (day: Weekday) => void }) {
   return (
-    <Sheet sheet={sheet} title={sheet.value?.item ? 'Dersi düzenle' : 'Ders ekle'}>
+    <Sheet sheet={sheet} title={sheet.value?.item ? 'Ders saatini düzenle' : 'Ders ekle'}>
       {sheet.value ? <ClassForm draft={sheet.value} close={sheet.close} onSaved={onSaved} /> : null}
     </Sheet>
   );
@@ -71,11 +41,13 @@ function ClassForm({
   close: SheetHandle<ClassDraft>['close'];
   onSaved: (day: Weekday) => void;
 }) {
-  const schedule = useAppStore((state) => state.schedule);
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const termId = useCourse(item?.courseId)?.termId ?? activeTermId;
+  const schedule = useSchedule(termId);
   const addScheduleItem = useAppStore((state) => state.addScheduleItem);
   const updateScheduleItem = useAppStore((state) => state.updateScheduleItem);
   const toast = useToast((state) => state.show);
-  const [title, setTitle] = useState(item?.title ?? '');
+  const [choice, setChoice] = useState<CourseChoice>({ courseId: item?.courseId ?? null, name: item?.title ?? '' });
   const [day, setDay] = useState<Weekday>(item?.weekday ?? weekday);
   const [startTime, setStartTime] = useState(item?.startTime ?? '09:00');
   const [endTime, setEndTime] = useState(item?.endTime ?? '09:50');
@@ -92,8 +64,7 @@ function ClassForm({
   };
 
   const save = async () => {
-    const name = title.trim();
-    if (!name) {
+    if (choice.courseId === null && !choice.name.trim()) {
       ask('Ders adı boş', 'Dersin adını yaz.');
       return;
     }
@@ -113,27 +84,28 @@ function ClassForm({
       ask('Saatler çakışıyor', `${day} ${clash.startTime}–${clash.endTime} arasında ${clash.title} var.`);
       return;
     }
+    const { courseId, repeats } = await resolveCourse(choice);
+    if (courseId === null) return;
     const input = {
+      courseId,
       weekday: day,
-      title: name,
       startTime: padTime(startTime),
       endTime: padTime(endTime),
       room: room.trim(),
       remindHours,
     };
     const { notified } = item ? await updateScheduleItem(item.id, input) : await addScheduleItem(input);
-    toast(item ? 'Ders güncellendi' : 'Ders eklendi');
+    toast(item ? 'Ders saati güncellendi' : 'Ders eklendi');
     onSaved(day);
     close(() => {
-      if (item) offerCourseRename(item.title, name);
-      else offerCourseLinks(name);
+      offerRepeat(courseId, repeats);
       if (remindHours > 0 && !notified) warnNotificationsOff();
     });
   };
 
   return (
     <>
-      <CourseField value={title} onChange={setTitle} />
+      <CourseField value={choice} onChange={setChoice} termId={termId} allowNew={!item} />
       <Labelled label="Gün">
         <ChipRow options={DAY_OPTIONS} value={day} onChange={setDay} />
       </Labelled>
@@ -147,7 +119,7 @@ function ClassForm({
       <Labelled label="Hatırlatma">
         <ChipRow options={CLASS_REMINDERS} value={remindHours} onChange={setRemindHours} />
       </Labelled>
-      <PrimaryButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onPress={() => void save()} />
+      <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onSave={save} />
     </>
   );
 }

@@ -1,37 +1,37 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { Sheet, type SheetHandle } from '@/components/Sheet';
-import { ChipRow, Labelled, PrimaryButton, SoftButton } from '@/components/ui';
-import { normalizeCourseName } from '@/lib/courseColor';
+import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { ChipRow, Labelled, SoftButton } from '@/components/ui';
+import { useCourse } from '@/hooks/useTermData';
 import { formatMissedDay, recentDateInputs } from '@/lib/dates';
 import { recordAbsence } from '@/lib/recordAbsence';
 import { useAppStore } from '@/store/useAppStore';
 
-/** Devamsızlık yazılacak dersin adıyla açılır. */
-export function AbsenceSheet({ sheet }: { sheet: SheetHandle<string> }) {
+/** Devamsızlık yazılacak dersin numarasıyla açılır. */
+export function AbsenceSheet({ sheet }: { sheet: SheetHandle<number> }) {
+  const course = useCourse(sheet.value);
   return (
-    <Sheet sheet={sheet} title={sheet.value ?? ''}>
-      {sheet.value ? <AbsenceForm courseName={sheet.value} close={sheet.close} /> : null}
+    <Sheet sheet={sheet} title={course?.name ?? ''}>
+      {course ? <AbsenceForm courseId={course.id} close={sheet.close} /> : null}
     </Sheet>
   );
 }
 
-function AbsenceForm({ courseName, close }: { courseName: string; close: SheetHandle<string>['close'] }) {
-  const attendance = useAppStore((state) => state.attendance);
+function AbsenceForm({ courseId, close }: { courseId: number; close: SheetHandle<number>['close'] }) {
+  const absences = useAppStore((state) => state.absences);
   const days = useMemo(() => {
-    const key = normalizeCourseName(courseName);
-    const missed = attendance.find((item) => normalizeCourseName(item.name) === key)?.missedDates ?? [];
+    const missed = new Set(absences.filter((item) => item.courseId === courseId).map((item) => item.missedOn));
     return recentDateInputs().map((value) => ({
       key: value,
       label: formatMissedDay(value),
-      disabled: missed.includes(value),
+      disabled: missed.has(value),
     }));
-  }, [attendance, courseName]);
+  }, [absences, courseId]);
   const [date, setDate] = useState(() => days.find((day) => !day.disabled)?.key ?? days[0].key);
 
-  const save = async (value?: string) => {
-    if (await recordAbsence(courseName, value)) close();
+  const save = async (value: string | null) => {
+    if (await recordAbsence(courseId, value)) close();
   };
 
   return (
@@ -39,9 +39,9 @@ function AbsenceForm({ courseName, close }: { courseName: string; close: SheetHa
       <Labelled label="Hangi gün gelmedin?">
         <ChipRow options={days} value={date} onChange={setDate} />
       </Labelled>
-      <PrimaryButton label="Devamsızlığı yaz" onPress={() => void save(date)} />
+      <SaveButton label="Devamsızlığı yaz" onSave={() => save(date)} />
       <View style={{ alignItems: 'center' }}>
-        <SoftButton label="Günü belli değil, 1 ekle" onPress={() => void save()} />
+        <SoftButton label="Günü belli değil, 1 ekle" onPress={() => void save(null)} />
       </View>
     </>
   );
