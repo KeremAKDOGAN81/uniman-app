@@ -73,6 +73,20 @@ export function parseDateInput(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/** "8.2.2027" → "2027-02-08"; ayraç nokta, eğik çizgi ya da tire. Takvimde yoksa null. */
+export function parseTurkishDay(value: string): string | null {
+  const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const [day, month, year] = match.slice(1).map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.getMonth() === month - 1 && date.getDate() === day ? toDateInput(date) : null;
+}
+
+/** "2027-02-08" → "08.02.2027" */
+export function formatTurkishDay(value: string): string {
+  return value.split('-').reverse().join('.');
+}
+
 export function formatMissedDay(value: string): string {
   const date = parseDateInput(value);
   if (!date) return value;
