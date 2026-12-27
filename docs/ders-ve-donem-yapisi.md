@@ -64,7 +64,7 @@ Yanlışlıkla başlatılırsa eski döneme girip "Etkin yap" denir; hiçbir şe
 | Program, not ya da sınav düzenleme | Ders adı yazıyla değişir | Ders listeden seçilir; kayıt başka derse taşınır |
 | Hesap, AGNO | Yalnızca notu girilen dersler | Dönemin bütün dersleri. Notu olmayan soluk durur, ortalamaya girmez |
 | Takip, Devamsızlık | Ayrıca eklenir | Hak sayısı girilmemiş dersler altta soluk durur, dokununca hak sorulur |
-| Hakkı dolan ders | Yeni devamsızlık yazılamıyor | Uyarı çıkar ama yazılır; gerçek sayı görünür |
+| Hakkı dolan ders | Yeni devamsızlık yazılamıyor | Yazılır, kısa bildirim çıkar; gerçek sayı görünür |
 | Final hesabı | Aynı derse birden çok kayıt | Ders başına bir hesap |
 | Derse bağlı olmayan sınav/ödev | Başlığı ders adı sayılıyor | "Ders seçilmedi" olarak kalır |
 
