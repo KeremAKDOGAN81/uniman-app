@@ -77,6 +77,21 @@ test('son 3 otomatik yedek kalır, kullanıcının aldığı silinmez', async ()
   ]);
 });
 
+test('silinip aynı gün yeniden alınan yedek de son 3 içinde sayılır', async () => {
+  setPicked(BELGELER);
+  await turnOnAutoBackup();
+  await press('Klasör seç');
+  new Directory(BELGELER).list()[0].delete();
+  await app().setBackupPlan({ next: '2026-10-01' });
+  await runAutoBackup();
+  for (const day of ['2027-01-01', '2027-04-01']) await openOn(day);
+  assert.deepEqual(files(), [
+    'uniman-otomatik-2026-10-01.uniman',
+    'uniman-otomatik-2027-01-01.uniman',
+    'uniman-otomatik-2027-04-01.uniman',
+  ]);
+});
+
 test('klasör seçilmediyse 3 ay sonra bir kez sorulur', async () => {
   await openOn('2026-12-31');
   assert.deepEqual(questions(), []);

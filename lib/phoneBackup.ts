@@ -139,7 +139,8 @@ async function writeAuto(): Promise<void> {
     // Uygulama yazarken kapanırsa her açılışta baştan denemesin.
     await setPlan({ next: dayFromNow({ days: RETRY_DAYS }) });
     const { uri, missing } = await writeToFolder('otomatik');
-    const files = [...getPlan().files, uri];
+    // Aynı gün silinip yeniden alınan yedeğin adresi aynıdır.
+    const files = [...getPlan().files.filter((old) => old !== uri), uri];
     for (const old of files.splice(0, files.length - KEPT)) removeFile(new File(old));
     await setPlan({ next: afterMonths(), files });
     saySaved('Otomatik yedek alındı', missing);
