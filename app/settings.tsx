@@ -7,8 +7,9 @@ import { BackupRows } from '@/components/BackupRows';
 import { Page, PageHeader } from '@/components/Page';
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
 import { Sheet, useSheet } from '@/components/Sheet';
-import { ChipRow, Field, PAGE_PADDING, PrimaryButton, RoundButton, useColors, type Option } from '@/components/ui';
+import { ChipRow, PAGE_PADDING, PrimaryButton, RoundButton, useColors, type Option } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { useActiveTerm } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
 import { cleanProfile } from '@/lib/cleanProfile';
 import { LETTER_SCALE_PRESETS } from '@/lib/gpa';
@@ -31,14 +32,13 @@ export default function SettingsScreen() {
   const theme = useAppStore((state) => state.theme);
   const setTheme = useAppStore((state) => state.setTheme);
   const profile = useAppStore((state) => state.profile);
-  const semester = useAppStore((state) => state.activeSemester);
+  const term = useActiveTerm();
   const letterScale = useAppStore((state) => state.letterScale);
   const setLetterScale = useAppStore((state) => state.setLetterScale);
   const morningSummary = useAppStore((state) => state.morningSummaryEnabled);
   const setMorningSummary = useAppStore((state) => state.setMorningSummaryEnabled);
   const resetIntro = useAppStore((state) => state.resetIntro);
   const profileSheet = useSheet();
-  const semesterSheet = useSheet();
 
   const checkNotifications = async () => {
     if (await ensureNotificationPermission()) {
@@ -65,7 +65,7 @@ export default function SettingsScreen() {
         </SettingsSection>
 
         <SettingsSection title="Not hesabı">
-          <SettingsRow title="Dönem" detail={semester} onPress={() => semesterSheet.show()} />
+          <SettingsRow title="Dönem" detail={term?.name} onPress={() => router.push('/terms')} />
           <View style={{ gap: 9 }}>
             <Text style={[type.itemSmall, { color: c.text }]}>Harf notu sınırları</Text>
             <ChipRow options={SCALES} value={letterScale} onChange={(next) => void setLetterScale(next)} />
@@ -112,9 +112,6 @@ export default function SettingsScreen() {
       <Sheet sheet={profileSheet} title="Bilgilerin">
         <ProfileForm close={profileSheet.close} />
       </Sheet>
-      <Sheet sheet={semesterSheet} title="Dönem">
-        <SemesterForm close={semesterSheet.close} />
-      </Sheet>
     </Page>
   );
 }
@@ -136,29 +133,6 @@ function ProfileForm({ close }: { close: () => void }) {
     <>
       <ProfileFields value={draft} onChange={setDraft} />
       <PrimaryButton label="Değişiklikleri kaydet" onPress={() => void save()} />
-    </>
-  );
-}
-
-function SemesterForm({ close }: { close: () => void }) {
-  const c = useColors();
-  const semester = useAppStore((state) => state.activeSemester);
-  const setActiveSemester = useAppStore((state) => state.setActiveSemester);
-  const [draft, setDraft] = useState(semester);
-
-  const save = async () => {
-    await setActiveSemester(draft);
-    useToast.getState().show('Dönem değişti');
-    close();
-  };
-
-  return (
-    <>
-      <Field label="Dönemin adı" value={draft} onChangeText={setDraft} placeholder="2026-2027 Güz" />
-      <Text style={[type.small, { color: c.muted }]}>
-        Ortalama yalnızca bu dönemin notlarından hesaplanır, yeni notlar bu döneme yazılır.
-      </Text>
-      <PrimaryButton label="Dönemi kaydet" onPress={() => void save()} />
     </>
   );
 }

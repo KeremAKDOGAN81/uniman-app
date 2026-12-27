@@ -1,5 +1,6 @@
 import { normalizeCourseName } from '@/lib/courseName';
 import { isUpcoming } from '@/lib/dates';
+import { computeGpa4, formatGpa } from '@/lib/gpa';
 import type { AppData, ClassSlot, Course, Note, Reminder, ScheduleItem, Term } from '@/lib/types';
 
 /** Dönemin program satırları, ders adlarıyla. */
@@ -64,12 +65,37 @@ export function earlierCourse(course: Course, courses: Course[], terms: Term[]):
   return latest ?? null;
 }
 
+/** "Ortalama 3.12, 7 ders, 30 AKTS"; hiç not yoksa "7 ders". */
+export function termSummary(courses: Course[]): string {
+  if (courses.length === 0) return 'Ders yok';
+  const count = `${courses.length} ders`;
+  const gpa = computeGpa4(courses);
+  if (gpa === null) return count;
+  const credits = courses.reduce((sum, course) => sum + (course.credits ?? 0), 0);
+  return `Ortalama ${formatGpa(gpa)}, ${count}, ${credits} AKTS`;
+}
+
+function listed(parts: string[]): string {
+  if (parts.length < 2) return parts.join('');
+  return `${parts.slice(0, -1).join(', ')} ve ${parts[parts.length - 1]}`;
+}
+
 /** Silinecekler: "2 program saati, 1 not ve 1 sınav". Hiçbir şey yoksa "". */
 export function describeContents(courseIds: number[], data: AppData): string {
+  return listed(contentsOf(courseIds, data));
+}
+
+/** Dönemle birlikte silinecekler, dersler başta. Dönemde ders yoksa "". */
+export function describeTerm(termId: number, data: AppData): string {
+  const ids = data.courses.filter((course) => course.termId === termId).map((course) => course.id);
+  return ids.length === 0 ? '' : listed([`${ids.length} ders`, ...contentsOf(ids, data)]);
+}
+
+function contentsOf(courseIds: number[], data: AppData): string[] {
   const ids = new Set(courseIds);
   const count = (rows: { courseId: number | null }[]) =>
     rows.filter((row) => row.courseId !== null && ids.has(row.courseId)).length;
-  const parts = [
+  return [
     [count(data.slots), 'program saati'],
     [count(data.notes), 'not'],
     [count(data.reminders.filter((item) => item.kind === 'sinav')), 'sınav'],
@@ -80,6 +106,4 @@ export function describeContents(courseIds: number[], data: AppData): string {
   ]
     .filter(([total]) => total)
     .map(([total, label]) => `${total} ${label}`);
-  if (parts.length < 2) return parts.join('');
-  return `${parts.slice(0, -1).join(', ')} ve ${parts[parts.length - 1]}`;
 }

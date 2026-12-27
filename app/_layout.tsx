@@ -123,6 +123,7 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen name="course" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+            <Stack.Screen name="terms" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
             <Stack.Screen name="weekly-report" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
             <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
           </Stack>

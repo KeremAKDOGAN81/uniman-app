@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatTurkishDay, parseTurkishDay } from '@/lib/dates';
+import { formatTurkishDay, parseTurkishDay, typeTurkishDay } from '@/lib/dates';
 import { nextTermName, suggestTermName, termPosition } from '@/lib/terms';
 
 test('dönemler adındaki yıl ve mevsime göre sıralanır', () => {
@@ -39,4 +39,14 @@ test('tarih gün, ay, yıl sırasıyla yazılır', () => {
   assert.equal(parseTurkishDay('31.02.2027'), null);
   assert.equal(parseTurkishDay('2027'), null);
   assert.equal(formatTurkishDay('2027-02-08'), '08.02.2027');
+});
+
+test('tarih yazılırken noktaları kendiliğinden gelir', () => {
+  const typed = (keys) => [...keys].reduce((text, key) => typeTurkishDay(text + key), '');
+  assert.equal(typed('08022027'), '08.02.2027');
+  assert.equal(typed('8.2.2027'), '08.02.2027');
+  assert.equal(typed('0802202799'), '08.02.2027');
+  // Silerken nokta takılıp kalmaz.
+  assert.equal(typeTurkishDay('08.'), '08');
+  assert.equal(typeTurkishDay(''), '');
 });

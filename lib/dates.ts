@@ -82,6 +82,12 @@ export function parseTurkishDay(value: string): string | null {
   return date.getMonth() === month - 1 && date.getDate() === day ? toDateInput(date) : null;
 }
 
+/** Yazılmakta olan tarih: rakamlar yeter, noktalar kendiliğinden gelir. */
+export function typeTurkishDay(text: string): string {
+  const digits = text.replace(/(^|[./-])(\d)(?=[./-])/g, '$10$2').replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('.');
+}
+
 /** "2027-02-08" → "08.02.2027" */
 export function formatTurkishDay(value: string): string {
   return value.split('-').reverse().join('.');

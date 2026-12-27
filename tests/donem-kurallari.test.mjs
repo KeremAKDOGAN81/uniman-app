@@ -5,7 +5,7 @@ import { absenceStatus } from '@/lib/attendance';
 import { planResult } from '@/lib/finalGrade';
 import { computeGpa100, computeGpa4 } from '@/lib/gpa';
 import {
-  courseLabel, describeContents, earlierCourse, scheduleOf, visibleNotes, visibleReminders,
+  courseLabel, describeContents, describeTerm, earlierCourse, scheduleOf, termSummary, visibleNotes, visibleReminders,
 } from '@/lib/termScope';
 
 const GUZ = 1;
@@ -70,6 +70,24 @@ test('silinecekler sayılarıyla yazılır', () => {
   const graded = { ...data, courses: courses.map((course) => ({ ...course, letter: course.id === 1 ? null : 'AA' })) };
   assert.equal(describeContents([2], graded), '1 harf notu');
   assert.equal(describeContents([2, 3], graded), '1 program saati ve 2 harf notu');
+});
+
+test('dönem silinirken ders sayısı içindekilerle tek cümlede yazılır', () => {
+  const data = {
+    terms, courses, notes: [not(1, 3, 'a')], absences: [], finalPlans: [], reminders: [],
+    slots: [{ id: 1, courseId: 2 }, { id: 2, courseId: 3 }],
+  };
+  assert.equal(describeTerm(BAHAR, data), '2 ders, 2 program saati ve 1 not');
+  assert.equal(describeTerm(GUZ, data), '1 ders');
+  assert.equal(describeTerm(GUZ, { ...data, notes: [not(1, 1, 'a')] }), '1 ders ve 1 not');
+  assert.equal(describeTerm(GUZ, { ...data, courses: [] }), '');
+});
+
+test('dönemin özeti: not yoksa yalnızca ders sayısı', () => {
+  const rows = [ders(1, GUZ, 'A', { credits: 5, letter: 'AA' }), ders(2, GUZ, 'B', { credits: 5, letter: 'CC' }), ders(3, GUZ, 'C', { credits: 4 })];
+  assert.equal(termSummary(rows), 'Ortalama 3.00, 3 ders, 14 AKTS');
+  assert.equal(termSummary([rows[2]]), '1 ders');
+  assert.equal(termSummary([]), 'Ders yok');
 });
 
 test('notsuz ya da AKTS’siz ders ortalamaya girmez', () => {
