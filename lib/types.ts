@@ -14,88 +14,99 @@ export const WEEKDAYS = [
 ] as const;
 export type Weekday = (typeof WEEKDAYS)[number];
 
-/** Sınav/ödev erken hatırlatma: 0 yok, 1 = 1 saat, 24 = 1 gün */
-export type ReminderLeadHours = 0 | 1 | 24;
+export type Term = {
+  id: number;
+  name: string;
+  /** Yıl * 10 + mevsim; büyük olan daha yeni. */
+  position: number;
+  /** YYYY-MM-DD */
+  startsOn: string | null;
+  endsOn: string | null;
+};
 
 export type Course = {
   id: number;
+  termId: number;
   name: string;
-  ects: number;
-  letter: LetterGrade;
-  points: number;
+  /** AKTS; boşsa henüz girilmedi. */
+  credits: number | null;
+  /** Boşsa notu girilmedi. */
+  letter: LetterGrade | null;
   score100: number | null;
-  semester: string;
+  /** Boşsa devamsızlık takip edilmiyor. */
+  absenceLimit: number | null;
+  /** Tekrarı olduğu eski ders. */
+  repeatsId: number | null;
+};
+
+export type RemindHours = 0 | 1 | 2 | 3;
+
+export type ClassSlot = {
+  id: number;
+  courseId: number;
+  weekday: Weekday;
+  startTime: string;
+  endTime: string;
+  room: string;
+  remindHours: RemindHours;
+  notificationId: string | null;
+};
+
+/** Ekranda görünen program satırı: adı dersten gelir. */
+export type ScheduleItem = ClassSlot & { title: string };
+
+export type Absence = {
+  id: number;
+  courseId: number;
+  /** YYYY-MM-DD; boşsa tarihsiz. */
+  missedOn: string | null;
 };
 
 export type ExamExtra = { score: number; weight: number };
 
-export type ExamTarget = {
-  id: number;
-  name: string;
-  yearPoints: number;
-  requiredFinal: number;
+/** Dersin final hesabı; ders başına en çok bir tane. */
+export type FinalPlan = {
+  courseId: number;
   passing: number;
   midtermScore: number;
   midtermWeight: number;
   extras: ExamExtra[];
 };
 
-export type RemindHours = 0 | 1 | 2 | 3;
-
-export const COURSE_COLORS = [
-  '#0F3D68',
-  '#1D4ED8',
-  '#0F766E',
-  '#C2410C',
-  '#DC2626',
-  '#0369A1',
-  '#15803D',
-  '#B45309',
-] as const;
-
-export type ScheduleItem = {
-  id: number;
-  weekday: Weekday;
-  title: string;
-  startTime: string;
-  endTime: string;
-  room: string;
-  remindHours: RemindHours;
-  notificationId: string | null;
-  color: string;
-};
-
 export type ReminderKind = 'sinav' | 'odev';
+
+/** Sınav/ödev erken hatırlatma: 0 yok, 1 = 1 saat, 24 = 1 gün */
+export type ReminderLeadHours = 0 | 1 | 24;
 
 export type Reminder = {
   id: number;
+  courseId: number | null;
   title: string;
   kind: ReminderKind;
   dueAt: string;
-  notificationId: string | null;
-  done: boolean;
-  courseName: string;
-  /** Erken bildirim: 0 | 1 saat | 24 saat (1 gün) */
   leadHours: ReminderLeadHours;
-};
-
-export type AttendanceItem = {
-  id: number;
-  name: string;
-  used: number;
-  limit: number;
-  /** YYYY-MM-DD — isteğe bağlı, hangi gün gelinmediği */
-  missedDates: string[];
+  done: boolean;
+  notificationId: string | null;
 };
 
 export type Note = {
   id: number;
+  courseId: number | null;
   title: string;
   body: string;
-  courseName: string;
   createdAt: string;
   pinned: boolean;
   imageUri: string;
+};
+
+export type AppData = {
+  terms: Term[];
+  courses: Course[];
+  slots: ClassSlot[];
+  absences: Absence[];
+  finalPlans: FinalPlan[];
+  reminders: Reminder[];
+  notes: Note[];
 };
 
 export type UserProfile = {

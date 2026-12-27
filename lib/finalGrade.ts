@@ -1,3 +1,5 @@
+import type { FinalPlan } from '@/lib/types';
+
 export type ActivityInput = {
   score: number;
   weight: number;
@@ -44,6 +46,16 @@ export function calculateRequiredFinal(input: {
     finalWeight,
     requiredFinal,
   };
+}
+
+/** Kayıtlı hesabın sonucu; finale yüzde kalmıyorsa null. */
+export function planResult(
+  plan: FinalPlan
+): { yearPoints: number; requiredFinal: number; finalWeight: number } | null {
+  const result = calculateRequiredFinal(plan);
+  if (!result.ok) return null;
+  const { yearPoints, requiredFinal, finalWeight } = result;
+  return { yearPoints: Math.round(yearPoints * 10) / 10, requiredFinal, finalWeight };
 }
 
 export function finalMessage(requiredFinal: number): {

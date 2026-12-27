@@ -80,25 +80,27 @@ export function letterFromScore(score: number, scaleId: LetterScaleId = 'yok'): 
   return 'FF';
 }
 
-export function score100ForCourse(course: Pick<Course, 'score100' | 'letter'>): number {
-  return course.score100 ?? MIDPOINT_100[course.letter];
+/** AKTS ağırlıklı ortalama. Notu ya da AKTS'si olmayan ders sayılmaz; sayılacak ders yoksa null. */
+function weightedAverage<T extends Pick<Course, 'credits' | 'letter'>>(
+  courses: T[],
+  value: (letter: LetterGrade, course: T) => number
+): number | null {
+  let credits = 0;
+  let total = 0;
+  for (const course of courses) {
+    if (!course.letter || !course.credits) continue;
+    credits += course.credits;
+    total += course.credits * value(course.letter, course);
+  }
+  return credits === 0 ? null : total / credits;
 }
 
-export function computeGpa4(courses: Pick<Course, 'ects' | 'points'>[]): number {
-  const credits = courses.reduce((sum, course) => sum + course.ects, 0);
-  if (credits === 0) return 0;
-  const total = courses.reduce((sum, course) => sum + course.ects * course.points, 0);
-  return total / credits;
+export function computeGpa4(courses: Pick<Course, 'credits' | 'letter'>[]): number | null {
+  return weightedAverage(courses, (letter) => POINTS[letter]);
 }
 
-export function computeGpa100(courses: Pick<Course, 'ects' | 'score100' | 'letter'>[]): number {
-  const credits = courses.reduce((sum, course) => sum + course.ects, 0);
-  if (credits === 0) return 0;
-  const total = courses.reduce(
-    (sum, course) => sum + course.ects * score100ForCourse(course),
-    0
-  );
-  return total / credits;
+export function computeGpa100(courses: Pick<Course, 'credits' | 'letter' | 'score100'>[]): number | null {
+  return weightedAverage(courses, (letter, course) => course.score100 ?? MIDPOINT_100[letter]);
 }
 
 export function formatGpa(value: number, digits = 2): string {
