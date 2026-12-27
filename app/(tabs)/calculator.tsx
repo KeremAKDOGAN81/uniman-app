@@ -3,13 +3,13 @@ import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 
 import { FinalPane } from '@/components/FinalPane';
+import { CourseSheet, type CourseDraft } from '@/components/forms/CourseSheet';
 import { FinalSheet, type FinalDraft } from '@/components/forms/FinalSheet';
-import { GradeSheet, type GradeDraft } from '@/components/forms/GradeSheet';
 import { GradesPane } from '@/components/GradesPane';
 import { Page, PageHeader } from '@/components/Page';
 import { useSheet } from '@/components/Sheet';
 import { RoundButton, Strip } from '@/components/ui';
-import { filterCoursesBySemester } from '@/lib/semester';
+import { useTermCourses } from '@/hooks/useTermData';
 import { useAppStore } from '@/store/useAppStore';
 
 type Pane = 'agno' | 'final';
@@ -23,12 +23,12 @@ export default function CalculatorScreen() {
   const params = useLocalSearchParams<{ tab?: Pane; ders?: string; istek?: string }>();
   const [pane, setPane] = useState<Pane>('agno');
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const filled = useAppStore((state) =>
-    pane === 'agno'
-      ? filterCoursesBySemester(state.courses, state.activeSemester).length > 0
-      : state.examTargets.length > 0
-  );
-  const grades = useSheet<GradeDraft>();
+  const courses = useTermCourses();
+  const finalPlans = useAppStore((state) => state.finalPlans);
+  // Boş ekranın kendi dolu düğmesi var.
+  const filled =
+    pane === 'agno' ? courses.length > 0 : finalPlans.some((plan) => courses.some(({ id }) => id === plan.courseId));
+  const grades = useSheet<CourseDraft>();
   const finals = useSheet<FinalDraft>();
   const { show: showGrade } = grades;
   const { show: showFinal } = finals;
@@ -37,10 +37,10 @@ export default function CalculatorScreen() {
   useEffect(() => {
     if (params.tab !== 'agno' && params.tab !== 'final') return;
     setPane(params.tab);
-    const name = params.ders?.trim();
-    if (!name) return;
-    if (params.tab === 'agno') showGrade({ name });
-    else showFinal({ name });
+    const item = useAppStore.getState().courses.find((course) => course.id === Number(params.ders));
+    if (!item) return;
+    if (params.tab === 'agno') showGrade({ item });
+    else showFinal({ courseId: item.id });
   }, [params.tab, params.ders, params.istek, showGrade, showFinal]);
 
   return (
@@ -52,7 +52,7 @@ export default function CalculatorScreen() {
             <RoundButton
               icon="add"
               filled={filled}
-              label={pane === 'agno' ? 'Not ekle' : 'Final hesabı ekle'}
+              label={pane === 'agno' ? 'Ders ekle' : 'Final hesabı ekle'}
               onPress={() => (pane === 'agno' ? grades.show() : finals.show())}
             />
           }>
@@ -66,7 +66,7 @@ export default function CalculatorScreen() {
       ) : (
         <FinalPane sheet={finals} selectedId={selectedId} onSelect={setSelectedId} />
       )}
-      <GradeSheet sheet={grades} />
+      <CourseSheet sheet={grades} />
       <FinalSheet sheet={finals} onSaved={setSelectedId} />
     </Page>
   );

@@ -4,7 +4,7 @@ export function weeklySummaryLine(input: {
   gpaLabel: string | null;
   attendanceWarnings: number;
 }): string {
-  if (input.scheduleCount === 0 && !input.gpaLabel && input.examCount === 0) {
+  if (input.scheduleCount === 0 && !input.gpaLabel && input.examCount === 0 && input.attendanceWarnings === 0) {
     return 'Program ve ders ekleyince haftalık özet dolacak';
   }
   const parts: string[] = [];

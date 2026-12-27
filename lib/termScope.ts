@@ -76,6 +76,7 @@ export function describeContents(courseIds: number[], data: AppData): string {
     [count(data.reminders.filter((item) => item.kind === 'odev')), 'ödev'],
     [count(data.absences), 'devamsızlık'],
     [count(data.finalPlans), 'final hesabı'],
+    [data.courses.filter((course) => ids.has(course.id) && course.letter).length, 'harf notu'],
   ]
     .filter(([total]) => total)
     .map(([total, label]) => `${total} ${label}`);

@@ -6,10 +6,12 @@ import type { AttendanceDraft } from '@/components/forms/AttendanceSheet';
 import type { SheetHandle } from '@/components/Sheet';
 import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { useTermCourses } from '@/hooks/useTermData';
+import { absenceStatus } from '@/lib/attendance';
 import { confirmDelete } from '@/lib/confirm';
 import { formatMissedDay } from '@/lib/dates';
 import { revealed, rowEnter, rowExit, rowLayout } from '@/lib/motion';
-import type { AttendanceItem } from '@/lib/types';
+import type { Absence, Course } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 /** Bundan çok hak ayrı parçalarla okunmaz, tek çizgi olur. */
@@ -36,18 +38,20 @@ function RightsLine({ used, limit }: { used: number; limit: number }) {
   );
 }
 
+/** Hakkı girilen dersler çizgileriyle, girilmeyenler altta. */
 export function AttendancePane({
   sheet,
   absence,
 }: {
   sheet: SheetHandle<AttendanceDraft>;
-  absence: SheetHandle<string>;
+  absence: SheetHandle<number>;
 }) {
   const c = useColors();
-  const attendance = useAppStore((state) => state.attendance);
+  const courses = useTermCourses();
+  const absences = useAppStore((state) => state.absences);
   const [openId, setOpenId] = useState<number | null>(null);
 
-  if (attendance.length === 0) {
+  if (courses.length === 0) {
     return (
       <View style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 22 }}>
         <Empty
@@ -60,74 +64,108 @@ export function AttendancePane({
     );
   }
 
+  const missedIn = (course: Course) => absences.filter((item) => item.courseId === course.id);
+  const tracked = courses.flatMap((course) => (course.absenceLimit ? [{ ...course, limit: course.absenceLimit }] : []));
+  const untracked = courses.filter((course) => !course.absenceLimit);
+
   return (
     <View style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 10, gap: 30 }}>
-      {attendance.map((item, index) => {
-        const left = item.limit - item.used;
-        const open = openId === item.id;
+      {tracked.map((course, index) => {
+        const missed = missedIn(course);
+        const status = absenceStatus(course.limit, missed.length);
+        const open = openId === course.id;
         return (
-          <Animated.View key={item.id} layout={rowLayout} entering={rowEnter(index)} exiting={rowExit}>
+          <Animated.View key={course.id} layout={rowLayout} entering={rowEnter(index)} exiting={rowExit}>
             <Press
-              onPress={() => setOpenId(open ? null : item.id)}
+              onPress={() => setOpenId(open ? null : course.id)}
               accessibilityState={{ expanded: open }}
-              accessibilityLabel={`${item.name}, ${item.limit} haktan ${item.used} kullanıldı`}
+              accessibilityLabel={`${course.name}, ${course.limit} haktan ${missed.length} kullanıldı, ${status}`}
               style={{ gap: 11 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 12 }}>
-                <Text style={[type.item, { color: c.text, flex: 1 }]}>{item.name}</Text>
-                <Text style={[type.smallStrong, { color: left <= 0 ? c.danger : c.muted }]}>
-                  {left <= 0 ? 'Hakkın doldu' : `${left} hak kaldı`}
+                <Text style={[type.item, { color: c.text, flex: 1 }]}>{course.name}</Text>
+                <Text style={[type.smallStrong, { color: missed.length >= course.limit ? c.danger : c.muted }]}>
+                  {status}
                 </Text>
               </View>
-              <RightsLine used={item.used} limit={item.limit} />
+              <RightsLine used={missed.length} limit={course.limit} />
             </Press>
-            {open ? (
-              <AttendanceDetails item={item} sheet={sheet} absence={absence} />
-            ) : null}
+            {open ? <AttendanceDetails course={course} missed={missed} sheet={sheet} absence={absence} /> : null}
           </Animated.View>
         );
       })}
+      {untracked.length > 0 ? (
+        <View style={{ gap: 6 }}>
+          <Text accessibilityRole="header" style={[type.label, { color: c.muted }]}>
+            Takip edilmiyor
+          </Text>
+          {untracked.map((course, index) => {
+            const count = missedIn(course).length;
+            return (
+              <Animated.View
+                key={course.id}
+                layout={rowLayout}
+                entering={rowEnter(tracked.length + index)}
+                exiting={rowExit}>
+                <Press
+                  onPress={() => sheet.show({ courseId: course.id })}
+                  accessibilityLabel={`${course.name}${count > 0 ? `, ${count} devamsızlık` : ''}, devamsızlık hakkını yaz`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+                  <Text style={[type.itemSmall, { color: c.muted, flex: 1 }]}>{course.name}</Text>
+                  {count > 0 ? (
+                    <Text style={[type.small, { color: c.muted }]}>{`${count} devamsızlık`}</Text>
+                  ) : null}
+                </Press>
+              </Animated.View>
+            );
+          })}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 function AttendanceDetails({
-  item,
+  course,
+  missed,
   sheet,
   absence,
 }: {
-  item: AttendanceItem;
+  course: Course;
+  missed: Absence[];
   sheet: SheetHandle<AttendanceDraft>;
-  absence: SheetHandle<string>;
+  absence: SheetHandle<number>;
 }) {
   const c = useColors();
-  const bumpAttendance = useAppStore((state) => state.bumpAttendance);
-  const removeAttendanceDate = useAppStore((state) => state.removeAttendanceDate);
-  const removeAttendance = useAppStore((state) => state.removeAttendance);
-  const undated = item.used - item.missedDates.length;
+  const removeAbsence = useAppStore((state) => state.removeAbsence);
+  const updateCourse = useAppStore((state) => state.updateCourse);
+  const dated = missed
+    .flatMap(({ id, missedOn }) => (missedOn ? [{ id, day: missedOn }] : []))
+    .sort((a, b) => a.day.localeCompare(b.day));
+  const undated = missed.filter((item) => !item.missedOn);
 
   return (
     <Animated.View entering={revealed} style={{ gap: 14, paddingTop: 16 }}>
-      {item.used > 0 ? (
+      {missed.length > 0 ? (
         <Actions>
-          {item.missedDates.map((date) => (
+          {dated.map(({ id, day }) => (
             <SoftButton
-              key={date}
-              label={`${formatMissedDay(date)}  ×`}
-              accessibilityLabel={`${formatMissedDay(date)} devamsızlığını sil`}
+              key={id}
+              label={`${formatMissedDay(day)}  ×`}
+              accessibilityLabel={`${formatMissedDay(day)} devamsızlığını sil`}
               onPress={() =>
-                confirmDelete('Bu devamsızlık silinsin mi?', `${item.name}, ${formatMissedDay(date)}`, () =>
-                  removeAttendanceDate(item.id, date)
+                confirmDelete('Bu devamsızlık silinsin mi?', `${course.name}, ${formatMissedDay(day)}`, () =>
+                  removeAbsence(id)
                 )
               }
             />
           ))}
-          {undated > 0 ? (
+          {undated.length > 0 ? (
             <SoftButton
-              label={`Günü belli olmayan ${undated}  ×`}
+              label={`Günü belli olmayan ${undated.length}  ×`}
               accessibilityLabel="Günü belli olmayan bir devamsızlığı sil"
               onPress={() =>
-                confirmDelete('Bir devamsızlık silinsin mi?', `${item.name}, günü belli olmayan`, () =>
-                  bumpAttendance(item.id, -1)
+                confirmDelete('Bir devamsızlık silinsin mi?', `${course.name}, günü belli olmayan`, () =>
+                  removeAbsence(undated[0].id)
                 )
               }
             />
@@ -137,13 +175,9 @@ function AttendanceDetails({
         <Text style={[type.small, { color: c.muted }]}>Henüz devamsızlık yok.</Text>
       )}
       <Actions>
-        <SoftButton label="Devamsızlık ekle" disabled={item.used >= item.limit} onPress={() => absence.show(item.name)} />
-        <SoftButton label="Düzenle" onPress={() => sheet.show({ item })} />
-        <SoftButton
-          label="Sil"
-          danger
-          onPress={() => confirmDelete('Ders takipten çıkarılsın mı?', item.name, () => removeAttendance(item.id))}
-        />
+        <SoftButton label="Devamsızlık ekle" onPress={() => absence.show(course.id)} />
+        <SoftButton label="Düzenle" onPress={() => sheet.show({ courseId: course.id })} />
+        <SoftButton label="Takibi bırak" onPress={() => void updateCourse(course.id, { absenceLimit: null })} />
       </Actions>
     </Animated.View>
   );

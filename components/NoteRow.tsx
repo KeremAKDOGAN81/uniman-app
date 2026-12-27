@@ -21,7 +21,7 @@ export function NoteRow({
   onEdit,
   index,
   last,
-  showCourse = true,
+  course,
 }: {
   note: Note;
   now: Date;
@@ -30,7 +30,8 @@ export function NoteRow({
   onEdit: () => void;
   index: number;
   last: boolean;
-  showCourse?: boolean;
+  /** Dersin adı; ders sayfasında ve derssiz notta boş. */
+  course?: string;
 }) {
   const c = useColors();
   const toggleNotePinned = useAppStore((state) => state.toggleNotePinned);
@@ -39,7 +40,7 @@ export function NoteRow({
   const preview = text.length > PREVIEW ? `${text.slice(0, PREVIEW).replace(/[\s.,:;]*\S*$/, '')}…` : text;
   const facts = [
     note.pinned ? 'Sabit' : null,
-    showCourse ? note.courseName.trim() : null,
+    course,
     !open && note.imageUri ? 'fotoğraflı' : null,
   ].filter(Boolean);
   const detail = [facts.join(', '), open ? '' : preview].filter(Boolean).join('\n');

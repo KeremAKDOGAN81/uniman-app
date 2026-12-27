@@ -10,6 +10,9 @@ import { Page, PageHeader } from '@/components/Page';
 import { RemindersPane } from '@/components/RemindersPane';
 import { useSheet } from '@/components/Sheet';
 import { RoundButton, Strip } from '@/components/ui';
+import { useClock } from '@/hooks/useClock';
+import { useTermCourses } from '@/hooks/useTermData';
+import { visibleReminders } from '@/lib/termScope';
 import { useAppStore } from '@/store/useAppStore';
 
 type Pane = 'hatirlatma' | 'devamsizlik';
@@ -22,17 +25,24 @@ const PANES: { key: Pane; label: string }[] = [
 export default function TrackScreen() {
   const params = useLocalSearchParams<{ ders?: string; istek?: string }>();
   const [pane, setPane] = useState<Pane>('hatirlatma');
-  const filled = useAppStore((state) => (pane === 'hatirlatma' ? state.reminders : state.attendance).length > 0);
+  const now = useClock(60000);
+  const courses = useTermCourses();
+  const reminders = useAppStore((state) => state.reminders);
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  // Boş ekranın kendi dolu düğmesi var.
+  const filled =
+    pane === 'hatirlatma'
+      ? visibleReminders(reminders, courses, activeTermId, now).length > 0
+      : courses.length > 0;
   const reminder = useSheet<ReminderDraft>();
   const attendance = useSheet<AttendanceDraft>();
-  const absence = useSheet<string>();
+  const absence = useSheet<number>();
   const { show: showReminder } = reminder;
 
   useEffect(() => {
-    const courseName = params.ders?.trim();
-    if (!courseName) return;
+    if (!params.ders) return;
     setPane('hatirlatma');
-    showReminder({ courseName });
+    showReminder({ courseId: Number(params.ders) });
   }, [params.ders, params.istek, showReminder]);
 
   return (

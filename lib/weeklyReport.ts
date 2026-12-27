@@ -1,9 +1,7 @@
 import { computeWeeklySummary } from '@/lib/homeInsights';
-import { computeGpa4, formatGpa } from '@/lib/gpa';
-import { filterCoursesBySemester } from '@/lib/semester';
 import { formatLongDate, isUpcoming } from '@/lib/dates';
 import { findFreeHoursToday } from '@/lib/freeHours';
-import type { AttendanceItem, Course, Note, Reminder, ScheduleItem } from '@/lib/types';
+import type { Absence, Course, Note, Reminder, ScheduleItem } from '@/lib/types';
 import { WEEKDAYS } from '@/lib/types';
 
 export type WeeklyReport = {
@@ -12,34 +10,32 @@ export type WeeklyReport = {
   sections: { title: string; lines: string[] }[];
 };
 
+/** Program, dersler ve notlar etkin dönemindir. */
 export function buildWeeklyReport(input: {
   schedule: ScheduleItem[];
   reminders: Reminder[];
-  attendance: AttendanceItem[];
   courses: Course[];
+  absences: Absence[];
   notes: Note[];
-  activeSemester: string;
+  termName: string;
   now?: Date;
 }): WeeklyReport {
   const now = input.now ?? new Date();
-  const semesterCourses = filterCoursesBySemester(input.courses, input.activeSemester);
   const summary = computeWeeklySummary({
     scheduleCount: input.schedule.length,
     reminders: input.reminders,
-    attendance: input.attendance,
-    courses: semesterCourses,
+    courses: input.courses,
+    absences: input.absences,
     now,
   });
 
   const openExams = input.reminders.filter(
-    (item) => !item.done && item.kind === 'sinav' && isUpcoming(item.dueAt)
+    (item) => !item.done && item.kind === 'sinav' && isUpcoming(item.dueAt, now)
   );
   const openTasks = input.reminders.filter(
-    (item) => !item.done && item.kind === 'odev' && isUpcoming(item.dueAt)
+    (item) => !item.done && item.kind === 'odev' && isUpcoming(item.dueAt, now)
   );
-  const attendanceHot = input.attendance.filter((item) => item.used / item.limit >= 0.75);
   const freeToday = findFreeHoursToday(input.schedule);
-  const gpa = semesterCourses.length ? formatGpa(computeGpa4(semesterCourses)) : null;
 
   const byDay = WEEKDAYS.map((day) => ({
     day,
@@ -75,11 +71,11 @@ export function buildWeeklyReport(input: {
       {
         title: 'Akademik',
         lines: [
-          gpa ? `AGNO: ${gpa}` : 'AGNO hesaplanmadı',
-          `Aktif dönem: ${input.activeSemester}`,
+          summary.gpaLabel ? `AGNO: ${summary.gpaLabel}` : 'AGNO hesaplanmadı',
+          `Aktif dönem: ${input.termName}`,
           `${input.notes.length} not kaydı`,
-          attendanceHot.length
-            ? `${attendanceHot.length} derste devamsızlık uyarısı`
+          summary.attendanceWarnings > 0
+            ? `${summary.attendanceWarnings} derste devamsızlık uyarısı`
             : 'Devamsızlık uyarısı yok',
         ],
       },

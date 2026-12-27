@@ -7,13 +7,12 @@ import { LineItem } from '@/components/line/DayRows';
 import { LineBoard, LineRow } from '@/components/line/LineBoard';
 import type { SheetHandle } from '@/components/Sheet';
 import { Actions, Empty, PAGE_PADDING, SoftButton, useColors } from '@/components/ui';
+import { useTermCourses } from '@/hooks/useTermData';
 import { confirmDelete } from '@/lib/confirm';
-import type { ExamTarget } from '@/lib/types';
+import { planResult } from '@/lib/finalGrade';
 import { useAppStore } from '@/store/useAppStore';
 
-function finalWeight(target: ExamTarget): number {
-  return 100 - target.midtermWeight - target.extras.reduce((sum, extra) => sum + extra.weight, 0);
-}
+const NO_ROOM = 'Finale yüzde kalmıyor';
 
 function verdict(required: number): string {
   if (required > 100) return 'Finalden 100 alsan da yetmiyor';
@@ -21,21 +20,31 @@ function verdict(required: number): string {
   return 'Finalden en az bu kadar gerekiyor';
 }
 
-/** Finalden gereken puanlar, çoktan aza; işaret seçili derste durur. */
+/** Etkin dönemin finalden gereken puanları, çoktan aza; işaret seçili derste durur. */
 export function FinalPane({
   sheet,
   selectedId,
   onSelect,
 }: {
   sheet: SheetHandle<FinalDraft>;
+  /** Seçili dersin numarası. */
   selectedId: number | null;
-  onSelect: (id: number | null) => void;
+  onSelect: (courseId: number | null) => void;
 }) {
   const c = useColors();
-  const targets = useAppStore((state) => state.examTargets);
-  const removeExamTarget = useAppStore((state) => state.removeExamTarget);
+  const courses = useTermCourses();
+  const plans = useAppStore((state) => state.finalPlans);
+  const removeFinalPlan = useAppStore((state) => state.removeFinalPlan);
 
-  if (targets.length === 0) {
+  // Finale yüzde kalmayan hesabın puanı olmaz; sonda durur.
+  const rows = courses
+    .flatMap((course) => {
+      const plan = plans.find((item) => item.courseId === course.id);
+      return plan ? [{ course, plan, result: planResult(plan) }] : [];
+    })
+    .sort((a, b) => (b.result?.requiredFinal ?? -Infinity) - (a.result?.requiredFinal ?? -Infinity) || 0);
+
+  if (rows.length === 0) {
     return (
       <View style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 22 }}>
         <Empty
@@ -48,42 +57,43 @@ export function FinalPane({
     );
   }
 
-  const shown = targets.find((item) => item.id === selectedId) ?? targets[0];
-  const sorted = [...targets].sort((a, b) => b.requiredFinal - a.requiredFinal);
+  const shown = rows.find((row) => row.course.id === selectedId) ?? rows[0];
 
   return (
     <Fragment>
-      <Figure
-        value={Math.max(0, shown.requiredFinal)}
-        color={shown.requiredFinal > 100 ? c.danger : undefined}
-        title={shown.name}
-        details={[verdict(shown.requiredFinal), `Geçme notu ${shown.passing}`]}
-      />
-      <LineBoard marker={{ from: `final-${shown.id}` }}>
-        {sorted.map((item, index) => {
-          const open = item.id === selectedId;
-          const last = index === sorted.length - 1;
+      {shown.result ? (
+        <Figure
+          value={Math.max(0, shown.result.requiredFinal)}
+          color={shown.result.requiredFinal > 100 ? c.danger : undefined}
+          title={shown.course.name}
+          details={[verdict(shown.result.requiredFinal), `Geçme notu ${shown.plan.passing}`]}
+        />
+      ) : null}
+      <LineBoard marker={{ from: `final-${shown.course.id}` }}>
+        {rows.map(({ course, result }, index) => {
+          const open = course.id === selectedId;
+          const last = index === rows.length - 1;
           return (
             <LineRow
-              key={`final-${item.id}`}
-              id={`final-${item.id}`}
-              left={String(Math.max(0, item.requiredFinal))}
+              key={`final-${course.id}`}
+              id={`final-${course.id}`}
+              left={result ? String(Math.max(0, result.requiredFinal)) : undefined}
               node="open"
               height={last ? 40 : 70}
               line={!last}
               index={index}>
               <LineItem
                 size="small"
-                title={item.name}
-                detail={`Yıl içinden ${item.yearPoints} puan, final %${finalWeight(item)}`}
+                title={course.name}
+                detail={result ? `Yıl içinden ${result.yearPoints} puan, final %${result.finalWeight}` : NO_ROOM}
                 open={open}
-                onPress={() => onSelect(open ? null : item.id)}>
+                onPress={() => onSelect(open ? null : course.id)}>
                 <Actions>
-                  <SoftButton label="Düzenle" onPress={() => sheet.show({ item })} />
+                  <SoftButton label="Düzenle" onPress={() => sheet.show({ courseId: course.id })} />
                   <SoftButton
                     label="Sil"
                     danger
-                    onPress={() => confirmDelete('Hesap silinsin mi?', item.name, () => removeExamTarget(item.id))}
+                    onPress={() => confirmDelete('Hesap silinsin mi?', course.name, () => removeFinalPlan(course.id))}
                   />
                 </Actions>
               </LineItem>

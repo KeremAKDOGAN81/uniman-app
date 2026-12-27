@@ -3,6 +3,8 @@ import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AbsenceSheet } from '@/components/forms/AbsenceSheet';
+import { CourseSheet, type CourseDraft } from '@/components/forms/CourseSheet';
+import { FinalSheet, type FinalDraft } from '@/components/forms/FinalSheet';
 import { NoteSheet, type NoteDraft } from '@/components/forms/NoteSheet';
 import { ReminderSheet, type ReminderDraft } from '@/components/forms/ReminderSheet';
 import { LineItem } from '@/components/line/DayRows';
@@ -14,46 +16,37 @@ import { useSheet } from '@/components/Sheet';
 import { Actions, Empty, PAGE_PADDING, RoundButton, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { normalizeCourseName } from '@/lib/courseColor';
+import { useCourse } from '@/hooks/useTermData';
+import { confirmDelete } from '@/lib/confirm';
 import { WEEKDAY_SHORT } from '@/lib/dates';
+import { planResult } from '@/lib/finalGrade';
+import { describeContents } from '@/lib/termScope';
 import { WEEKDAYS } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 export default function CourseScreen() {
   const c = useColors();
   const router = useRouter();
-  const { name: param = '' } = useLocalSearchParams<{ name?: string }>();
+  const { id: param } = useLocalSearchParams<{ id?: string }>();
   const now = useClock(60000);
-  const courses = useAppStore((state) => state.courses);
-  const schedule = useAppStore((state) => state.schedule);
-  const attendance = useAppStore((state) => state.attendance);
-  const examTargets = useAppStore((state) => state.examTargets);
+  const course = useCourse(Number(param));
+  const older = useCourse(course?.repeatsId);
+  const terms = useAppStore((state) => state.terms);
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const allSlots = useAppStore((state) => state.slots);
+  const allAbsences = useAppStore((state) => state.absences);
+  const finalPlans = useAppStore((state) => state.finalPlans);
   const notes = useAppStore((state) => state.notes);
   const reminders = useAppStore((state) => state.reminders);
+  const removeCourse = useAppStore((state) => state.removeCourse);
+  const courseSheet = useSheet<CourseDraft>();
+  const finalSheet = useSheet<FinalDraft>();
   const noteSheet = useSheet<NoteDraft>();
   const reminderSheet = useSheet<ReminderDraft>();
-  const absenceSheet = useSheet<string>();
+  const absenceSheet = useSheet<number>();
+  const [leaving, setLeaving] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const toggle = (key: string) => setOpenKey((last) => (last === key ? null : key));
-
-  const key = normalizeCourseName(param);
-  const same = (text: string) => normalizeCourseName(text) === key;
-  const slots = schedule
-    .filter((item) => same(item.title))
-    .sort((a, b) => WEEKDAYS.indexOf(a.weekday) - WEEKDAYS.indexOf(b.weekday) || a.startTime.localeCompare(b.startTime));
-  const grade = courses.find((item) => same(item.name));
-  const missed = attendance.find((item) => same(item.name));
-  const final = examTargets.find((item) => same(item.name));
-  const courseNotes = notes
-    .filter((note) => same(note.courseName || note.title))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
-  const courseReminders = reminders
-    .filter((item) => same(item.courseName || item.title) || same(item.title))
-    .sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt));
-  const name =
-    slots[0]?.title ?? grade?.name ?? missed?.name ?? final?.name ?? courseNotes[0]?.courseName ?? param;
-  const known =
-    slots.length + courseNotes.length + courseReminders.length > 0 || Boolean(grade || missed || final);
 
   const header = (
     <View style={{ flexDirection: 'row', paddingHorizontal: 10, paddingTop: 8 }}>
@@ -61,7 +54,9 @@ export default function CourseScreen() {
     </View>
   );
 
-  if (!key || !known) {
+  if (!course) {
+    // Silinen dersin sayfası kapanırken boş kalır.
+    if (leaving) return <Page header={header}>{null}</Page>;
     return (
       <Page header={header}>
         <View style={{ paddingHorizontal: PAGE_PADDING }}>
@@ -75,16 +70,47 @@ export default function CourseScreen() {
     );
   }
 
+  const { id: courseId, name, letter, credits, absenceLimit } = course;
+  // Hesap ve Program sekmeleri yalnızca etkin dönemi gösterir; arşivdeki ders burada düzenlenir.
+  const archived = course.termId !== activeTermId;
+  const termName = (id: number) => terms.find((term) => term.id === id)?.name ?? '';
+  const mine = (item: { courseId: number | null }) => item.courseId === courseId;
+  const slots = allSlots
+    .filter(mine)
+    .sort((a, b) => WEEKDAYS.indexOf(a.weekday) - WEEKDAYS.indexOf(b.weekday) || a.startTime.localeCompare(b.startTime));
+  const missed = allAbsences.filter(mine).length;
+  const plan = finalPlans.find(mine);
+  const final = plan ? planResult(plan) : null;
+  const courseNotes = notes
+    .filter(mine)
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.createdAt.localeCompare(a.createdAt));
+  const courseReminders = reminders
+    .filter(mine)
+    .sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt));
+
   const calculator = (tab: 'agno' | 'final', adding: boolean) =>
     router.navigate({
       pathname: '/(tabs)/calculator',
-      params: { tab, istek: String(Date.now()), ders: adding ? name : '' },
+      params: { tab, istek: String(Date.now()), ders: adding ? courseId : '' },
     });
+  const remove = () => {
+    const contents = describeContents([courseId], useAppStore.getState());
+    confirmDelete(
+      'Ders silinsin mi?',
+      contents ? `${name} ile birlikte ${contents} silinecek. Geri alınamaz.` : name,
+      async () => {
+        setLeaving(true);
+        await removeCourse(courseId);
+        router.back();
+      }
+    );
+  };
   const facts = [
-    grade ? `Harf notu ${grade.letter}, ${grade.ects} AKTS` : null,
-    missed ? `Devamsızlık ${missed.used}/${missed.limit}` : null,
+    older ? `${termName(older.termId)} dersinin tekrarı` : null,
+    [letter ? `Harf notu ${letter}` : null, credits === null ? null : `${credits} AKTS`].filter(Boolean).join(', '),
+    absenceLimit !== null ? `Devamsızlık ${missed}/${absenceLimit}` : missed > 0 ? `${missed} devamsızlık` : null,
     final ? (final.requiredFinal <= 0 ? 'Final olmadan da geçiyorsun' : `Finalden gereken ${final.requiredFinal}`) : null,
-  ].filter((fact) => fact !== null);
+  ].filter(Boolean);
 
   const heading = (id: string, text: string, height = 38) => (
     <LineRow key={id} id={id} height={height}>
@@ -102,6 +128,7 @@ export default function CourseScreen() {
           <Text accessibilityRole="header" style={[type.lead, { color: c.text }]}>
             {name}
           </Text>
+          {archived ? <Text style={[type.smallStrong, { color: c.muted }]}>{termName(course.termId)}</Text> : null}
           {facts.map((fact) => (
             <Text key={fact} style={[type.small, { color: c.muted }]}>
               {fact}
@@ -109,11 +136,18 @@ export default function CourseScreen() {
           ))}
         </View>
         <Actions>
-          <SoftButton label="Not yaz" onPress={() => noteSheet.show({ courseName: name })} />
-          <SoftButton label="Devamsızlık ekle" onPress={() => absenceSheet.show(name)} />
-          <SoftButton label="Sınav ya da ödev ekle" onPress={() => reminderSheet.show({ courseName: name })} />
-          <SoftButton label={grade ? "AGNO'da aç" : 'Harf notu ekle'} onPress={() => calculator('agno', !grade)} />
-          <SoftButton label={final ? 'Final hesabını aç' : 'Final hesapla'} onPress={() => calculator('final', !final)} />
+          <SoftButton label="Not yaz" onPress={() => noteSheet.show({ courseId })} />
+          <SoftButton label="Devamsızlık ekle" onPress={() => absenceSheet.show(courseId)} />
+          <SoftButton label="Sınav ya da ödev ekle" onPress={() => reminderSheet.show({ courseId })} />
+          {archived ? null : (
+            <SoftButton label={letter ? "AGNO'da aç" : 'Harf notu ekle'} onPress={() => calculator('agno', !letter)} />
+          )}
+          <SoftButton
+            label={plan ? 'Final hesabını aç' : 'Final hesapla'}
+            onPress={() => (archived ? finalSheet.show({ courseId }) : calculator('final', !plan))}
+          />
+          <SoftButton label="Dersi düzenle" onPress={() => courseSheet.show({ item: course })} />
+          <SoftButton label="Dersi sil" danger onPress={remove} />
         </Actions>
       </View>
 
@@ -126,11 +160,14 @@ export default function CourseScreen() {
                 size="small"
                 title={`${item.startTime}–${item.endTime}`}
                 detail={item.room || undefined}
-                onPress={() =>
-                  router.navigate({
-                    pathname: '/(tabs)/schedule',
-                    params: { gun: item.weekday, istek: String(Date.now()) },
-                  })
+                onPress={
+                  archived
+                    ? undefined
+                    : () =>
+                        router.navigate({
+                          pathname: '/(tabs)/schedule',
+                          params: { gun: item.weekday, istek: String(Date.now()) },
+                        })
                 }
               />
             </LineRow>
@@ -163,7 +200,6 @@ export default function CourseScreen() {
               now={now}
               index={index}
               last={index === lastNote}
-              showCourse={false}
               open={openKey === `n-${note.id}`}
               onToggle={() => toggle(`n-${note.id}`)}
               onEdit={() => noteSheet.show({ item: note })}
@@ -176,6 +212,8 @@ export default function CourseScreen() {
         )}
       </LineBoard>
 
+      <CourseSheet sheet={courseSheet} />
+      <FinalSheet sheet={finalSheet} onSaved={() => {}} />
       <NoteSheet sheet={noteSheet} />
       <ReminderSheet sheet={reminderSheet} />
       <AbsenceSheet sheet={absenceSheet} />

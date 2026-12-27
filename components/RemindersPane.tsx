@@ -10,6 +10,7 @@ import { ChipRow, Empty, PAGE_PADDING, type Option } from '@/components/ui';
 import { useClock } from '@/hooks/useClock';
 import { isUpcoming } from '@/lib/dates';
 import { findNextExam } from '@/lib/homeInsights';
+import { visibleReminders } from '@/lib/termScope';
 import { useAppStore } from '@/store/useAppStore';
 
 type Filter = 'open' | 'past' | 'done' | 'all';
@@ -28,10 +29,16 @@ const NONE: Record<Filter, string> = {
   all: 'Hatırlatma yok',
 };
 
-/** Sınav ve ödevler tarih sırasıyla; işaret şu anda durur. */
+/** Yaklaşanlar her dönemden, gerisi etkin dönemden; tarih sırasıyla. İşaret şu anda durur. */
 export function RemindersPane({ sheet }: { sheet: SheetHandle<ReminderDraft> }) {
-  const reminders = useAppStore((state) => state.reminders);
+  const all = useAppStore((state) => state.reminders);
+  const courses = useAppStore((state) => state.courses);
+  const activeTermId = useAppStore((state) => state.activeTermId);
   const now = useClock(15000);
+  const reminders = useMemo(
+    () => visibleReminders(all, courses, activeTermId, now),
+    [all, courses, activeTermId, now]
+  );
   const [filter, setFilter] = useState<Filter>('open');
   const [openId, setOpenId] = useState<number | null>(null);
 
@@ -40,7 +47,6 @@ export function RemindersPane({ sheet }: { sheet: SheetHandle<ReminderDraft> }) 
   useEffect(() => {
     if (adding) setFilter((last) => (last === 'all' ? last : 'open'));
   }, [adding]);
-
 
   const { past, coming } = useMemo(() => {
     const shown = reminders

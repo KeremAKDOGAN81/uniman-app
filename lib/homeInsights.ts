@@ -1,7 +1,8 @@
 import { formatCountdown, formatDateTime, isUpcoming } from '@/lib/dates';
 import { computeGpa4, formatGpa } from '@/lib/gpa';
-import type { AttendanceItem, Course, Reminder } from '@/lib/types';
+import { nearAbsenceLimit } from '@/lib/attendance';
 import { weeklySummaryLine } from '@/lib/copy';
+import type { Absence, Course, Reminder } from '@/lib/types';
 
 export type WeeklySummary = {
   classCount: number;
@@ -29,18 +30,18 @@ function isWithinDays(iso: string, days: number, now = new Date()): boolean {
 export function computeWeeklySummary(input: {
   scheduleCount: number;
   reminders: Reminder[];
-  attendance: AttendanceItem[];
   courses: Course[];
+  absences: Absence[];
   now?: Date;
 }): WeeklySummary {
   const now = input.now ?? new Date();
-  const openReminders = input.reminders.filter((item) => !item.done && isUpcoming(item.dueAt));
+  const openReminders = input.reminders.filter((item) => !item.done && isUpcoming(item.dueAt, now));
   const examCount = openReminders.filter(
     (item) => item.kind === 'sinav' && isWithinDays(item.dueAt, 7, now)
   ).length;
-  const attendanceWarnings = input.attendance.filter((item) => item.used / item.limit >= 0.75).length;
+  const attendanceWarnings = nearAbsenceLimit(input.courses, input.absences).length;
   const gpa4 = computeGpa4(input.courses);
-  const gpaLabel = input.courses.length > 0 ? formatGpa(gpa4) : null;
+  const gpaLabel = gpa4 === null ? null : formatGpa(gpa4);
 
   const line = weeklySummaryLine({
     scheduleCount: input.scheduleCount,

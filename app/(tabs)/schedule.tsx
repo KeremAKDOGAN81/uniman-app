@@ -21,6 +21,7 @@ import {
 import { CLASS_REMINDERS } from '@/constants/options';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
+import { useSchedule } from '@/hooks/useTermData';
 import { confirmDelete } from '@/lib/confirm';
 import { comingWeek, todayWeekday } from '@/lib/dates';
 import { buildDayLine, type DayLine } from '@/lib/dayLine';
@@ -44,7 +45,7 @@ export default function ScheduleScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ gun?: Weekday; ekle?: string; istek?: string }>();
   const now = useClock(15000);
-  const schedule = useAppStore((state) => state.schedule);
+  const schedule = useSchedule();
   const removeScheduleItem = useAppStore((state) => state.removeScheduleItem);
   const setClassReminder = useAppStore((state) => state.setClassReminder);
   const sheet = useSheet<ClassDraft>();
@@ -117,14 +118,14 @@ export default function ScheduleScreen() {
             <SoftButton label="Düzenle" onPress={() => show({ weekday: item.weekday, item })} />
             <SoftButton
               label="Dersi aç"
-              onPress={() => router.push({ pathname: '/course', params: { name: item.title } })}
+              onPress={() => router.push({ pathname: '/course', params: { id: item.courseId } })}
             />
             <SoftButton
               label="Sil"
               danger
               onPress={() =>
                 confirmDelete(
-                  'Ders silinsin mi?',
+                  'Bu ders saati silinsin mi?',
                   `${item.title}, ${item.weekday} ${item.startTime}`,
                   () => removeScheduleItem(item.id)
                 )

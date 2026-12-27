@@ -5,22 +5,24 @@ import { useRouter } from 'expo-router';
 import { Page, PageHeader } from '@/components/Page';
 import { PAGE_PADDING, RoundButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { useActiveTerm, useSchedule, useTermCourses } from '@/hooks/useTermData';
+import { visibleNotes } from '@/lib/termScope';
 import { buildWeeklyReport } from '@/lib/weeklyReport';
 import { useAppStore } from '@/store/useAppStore';
 
 export default function WeeklyReportScreen() {
   const c = useColors();
   const router = useRouter();
-  const schedule = useAppStore((state) => state.schedule);
+  const schedule = useSchedule();
+  const courses = useTermCourses();
+  const term = useActiveTerm();
   const reminders = useAppStore((state) => state.reminders);
-  const attendance = useAppStore((state) => state.attendance);
-  const courses = useAppStore((state) => state.courses);
-  const notes = useAppStore((state) => state.notes);
-  const activeSemester = useAppStore((state) => state.activeSemester);
-  const report = useMemo(
-    () => buildWeeklyReport({ schedule, reminders, attendance, courses, notes, activeSemester }),
-    [schedule, reminders, attendance, courses, notes, activeSemester]
-  );
+  const absences = useAppStore((state) => state.absences);
+  const allNotes = useAppStore((state) => state.notes);
+  const report = useMemo(() => {
+    const notes = term ? visibleNotes(allNotes, courses, term.id, '') : [];
+    return buildWeeklyReport({ schedule, reminders, courses, absences, notes, termName: term?.name ?? '' });
+  }, [schedule, reminders, courses, absences, allNotes, term]);
 
   return (
     <Page

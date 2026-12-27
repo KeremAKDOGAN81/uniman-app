@@ -66,6 +66,10 @@ test('silinecekler sayılarıyla yazılır', () => {
   assert.equal(describeContents([2], data), '');
   const full = { ...data, absences: [{ id: 1, courseId: 2, missedOn: null }], finalPlans: [{ courseId: 2 }] };
   assert.equal(describeContents([2], full), '1 devamsızlık ve 1 final hesabı');
+  // Harf notu ders kaydının içinde durur ama o da silinir.
+  const graded = { ...data, courses: courses.map((course) => ({ ...course, letter: course.id === 1 ? null : 'AA' })) };
+  assert.equal(describeContents([2], graded), '1 harf notu');
+  assert.equal(describeContents([2, 3], graded), '1 program saati ve 2 harf notu');
 });
 
 test('notsuz ya da AKTS’siz ders ortalamaya girmez', () => {

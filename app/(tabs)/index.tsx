@@ -8,7 +8,8 @@ import { Page, PageHeader } from '@/components/Page';
 import { Actions, PrimaryButton, RoundButton, SoftButton, TextButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { normalizeCourseName } from '@/lib/courseColor';
+import { useSchedule } from '@/hooks/useTermData';
+import { absenceStatus } from '@/lib/attendance';
 import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput, todayWeekday } from '@/lib/dates';
 import { buildDayLine, dayLabel, dueLabel, nextClassDay, shortDuration } from '@/lib/dayLine';
 import { hapticSuccess } from '@/lib/haptics';
@@ -29,9 +30,10 @@ export default function HomeScreen() {
   const c = useColors();
   const router = useRouter();
   const now = useClock(15000);
-  const schedule = useAppStore((state) => state.schedule);
+  const schedule = useSchedule();
+  const courses = useAppStore((state) => state.courses);
   const reminders = useAppStore((state) => state.reminders);
-  const attendance = useAppStore((state) => state.attendance);
+  const absences = useAppStore((state) => state.absences);
   const profile = useAppStore((state) => state.profile);
   const toggleReminder = useAppStore((state) => state.toggleReminder);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -63,7 +65,6 @@ export default function HomeScreen() {
     marker = { from: line.rows[at].key, to: line.rows[at + 1]?.key ?? 'son', ratio: line.marker.ratio, label: time };
   }
 
-  const openCourse = (name: string) => router.push({ pathname: '/course', params: { name } });
   const today = toDateInput(now);
 
   const shown = upcoming.slice(0, SHOWN_REMINDERS);
@@ -165,8 +166,10 @@ export default function HomeScreen() {
 
         <DayRows line={line} scale={SCALE} openKey={openKey} onToggle={toggle} live>
           {(item) => {
-            const row = attendance.find((other) => normalizeCourseName(other.name) === normalizeCourseName(item.title));
-            const missed = row?.missedDates.includes(today);
+            const missed = absences.filter((absence) => absence.courseId === item.courseId);
+            const written = missed.some((absence) => absence.missedOn === today);
+            const limit = courses.find((course) => course.id === item.courseId)?.absenceLimit ?? null;
+            const status = limit === null ? 'Yazıldı' : `Yazıldı. ${absenceStatus(limit, missed.length)}`;
             return (
               <Actions>
                 <SoftButton
@@ -174,16 +177,19 @@ export default function HomeScreen() {
                   onPress={() =>
                     router.navigate({
                       pathname: '/(tabs)/notes',
-                      params: { ders: item.title, istek: String(Date.now()) },
+                      params: { ders: item.courseId, istek: String(Date.now()) },
                     })
                   }
                 />
                 <SoftButton
-                  label={missed ? `Yazıldı, ${(row?.limit ?? 0) - (row?.used ?? 0)} hak kaldı` : 'Devamsızlık ekle'}
-                  disabled={missed}
-                  onPress={() => void recordAbsence(item.title, today)}
+                  label={written ? status : 'Devamsızlık ekle'}
+                  disabled={written}
+                  onPress={() => void recordAbsence(item.courseId, today)}
                 />
-                <SoftButton label="Dersi aç" onPress={() => openCourse(item.title)} />
+                <SoftButton
+                  label="Dersi aç"
+                  onPress={() => router.push({ pathname: '/course', params: { id: item.courseId } })}
+                />
               </Actions>
             );
           }}
