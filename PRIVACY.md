@@ -1,6 +1,6 @@
 # UniMan gizlilik politikası
 
-Son güncelleme: 3 Eylül 2026
+Son güncelleme: 27 Aralık 2026
 
 UniMan bir üniversite asistanı uygulamasıdır. Hesap açmaz, sunucuya veri göndermez.
 
@@ -25,6 +25,8 @@ Notlara eklediğiniz fotoğraflar cihazınızda kalır. Galeri izni yalnızca si
 ## Yedekleme
 
 Ayarlar’dan JSON yedek dışa/içe aktarabilirsiniz. Bu dosyayı paylaşmak veya silmek size aittir.
+
+Uygulama verileri Android’in Google hesabına yaptığı otomatik yedeğe dahil edilmez. Telefon değiştirmeden veya uygulamayı silmeden önce yedek dosyanızı kendiniz almanız gerekir.
 
 ## Çocuklar
 

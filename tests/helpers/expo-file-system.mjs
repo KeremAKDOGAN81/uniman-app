@@ -51,6 +51,12 @@ export class Directory extends Entry {
   }
 }
 
+const unreadable = new Set();
+/** Dosya yerinde durur ama okunmaya çalışılınca hata verir. */
+export function makeUnreadable(uri) {
+  unreadable.add(uri);
+}
+
 export class File extends Entry {
   get extension() {
     return path.extname(fileURLToPath(this.uri));
@@ -65,6 +71,7 @@ export class File extends Entry {
     fs.rmSync(fileURLToPath(this.uri));
   }
   async base64() {
+    if (unreadable.has(this.uri)) throw new Error('Dosya okunamadı');
     return fs.readFileSync(fileURLToPath(this.uri)).toString('base64');
   }
   write(content, { encoding = 'utf8' } = {}) {

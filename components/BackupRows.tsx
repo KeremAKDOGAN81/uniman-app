@@ -7,7 +7,7 @@ import { Field, PrimaryButton } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { BackupError, stringifyBackup } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
-import { attachNoteImages, type BackupNote } from '@/lib/noteImages';
+import { attachNoteImages } from '@/lib/noteImages';
 import { useAppStore } from '@/store/useAppStore';
 
 async function exportToFile(json: string): Promise<boolean> {
@@ -36,6 +36,11 @@ export function BackupRows() {
   const [paste, setPaste] = useState('');
   const importBackup = useAppStore((state) => state.importBackup);
 
+  const openPaste = () => {
+    setPaste('');
+    pasteSheet.show();
+  };
+
   const runImport = async (raw: string) => {
     try {
       await importBackup(raw);
@@ -61,18 +66,38 @@ export function BackupRows() {
     );
   };
 
-  const onExport = async () => {
+  /** Yarıda kalan yedek sessiz geçilmez. */
+  const guarded = (work: () => Promise<unknown>) => () =>
+    void work().catch((error) => {
+      console.warn('Yedek alınamadı', error);
+      ask('Yedek alınamadı', 'Kayıtların telefonda duruyor. Yeniden dene.');
+    });
+
+  const onExport = guarded(async () => {
     const state = useAppStore.getState();
-    const toJson = (notes: BackupNote[]) => stringifyBackup({ ...state, notes });
-    const shared = await exportToFile(toJson(await attachNoteImages(state.notes)));
-    if (!shared) {
-      await Share.share({
-        // Metin olarak paylaşımda fotoğraflar sığmaz.
-        message: toJson(state.notes),
-        title: 'UniMan yedek',
-      });
+    const { notes, missing } = await attachNoteImages(state.notes);
+    // Metin olarak paylaşımda fotoğraflar sığmaz.
+    const shareText = () => Share.share({ message: stringifyBackup(state), title: 'UniMan yedek' });
+    const share = async () => {
+      if (await exportToFile(stringifyBackup({ ...state, notes }))) return;
+      if (!state.notes.some((note) => note.imageUri)) {
+        await shareText();
+        return;
+      }
+      ask('Yedek dosyası paylaşılamadı', 'Yazı olarak paylaşabilirsin ama not fotoğrafları içinde olmaz.', [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Yazı olarak paylaş', onPress: guarded(shareText) },
+      ]);
+    };
+    if (missing === 0) {
+      await share();
+      return;
     }
-  };
+    ask(`${missing} fotoğraf okunamadı`, 'Yedeğe girmez. Diğer kayıtların hepsi girer.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Yedeği al', onPress: guarded(share) },
+    ]);
+  });
 
   const onImportPaste = () => {
     if (!paste.trim()) {
@@ -105,9 +130,9 @@ export function BackupRows() {
 
   return (
     <>
-      <SettingsRow title="Yedek al" detail="Dosyayı paylaş ya da kaydet" onPress={() => void onExport()} />
+      <SettingsRow title="Yedek al" detail="Dosyayı paylaş ya da kaydet" onPress={onExport} />
       <SettingsRow title="Dosyadan geri yükle" detail="Bu telefondaki kayıtların yerine geçer" onPress={() => void onImportFile()} />
-      <SettingsRow title="Metinden geri yükle" detail="Yedeği yazı olarak yapıştır" onPress={() => pasteSheet.show()} />
+      <SettingsRow title="Metinden geri yükle" detail="Yedeği yazı olarak yapıştır" onPress={openPaste} />
       <Sheet sheet={pasteSheet} title="Metinden geri yükle">
         <Field
           label="Yedeğin metni"

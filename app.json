@@ -18,6 +18,7 @@
     "android": {
       "package": "com.uniman.app",
       "versionCode": 2,
+      "allowBackup": false,
       "userInterfaceStyle": "automatic",
       "adaptiveIcon": {
         "backgroundColor": "#F4F1EC",

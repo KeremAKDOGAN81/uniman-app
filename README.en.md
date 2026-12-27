@@ -57,7 +57,7 @@ Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which 
 
 ## Backup
 
-Settings → export JSON (all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary, letter scale). Import replaces on-device data after confirmation; a damaged file changes nothing. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
+Settings → export JSON (all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary, letter scale). Import replaces on-device data after confirmation; a damaged file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
 
 ## Run locally
 

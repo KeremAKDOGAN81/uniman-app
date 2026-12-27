@@ -63,6 +63,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [ ] **Bildirim izni:** ilk açılışta değil, ilk hatırlatma kurulurken istenir.
 - [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
 - [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.
+- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Android'de `allowBackup` ile kapatıldı; iPhone'da ek kod gerekiyor ve uygulamadaki gizlilik metni bunu şimdiden söylüyor.
 - [ ] **Mağaza sayfaları:** açıklama, ekran görüntüleri, gizlilik formları ve gizlilik politikası bağlantısı hazırlanır.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.

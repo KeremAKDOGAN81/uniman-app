@@ -16,7 +16,7 @@ const SECTIONS = [
   },
   {
     title: 'Yedek',
-    body: 'Yedek dosyasını yalnızca sen oluşturur, paylaşır ve silersin.',
+    body: 'Yedek dosyasını yalnızca sen oluşturur, paylaşır ve silersin. Kayıtların telefonun bulut yedeğine girmez; telefon değiştirmeden ya da uygulamayı silmeden önce yedek al.',
   },
   {
     title: 'İletişim',

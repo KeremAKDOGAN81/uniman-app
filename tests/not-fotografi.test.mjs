@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 import { attachNoteImages } from '@/lib/noteImages';
 import { app, exportBackup, newPhone, restart } from './helpers/app.mjs';
-import { clearCache, Directory, File, moveContainer, Paths } from './helpers/expo-file-system.mjs';
+import { clearCache, Directory, File, makeUnreadable, moveContainer, Paths } from './helpers/expo-file-system.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
 beforeEach(newPhone);
@@ -44,10 +44,28 @@ test('eski sürümde geçici klasörde kalan fotoğraf açılışta kurtarılır
 
 test('yeni telefona yüklenen yedekte fotoğraf da gelir', async () => {
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
-  const backup = exportBackup(await attachNoteImages(app().notes));
+  const { notes, missing } = await attachNoteImages(app().notes);
+  assert.equal(missing, 0);
+  const backup = exportBackup(notes);
   await newPhone();
   await app().importBackup(backup);
   assert.equal(read(app().notes[0].imageUri), 'tahta');
+});
+
+test('okunamayan fotoğraf yedeği durdurmaz, sayısı söylenir', async () => {
+  for (const title of ['Tahta', 'Defter', 'Kitap']) {
+    await app().addNote({ title, body: '', courseId: null, imageUri: pickedPhoto(title) });
+  }
+  const uriOf = (title) => app().notes.find((note) => note.title === title).imageUri;
+  makeUnreadable(uriOf('Defter'));
+  new File(uriOf('Kitap')).delete();
+  const { notes, missing } = await attachNoteImages(app().notes);
+  assert.equal(missing, 2);
+  const backup = exportBackup(notes);
+  await newPhone();
+  await app().importBackup(backup);
+  assert.equal(app().notes.length, 3);
+  assert.equal(read(uriOf('Tahta')), 'Tahta');
 });
 
 test('fotoğrafı içermeyen yedekte not fotoğrafsız gelir', async () => {
@@ -60,7 +78,7 @@ test('fotoğrafı içermeyen yedekte not fotoğrafsız gelir', async () => {
 
 test('yarıda kalan geri yükleme fotoğraf artığı bırakmaz, eldekini silmez', async () => {
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('yedekteki') });
-  const backup = JSON.parse(exportBackup(await attachNoteImages(app().notes)));
+  const backup = JSON.parse(exportBackup((await attachNoteImages(app().notes)).notes));
   delete backup.notes[0].title;
   await newPhone();
   await app().addNote({ title: 'Bugün', body: '', courseId: null, imageUri: pickedPhoto('bugunku') });

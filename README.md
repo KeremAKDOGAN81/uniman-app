@@ -59,7 +59,7 @@ Expo Router ekranları
 
 Ayarlar'dan JSON olarak dışa aktarılır. Yedekte bütün dönemler ve dersler, program, hatırlatmalar, notlar ve fotoğrafları, final hesapları, devamsızlık, profil, tema, sabah özeti ve harf notu eşikleri bulunur.
 
-İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuksa telefondaki veriler değişmez. Dosyanın biçimi sürüm 2'dir; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
+İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuksa telefondaki veriler değişmez. Kayıtlar Android'in Google yedeğine girmez; telefon değiştirirken yedek dosyası elle taşınır. Dosyanın biçimi sürüm 2'dir; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
 
 ## Bilgisayarda çalıştırma
 

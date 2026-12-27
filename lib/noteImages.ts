@@ -75,13 +75,20 @@ export function sweepNoteImages(notes: Note[]): void {
   }
 }
 
-export async function attachNoteImages(notes: Note[]): Promise<BackupNote[]> {
-  const result: BackupNote[] = [];
+/** Fotoğrafları yedeğe koyar. Okunamayan fotoğraf yedeği durdurmaz, `missing` ile sayılır. */
+export async function attachNoteImages(notes: Note[]): Promise<{ notes: BackupNote[]; missing: number }> {
+  const attached: BackupNote[] = [];
+  let missing = 0;
   for (const note of notes) {
-    const file = note.imageUri ? new File(note.imageUri) : null;
-    result.push(file?.exists ? { ...note, imageData: await file.base64() } : note);
+    try {
+      attached.push(note.imageUri ? { ...note, imageData: await new File(note.imageUri).base64() } : note);
+    } catch (error) {
+      console.warn('Not fotoğrafı yedeğe konamadı', error);
+      attached.push(note);
+      missing++;
+    }
   }
-  return result;
+  return { notes: attached, missing };
 }
 
 export function restoreNoteImage(note: BackupNote): string {
