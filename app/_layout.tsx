@@ -7,7 +7,7 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { palettes } from '@/constants/theme';
@@ -45,6 +45,7 @@ export default function RootLayout() {
   const ready = useAppStore((state) => state.ready);
   const theme = useAppStore((state) => state.theme);
   const hydrate = useAppStore((state) => state.hydrate);
+  const refreshOnFocus = useAppStore((state) => state.refreshOnFocus);
   const c = palettes[theme];
   const [fontsLoaded] = useFonts({
     HankenGrotesk_400Regular,
@@ -72,6 +73,14 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, [hydrate, fontsLoaded]);
+
+  // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın.
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshOnFocus();
+    });
+    return () => listener.remove();
+  }, [refreshOnFocus]);
 
   if (!ready || !fontsLoaded) {
     return (

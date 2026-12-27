@@ -28,10 +28,12 @@ import {
 import type { LetterScaleId } from '@/lib/gpa';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
 import { deleteNoteImage, keepNoteImage, restoreNoteImage, sweepNoteImages } from '@/lib/noteImages';
+import { toDateInput } from '@/lib/dates';
 import {
   cancelMorningSummaries,
   cancelReminderNotification,
   classKey,
+  hasNotificationPermission,
   MORNING_SUMMARY_DAYS,
   reminderKey,
   scheduleClassReminderNotification,
@@ -74,7 +76,10 @@ type AppState = AppData & {
   morningSummaryEnabled: boolean;
   letterScale: LetterScaleId;
   hydrate: () => Promise<void>;
-  refreshMorningSummary: () => Promise<void>;
+  /** `mayAsk` false ise izin yokken pencere açılmaz, özet kurulmadan geçilir. */
+  refreshMorningSummary: (mayAsk?: boolean) => Promise<void>;
+  /** Uygulama arka plandan öne gelince çağrılır; özeti günde bir kez ileri günlere uzatır. */
+  refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
@@ -200,6 +205,8 @@ async function restoreBackup(data: BackupData, images: string[]): Promise<void> 
 }
 
 let hydrating: Promise<void> | null = null;
+/** Sabah özetinin en son kurulduğu gün. */
+let summaryDay = '';
 
 export const useAppStore = create<AppState>((set, get) => {
   const reload = async () => set(await readData());
@@ -301,6 +308,8 @@ export const useAppStore = create<AppState>((set, get) => {
     for (const id of onPhone.keys()) {
       if (!known.has(id)) await cancelReminderNotification(id);
     }
+    // Açılışta izin penceresi çıkmasın; izin verilince eksikler sonraki açılışta kurulur.
+    if (!(await hasNotificationPermission())) return;
     // Erken haber verilmiş olabilir; kaydın son bildirimi asıl saatindekidir.
     const isCurrent = (notificationId: string | null, key: string | null) =>
       (onPhone.get(unpackNotificationIds(notificationId).at(-1) ?? '') ?? null) === key;
@@ -360,27 +369,35 @@ export const useAppStore = create<AppState>((set, get) => {
         } catch (error) {
           console.warn('Bildirimler eşitlenemedi', error);
         }
-        await get().refreshMorningSummary();
+        await get().refreshMorningSummary(false);
       }).finally(() => {
         hydrating = null;
       });
       return hydrating;
     },
 
-    refreshMorningSummary: async () => {
+    refreshMorningSummary: async (mayAsk = true) => {
       const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
       try {
         if (!morningSummaryEnabled) {
           await cancelMorningSummaries();
           return;
         }
-        await scheduleMorningSummaries(
-          upcomingMorningSummaries(scheduleOf(slots, courses, activeTermId), reminders, MORNING_SUMMARY_DAYS)
+        const isSet = await scheduleMorningSummaries(
+          upcomingMorningSummaries(scheduleOf(slots, courses, activeTermId), reminders, MORNING_SUMMARY_DAYS),
+          mayAsk
         );
+        if (isSet) summaryDay = toDateInput();
       } catch (error) {
         console.warn('Sabah özeti kurulamadı', error);
       }
     },
+
+    refreshOnFocus: () =>
+      inOrder(async () => {
+        const { ready, morningSummaryEnabled } = get();
+        if (ready && morningSummaryEnabled && summaryDay !== toDateInput()) await get().refreshMorningSummary(false);
+      }),
 
     setMorningSummaryEnabled: (enabled) =>
       inOrder(async () => {

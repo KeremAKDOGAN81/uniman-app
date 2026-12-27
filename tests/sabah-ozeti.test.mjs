@@ -29,6 +29,19 @@ test('gece açılınca o sabahın özeti de kurulur', async () => {
   assert.deepEqual(morning('2026-12-22'), ['Günaydın — 1 ders | Bugün 1 dersin var. İlk ders: Tarih saat 10:00.']);
 });
 
+test('hiç kapatılmayan uygulamada özet, öne gelince günde bir kez yenilenir', async () => {
+  assert.deepEqual(morning('2027-01-11'), []);
+  setNow('2026-12-30T10:00:00');
+  await app().refreshOnFocus();
+  assert.deepEqual(morning('2027-01-11'), ['Günaydın — 2 ders | Bugün 2 dersin var. İlk ders: Fizik saat 09:00.']);
+  scheduled.clear();
+  await app().refreshOnFocus();
+  assert.equal(scheduled.size, 0);
+  setNow('2026-12-31T00:30:00');
+  await app().refreshOnFocus();
+  assert.equal(morning('2026-12-31').length, 1);
+});
+
 test('sınava kalan süre özetin geleceği sabaha göre yazılır, geçmiş sınav yazılmaz', async () => {
   await app().addReminder({ title: 'Fizik vize', kind: 'sinav', dueAt: new Date('2026-12-26T10:00:00'), courseId: null, leadHours: 0 });
   assert.match(morning('2026-12-22')[0], /Sıradaki sınav: Fizik vize \(4 gün 2 saat\)\.$/);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
-import { deliveredAt, scheduled, setPermission } from './helpers/expo-notifications.mjs';
+import { deliveredAt, scheduled, setPermission, timesAsked } from './helpers/expo-notifications.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
 const ofType = (type) => [...scheduled.values()].filter(({ trigger }) => trigger.type === type);
@@ -45,6 +45,35 @@ test('yarıda kalan değişikliğin bildirimi açılışta yenilenir', async () 
 test('yarıda kalan yedek yüklemenin bildirimleri açılışta bir kez kurulur', async () => {
   await kayitlar();
   rawExec('UPDATE class_slots SET notification_id = NULL; UPDATE tasks SET notification_id = NULL');
+  await restart();
+  assert.deepEqual([haftalik().length, sinavlar().length], [1, 2]);
+});
+
+test('açılış ve öne gelme bildirim izni penceresini açmaz', async () => {
+  await kayitlar();
+  setPermission('denied');
+  await restart();
+  setNow('2027-01-21T10:00:00');
+  await app().refreshOnFocus();
+  assert.equal(timesAsked(), 0);
+});
+
+test('izin, hatırlatmalı kayıt eklenince ve sabah özeti açılınca istenir', async () => {
+  setPermission('denied');
+  await app().setMorningSummaryEnabled(false);
+  assert.equal(timesAsked(), 0);
+  await app().addReminder({ courseId: null, title: 'Vize', kind: 'sinav', dueAt: new Date(SINAV), leadHours: 0 });
+  assert.equal(timesAsked(), 1);
+  setPermission('denied');
+  await app().setMorningSummaryEnabled(true);
+  assert.equal(timesAsked(), 1);
+});
+
+test('izin sonradan kapatılınca kayıtlı bildirimler unutulmaz', async () => {
+  await kayitlar();
+  setPermission('denied');
+  await restart();
+  setPermission('granted');
   await restart();
   assert.deepEqual([haftalik().length, sinavlar().length], [1, 2]);
 });
