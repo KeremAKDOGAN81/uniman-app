@@ -25,14 +25,37 @@ import {
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
-import { keepNoteImage } from '@/lib/noteImages';
-import { cancelMorningSummaries, MORNING_SUMMARY_DAYS, scheduleMorningSummaries } from '@/lib/notifications';
+import { deleteNoteImage, keepNoteImage } from '@/lib/noteImages';
+import {
+  cancelMorningSummaries,
+  cancelReminderNotification,
+  MORNING_SUMMARY_DAYS,
+  scheduleClassReminderNotification,
+  scheduleMorningSummaries,
+  scheduleReminderNotification,
+} from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { suggestTermName, termPosition } from '@/lib/terms';
 import { scheduleOf } from '@/lib/termScope';
-import type { AppData, Course, Term, ThemeName, UserProfile } from '@/lib/types';
+import type {
+  AppData,
+  ClassSlot,
+  Course,
+  FinalPlan,
+  Note,
+  Reminder,
+  RemindHours,
+  Term,
+  ThemeName,
+  UserProfile,
+} from '@/lib/types';
 
 export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
+export type SlotInput = Omit<ClassSlot, 'id' | 'notificationId'>;
+export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
+export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
+/** `notified`: istenen hatırlatma kuruldu; istenmediyse de true. */
+type Notified = { notified: boolean };
 
 type AppState = AppData & {
   ready: boolean;
@@ -68,6 +91,24 @@ type AppState = AppData & {
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
   /** Derse bağlı her şeyle siler. */
   removeCourse: (id: number) => Promise<void>;
+  addScheduleItem: (input: SlotInput) => Promise<Notified>;
+  updateScheduleItem: (id: number, input: SlotInput) => Promise<Notified>;
+  removeScheduleItem: (id: number) => Promise<void>;
+  setClassReminder: (id: number, hours: RemindHours) => Promise<Notified>;
+  /** `missedOn` null ise tarihsiz yazılır. */
+  addAbsence: (courseId: number, missedOn: string | null) => Promise<'ok' | 'duplicate'>;
+  removeAbsence: (id: number) => Promise<void>;
+  /** Dersin eski hesabının yerine geçer. */
+  saveFinalPlan: (plan: FinalPlan) => Promise<void>;
+  removeFinalPlan: (courseId: number) => Promise<void>;
+  addReminder: (input: ReminderInput) => Promise<Notified>;
+  updateReminder: (id: number, input: ReminderInput) => Promise<Notified>;
+  toggleReminder: (id: number) => Promise<void>;
+  removeReminder: (id: number) => Promise<void>;
+  addNote: (input: NoteInput) => Promise<void>;
+  updateNote: (id: number, input: NoteInput) => Promise<void>;
+  removeNote: (id: number) => Promise<void>;
+  toggleNotePinned: (id: number) => Promise<void>;
 };
 
 const NO_DATA: AppData = {
@@ -163,8 +204,88 @@ export const useAppStore = create<AppState>((set, get) => {
     return get().courses.find((course) => course.id === id)!;
   };
 
+  const isArchived = (courseId: number) =>
+    get().courses.find((course) => course.id === courseId)?.termId !== get().activeTermId;
+
+  /** Ders bildirimlerini yeniden kurar; hatırlatması istenmeyen ve arşivdeki derslerinkini kaldırır. */
+  const rescheduleClasses = async (slots: ClassSlot[]) => {
+    for (const slot of slots) {
+      const course = get().courses.find((item) => item.id === slot.courseId);
+      const wanted = course && slot.remindHours !== 0 && !isArchived(slot.courseId);
+      if (!wanted && !slot.notificationId) continue;
+      await cancelReminderNotification(slot.notificationId);
+      let notificationId: string | null = null;
+      try {
+        if (wanted && slot.remindHours !== 0) {
+          notificationId = await scheduleClassReminderNotification({
+            title: course.name,
+            weekday: slot.weekday,
+            startTime: slot.startTime,
+            hoursBefore: slot.remindHours,
+            room: slot.room,
+          });
+        }
+      } catch (error) {
+        console.warn('Ders hatırlatması kurulamadı', error);
+      }
+      if (notificationId !== slot.notificationId) await updateRow('slots', slot.id, { notificationId });
+    }
+    await reload();
+  };
+
+  const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
+
+  /** Yazılan ders saatinin bildirimini ve sabah özetini günceller. */
+  const afterSlotSaved = async (id: number): Promise<Notified> => {
+    await reload();
+    await rescheduleClasses(get().slots.filter((slot) => slot.id === id));
+    await get().refreshMorningSummary();
+    const slot = slotById(id);
+    return { notified: !slot || slot.remindHours === 0 || isArchived(slot.courseId) || Boolean(slot.notificationId) };
+  };
+
+  /** Sınav ya da ödevin bildirimini yeniden kurar; tamamlandıysa ya da zamanı geçtiyse kaldırır. */
+  const rescheduleReminder = async (reminder: Reminder): Promise<string | null> => {
+    await cancelReminderNotification(reminder.notificationId);
+    const dueAt = new Date(reminder.dueAt);
+    let notificationId: string | null = null;
+    try {
+      if (!reminder.done && dueAt.getTime() > Date.now()) {
+        notificationId = await scheduleReminderNotification({ ...reminder, dueAt });
+      }
+    } catch (error) {
+      console.warn('Hatırlatma kurulamadı', error);
+    }
+    if (notificationId !== reminder.notificationId) await updateRow('reminders', reminder.id, { notificationId });
+    return notificationId;
+  };
+
+  const afterReminderSaved = async (id: number): Promise<Notified> => {
+    await reload();
+    const reminder = get().reminders.find((item) => item.id === id);
+    if (!reminder) return { notified: true };
+    const notificationId = await rescheduleReminder(reminder);
+    await reload();
+    await get().refreshMorningSummary();
+    return { notified: Boolean(notificationId) || reminder.done };
+  };
+
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
+    await rescheduleClasses(get().slots);
+    await get().refreshMorningSummary();
+  };
+
+  /** Dersi ya da dönemi siler; bağlı kayıtlar kendiliğinden, bildirim ve fotoğrafları burada silinir. */
+  const removeWithCourses = async (table: 'courses' | 'terms', id: number, courseIds: number[]) => {
+    const { slots, reminders, notes } = get();
+    const isBound = (row: { courseId: number | null }) => row.courseId !== null && courseIds.includes(row.courseId);
+    await deleteRow(table, id);
+    await reload();
+    for (const { notificationId } of [...slots.filter(isBound), ...reminders.filter(isBound)]) {
+      await cancelReminderNotification(notificationId);
+    }
+    notes.filter(isBound).forEach((note) => deleteNoteImage(note.imageUri));
     await get().refreshMorningSummary();
   };
 
@@ -186,6 +307,12 @@ export const useAppStore = create<AppState>((set, get) => {
         await initDb();
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
+        // Dönem geçişi bildirimler kurulmadan yarıda kaldıysa burada tamamlanır.
+        await rescheduleClasses(
+          get().slots.filter(
+            (slot) => (slot.remindHours !== 0 && !isArchived(slot.courseId)) !== Boolean(slot.notificationId)
+          )
+        );
         await get().refreshMorningSummary();
       }).finally(() => {
         hydrating = null;
@@ -304,8 +431,8 @@ export const useAppStore = create<AppState>((set, get) => {
     removeTerm: (id) =>
       inOrder(async () => {
         if (id === get().activeTermId) return;
-        await deleteRow('terms', id);
-        await reload();
+        const courses = get().courses.filter((course) => course.termId === id);
+        await removeWithCourses('terms', id, courses.map((course) => course.id));
       }),
 
     ensureCourse: (name) =>
@@ -325,12 +452,132 @@ export const useAppStore = create<AppState>((set, get) => {
         if (courseNamed(current.termId, name, id)) return 'duplicate';
         await updateRow('courses', id, { ...patch, name });
         await reload();
+        if (name !== current.name) {
+          await rescheduleClasses(get().slots.filter((slot) => slot.courseId === id));
+          await get().refreshMorningSummary();
+        }
         return 'ok';
       }),
 
-    removeCourse: (id) =>
+    removeCourse: (id) => inOrder(() => removeWithCourses('courses', id, [id])),
+
+    addScheduleItem: (input) =>
+      inOrder(async () => afterSlotSaved(await insertRow('slots', { ...input, notificationId: null }))),
+
+    updateScheduleItem: (id, input) =>
       inOrder(async () => {
-        await deleteRow('courses', id);
+        await updateRow('slots', id, input);
+        return afterSlotSaved(id);
+      }),
+
+    removeScheduleItem: (id) =>
+      inOrder(async () => {
+        const current = slotById(id);
+        await deleteRow('slots', id);
+        await reload();
+        await cancelReminderNotification(current?.notificationId ?? null);
+        await get().refreshMorningSummary();
+      }),
+
+    setClassReminder: (id, hours) =>
+      inOrder(async () => {
+        await updateRow('slots', id, { remindHours: hours });
+        return afterSlotSaved(id);
+      }),
+
+    addAbsence: (courseId, missedOn) =>
+      inOrder(async () => {
+        const isSame = missedOn !== null && get().absences.some((item) => item.courseId === courseId && item.missedOn === missedOn);
+        if (isSame) return 'duplicate';
+        await insertRow('absences', { courseId, missedOn });
+        await reload();
+        return 'ok';
+      }),
+
+    removeAbsence: (id) =>
+      inOrder(async () => {
+        await deleteRow('absences', id);
+        await reload();
+      }),
+
+    saveFinalPlan: (plan) =>
+      inOrder(async () => {
+        const exists = get().finalPlans.some((item) => item.courseId === plan.courseId);
+        if (exists) await updateRow('finalPlans', plan.courseId, plan);
+        else await insertRow('finalPlans', plan);
+        await reload();
+      }),
+
+    removeFinalPlan: (courseId) =>
+      inOrder(async () => {
+        await deleteRow('finalPlans', courseId);
+        await reload();
+      }),
+
+    addReminder: ({ dueAt, ...input }) =>
+      inOrder(async () =>
+        afterReminderSaved(
+          await insertRow('reminders', { ...input, dueAt: dueAt.toISOString(), done: false, notificationId: null })
+        )
+      ),
+
+    updateReminder: (id, { dueAt, ...input }) =>
+      inOrder(async () => {
+        await updateRow('reminders', id, { ...input, dueAt: dueAt.toISOString() });
+        return afterReminderSaved(id);
+      }),
+
+    toggleReminder: (id) =>
+      inOrder(async () => {
+        const current = get().reminders.find((item) => item.id === id);
+        if (!current) return;
+        await updateRow('reminders', id, { done: !current.done });
+        await afterReminderSaved(id);
+      }),
+
+    removeReminder: (id) =>
+      inOrder(async () => {
+        const current = get().reminders.find((item) => item.id === id);
+        await deleteRow('reminders', id);
+        await reload();
+        await cancelReminderNotification(current?.notificationId ?? null);
+        await get().refreshMorningSummary();
+      }),
+
+    addNote: (input) =>
+      inOrder(async () => {
+        await insertRow('notes', {
+          ...input,
+          imageUri: keepNoteImage(input.imageUri),
+          createdAt: new Date().toISOString(),
+          pinned: false,
+        });
+        await reload();
+      }),
+
+    updateNote: (id, input) =>
+      inOrder(async () => {
+        const current = get().notes.find((note) => note.id === id);
+        if (!current) return;
+        const imageUri = keepNoteImage(input.imageUri);
+        await updateRow('notes', id, { ...input, imageUri });
+        await reload();
+        if (imageUri !== current.imageUri) deleteNoteImage(current.imageUri);
+      }),
+
+    removeNote: (id) =>
+      inOrder(async () => {
+        const current = get().notes.find((note) => note.id === id);
+        await deleteRow('notes', id);
+        await reload();
+        if (current) deleteNoteImage(current.imageUri);
+      }),
+
+    toggleNotePinned: (id) =>
+      inOrder(async () => {
+        const current = get().notes.find((note) => note.id === id);
+        if (!current) return;
+        await updateRow('notes', id, { pinned: !current.pinned });
         await reload();
       }),
   };

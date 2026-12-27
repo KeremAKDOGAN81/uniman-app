@@ -3,7 +3,7 @@ import { mock } from 'node:test';
 import { stringifyBackup } from '@/lib/backup';
 import { useAppStore } from '@/store/useAppStore';
 import { resetFiles } from './expo-file-system.mjs';
-import { scheduled } from './expo-notifications.mjs';
+import { scheduled, setPermission } from './expo-notifications.mjs';
 import { resetDatabase } from './expo-sqlite.mjs';
 
 const initialState = useAppStore.getState();
@@ -21,6 +21,7 @@ export async function newPhone() {
   resetDatabase();
   resetFiles();
   scheduled.clear();
+  setPermission('granted');
   await restart();
 }
 

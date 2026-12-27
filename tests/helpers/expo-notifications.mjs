@@ -1,16 +1,21 @@
 // Zamanlanan bildirimleri bellekte tutar; aynı kimlikle zamanlamak eskisinin yerine geçer (gerçekteki gibi).
 export const scheduled = new Map();
 let nextId = 0;
+let permission = 'granted';
+/** Telefonun ayarlarındaki bildirim izni: 'granted' ya da 'denied'. */
+export function setPermission(status) {
+  permission = status;
+}
 
 export const AndroidImportance = { HIGH: 4 };
 export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' };
 export function setNotificationHandler() {}
 export async function setNotificationChannelAsync() {}
 export async function getPermissionsAsync() {
-  return { status: 'granted' };
+  return { status: permission };
 }
 export async function requestPermissionsAsync() {
-  return { status: 'granted' };
+  return { status: permission };
 }
 export async function scheduleNotificationAsync(request) {
   const identifier = request.identifier ?? `bildirim-${++nextId}`;

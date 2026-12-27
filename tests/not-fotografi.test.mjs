@@ -19,7 +19,7 @@ const read = (uri) => fs.readFileSync(fileURLToPath(uri), 'utf8');
 const exists = (uri) => new File(uri).exists;
 
 test('telefon geçici dosyaları silince not fotoğrafı kaybolmaz', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('tahta') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
   clearCache();
   assert.equal(read(app().notes[0].imageUri), 'tahta');
   await restart();
@@ -27,15 +27,15 @@ test('telefon geçici dosyaları silince not fotoğrafı kaybolmaz', async () =>
 });
 
 test('uygulama klasörünün yolu değişince fotoğraf yine bulunur', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('tahta') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
   moveContainer();
   await restart();
   assert.equal(read(app().notes[0].imageUri), 'tahta');
 });
 
 test('eski sürümde geçici klasörde kalan fotoğraf açılışta kurtarılır', async () => {
-  rawExec(`INSERT INTO notes (title, body, course_name, created_at, image_uri)
-           VALUES ('Eski', '', 'Fizik', '2026-10-01T10:00:00.000Z', '${pickedPhoto('eski')}')`);
+  rawExec(`INSERT INTO notes (title, body, created_at, image_uri)
+           VALUES ('Eski', '', '2026-10-01T10:00:00.000Z', '${pickedPhoto('eski')}')`);
   await restart();
   clearCache();
   await restart();
@@ -43,7 +43,7 @@ test('eski sürümde geçici klasörde kalan fotoğraf açılışta kurtarılır
 });
 
 test('yeni telefona yüklenen yedekte fotoğraf da gelir', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('tahta') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
   const backup = exportBackup(await attachNoteImages(app().notes));
   await newPhone();
   await app().importBackup(backup);
@@ -51,7 +51,7 @@ test('yeni telefona yüklenen yedekte fotoğraf da gelir', async () => {
 });
 
 test('fotoğrafı içermeyen yedekte not fotoğrafsız gelir', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('tahta') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
   const backup = exportBackup();
   await newPhone();
   await app().importBackup(backup);
@@ -59,11 +59,11 @@ test('fotoğrafı içermeyen yedekte not fotoğrafsız gelir', async () => {
 });
 
 test('yarıda kalan geri yükleme fotoğraf artığı bırakmaz, eldekini silmez', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('yedekteki') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('yedekteki') });
   const backup = JSON.parse(exportBackup(await attachNoteImages(app().notes)));
   delete backup.notes[0].title;
   await newPhone();
-  await app().addNote({ title: 'Bugün', body: '', courseName: 'Fizik', imageUri: pickedPhoto('bugunku') });
+  await app().addNote({ title: 'Bugün', body: '', courseId: null, imageUri: pickedPhoto('bugunku') });
 
   await assert.rejects(app().importBackup(JSON.stringify(backup)));
 
@@ -72,13 +72,13 @@ test('yarıda kalan geri yükleme fotoğraf artığı bırakmaz, eldekini silmez
 });
 
 test('fotoğraf değişince veya not silinince eski dosya telefonda kalmaz', async () => {
-  await app().addNote({ title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('ilk') });
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('ilk') });
   const { id, imageUri: first } = app().notes[0];
 
-  await app().updateNote(id, { title: 'Tahta', body: 'aynı foto', courseName: 'Fizik', imageUri: first });
+  await app().updateNote(id, { title: 'Tahta', body: 'aynı foto', courseId: null, imageUri: first });
   assert.equal(read(app().notes[0].imageUri), 'ilk');
 
-  await app().updateNote(id, { title: 'Tahta', body: '', courseName: 'Fizik', imageUri: pickedPhoto('ikinci') });
+  await app().updateNote(id, { title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('ikinci') });
   const second = app().notes[0].imageUri;
   assert.equal(read(second), 'ikinci');
   assert.equal(exists(first), false);

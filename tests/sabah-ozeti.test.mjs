@@ -30,7 +30,7 @@ test('gece açılınca o sabahın özeti de kurulur', async () => {
 });
 
 test('sınava kalan süre özetin geleceği sabaha göre yazılır, geçmiş sınav yazılmaz', async () => {
-  await app().addReminder({ title: 'Fizik vize', kind: 'sinav', dueAt: new Date('2026-12-26T10:00:00') });
+  await app().addReminder({ title: 'Fizik vize', kind: 'sinav', dueAt: new Date('2026-12-26T10:00:00'), courseId: null, leadHours: 0 });
   assert.match(morning('2026-12-22')[0], /Sıradaki sınav: Fizik vize \(4 gün 2 saat\)\.$/);
   assert.match(morning('2026-12-25')[0], /Sıradaki sınav: Fizik vize \(1 gün 2 saat\)\.$/);
   assert.doesNotMatch(morning('2026-12-28')[0], /sınav/);
