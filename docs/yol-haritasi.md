@@ -1,0 +1,121 @@
+# UniMan yol haritası
+
+27 Aralık 2026'da yazıldı. Uygulama henüz hiçbir mağazada yayında değil. Hedef: Google Play ve App Store.
+
+## Ana fikir
+
+Yayından önce temel değişir, sonra özellik eklenir. Şu an kimsenin telefonunda korunması gereken eski veri yok. Yayından sonra aynı değişiklik, her kullanıcının verisini bozmadan dönüştürmeyi gerektirir. Bazı şeyler ise hiç değiştirilemez.
+
+## Yayından önce karar verilecekler
+
+| Konu | Bugün | Olması gereken | Neden şimdi |
+| --- | --- | --- | --- |
+| Paket adı | `com.uniman.app` | Aynı kalıyor (27 Aralık 2026'da karar verildi) | Google'da kalıcıdır. Apple'da ilk derleme yüklendikten sonra değişmez. |
+| Ders kaydı | Program, not, devamsızlık ve ortalama birbirine ders **adıyla** bağlı | Her dersin tek kaydı ve numarası olur, diğerleri ona bağlanır | Bütün tablolar değişir. |
+| Dönem | Yalnızca ortalamadaki derslerde, serbest yazı olarak var | Dönemin kendi kaydı olur: ad, başlangıç, bitiş. Dersler döneme bağlanır | Dönem geçişi, genel ortalama ve tatiller buna dayanır. |
+| Gün bilgisi | "Pazartesi" yazısı olarak saklanıyor | 1–7 arası sayı | İleride başka dil eklenirse eski kayıtlar bozulmaz. |
+| Bildirimler | Her kayıt kendi bildirimini kuruyor; ders bildirimi her hafta sonsuza kadar tekrarlıyor | Tek bir yer, yaklaşan bildirimleri tarihleriyle kurar | iPhone bir uygulamaya aynı anda en fazla 64 bekleyen bildirim tanıyor. |
+| Expo sürümü | 57 | 58 | App Store, Nisan 2027'den itibaren iOS 27 SDK'sı istiyor; Expo 58 bununla derleniyor. Android widget'ı da 58 ile geldi. |
+| Yedek dosyası | Sürüm 1, eski yapıya göre | Sürüm 2 | Yayından sonra her eski sürümü desteklemek gerekir. |
+| iPad | Açık (`supportsTablet: true`) | İlk sürümde kapalı | iPad desteği sonradan eklenebilir ama yayımlandıktan sonra geri alınamaz. |
+
+**64 bildirim sınırı kolayca aşılıyor:** 10 ders bildirimi, 14 günlük sabah özeti ve ikişer bildirimli 21 sınav/ödev, toplam 66 eder. Fazlası uyarı vermeden kaybolabilir.
+
+## Aşamalar
+
+Sıra önemli: her aşama bir öncekinin üstüne kurulur.
+
+### 0. Süren işi kapat
+
+- [ ] Yeni tasarım (Gün çizgisi) ve hata düzeltmeleri tamamlanır, denenir, commit edilir.
+
+**Bitti sayılır:** `npm test` geçiyor, çalışma klasöründe bekleyen değişiklik yok.
+
+### 1. Temeli değiştir
+
+- [ ] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts` ve yedek ekranı) uyarlanır.
+- [ ] Yeni veri yapısını kur: dönem, ders, sonra bunlara bağlı program, not, devamsızlık, sınav/ödev ve final hedefi. Tasarımı: [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md), planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
+- [ ] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
+- [ ] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
+- [ ] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
+- [ ] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam 60'ı geçmeden, uygulama her açıldığında yenilenerek.
+
+**Bitti sayılır:** Bahar başlatılınca güzün hiçbir kaydı kaybolmuyor. Aynı adlı iki ders karışmıyor. Bir dersin adı tek yerden değişiyor. 60'tan fazla bildirim gereken durum testle deneniyor.
+
+### 2. Doğru hesap ve dönem ayrıntıları
+
+- [x] **Final hesabı:** yuvarlama hatası giderildi (yeni tasarımla birlikte, henüz commit edilmedi).
+- [ ] **Ortalama:** dönem ortalaması ve genel ortalama ayrı gösterilir. Bugün "AGNO" yalnızca aktif dönemi hesaplıyor. Tekrar alınan derste hangi notun sayılacağı seçilir.
+- [ ] **Hedef ortalama:** "Genel ortalamam 3,00 olsun, bu dönem kaç lazım?"
+- [ ] **Harf notları:** kullanıcı kendi okulunun aralıklarını girebilir. Üç hazır seçenek kalır.
+- [ ] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi gelmez.
+- [ ] **Devamsızlık hakkı:** hafta sayısı, haftalık ders saati ve devam yüzdesinden hesaplanır. Oran okula göre değiştiği için elle düzeltilebilir.
+- [x] **Not araması:** "istatistik" yazınca "İstatistik" bulunuyor (yeni tasarımla birlikte, henüz commit edilmedi).
+
+**Bitti sayılır:** Hesapların hepsinin testi var. Tatilde ve dönem dışında ders bildirimi gelmiyor.
+
+### 3. Mağazaya hazırlık
+
+- [ ] **Mikrofon izni:** kaldırılır. Fotoğraf seçme paketi bunu kendiliğinden ekliyor, uygulama kullanmıyor. Gizlilik vurgusu yapan bir uygulamada kötü görünür.
+- [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
+- [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
+- [ ] **Bildirim saati:** Android'de bildirimlerin birkaç dakika kayması kabul edilebilir mi, telefonda denenir. Tam saat gerekiyorsa ayrı bir izin eklenir.
+- [ ] **Bildirim izni:** ilk açılışta değil, ilk hatırlatma kurulurken istenir.
+- [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
+- [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.
+- [ ] **Mağaza sayfaları:** açıklama, ekran görüntüleri, gizlilik formları ve gizlilik politikası bağlantısı hazırlanır.
+
+**Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
+
+### 4. Kapalı test ve yayın
+
+- [ ] Google Play: en az 12 kişi, 14 gün kesintisiz kapalı testte kalır. 15–20 kişi çağırmak daha güvenli.
+- [ ] App Store: aynı günlerde TestFlight ile denenir.
+- [ ] Testte gelen geri bildirimler not edilir. Google, yayın başvurusunda bunları soruyor.
+- [ ] Google'a yayın başvurusu yapılır, Apple'a inceleme için gönderilir.
+
+### 5. Yayından sonra
+
+1. Ana ekran widget'ı: sıradaki ders
+2. Programı fotoğraftan ekleme
+3. Telefon takvimine aktarma
+4. Sınava çalışma planı
+
+Bu sıra kullanıcı geri bildirimine göre değişebilir.
+
+## Takvim
+
+Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor; yayın için en iyi zaman bu.
+
+Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. 15 Şubat'ta yayında olmak için **kapalı test en geç 25 Ocak'ta başlamalı.**
+
+Yetişmezse 1. aşamadan kısılmaz. 2. aşamadaki hedef ortalama ve kendi harf aralığını girme, yayından sonraya kalabilir.
+
+## Yapmayacaklarımız
+
+- **OBS şifresiyle giriş:** öğrencinin okul şifresini istemek hem riskli hem de "verin telefondan çıkmaz" sözüne aykırı.
+- **Hesap, sunucu, sohbet:** uygulamayı benzerlerinden ayıran şey bunların olmaması.
+- **Reklam:** aynı nedenle.
+
+## Kerem'in yapacakları
+
+Bunlar kodla çözülmez, erken başlamak gerekir.
+
+- [x] Paket adına son karar: `com.uniman.app` kalıyor.
+- [ ] App Store Connect'te uygulama kaydını aç ve adın boşta olduğunu gör.
+- [ ] Apple Developer Program üyeliği: yıllık 99 dolar. TestFlight ve App Store için şart. Mac gerekmiyor, derleme EAS'te yapılıyor.
+- [ ] Deneme için bir iPhone bul.
+- [ ] Kapalı test için Android telefonu olan 15–20 kişi bul.
+- [ ] Google geliştirici hesabının türünü kontrol et. 12 kişilik test kuralı kişisel hesaplar için geçerli.
+
+## Kaynaklar
+
+- [Google Play: kapalı test kuralı ve inceleme süresi](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+- [Google Play: paket adı kalıcıdır](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en)
+- [Apple: Bundle ID kuralı](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information)
+- [Apple: Nisan 2027 SDK şartı](https://developer.apple.com/app-store/submissions/)
+- [Apple geliştirici forumu: 64 bildirim sınırı](https://developer.apple.com/forums/thread/811171)
+- [Expo 58 duyurusu](https://expo.dev/changelog/sdk-58)
+- [Expo 58 bildirim belgeleri](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/)
+- [Expo 58 fotoğraf seçici: mikrofon izni](https://docs.expo.dev/versions/v58.0.0/sdk/imagepicker/)
+- [Gazi Üniversitesi](https://webupload.gazi.edu.tr/upload/12/2026/7/6/16a4f169-3fd7-4302-b8b2-4d4893aa059c-2026-2027-akademik-takvim-on-lisans-ve-lisans.pdf) ve [ÇOMÜ](https://cdn.comu.edu.tr/cms/ogrenciisleri/files/852-genel-2026-2027-comu-akademik-takvimi.pdf) 2026-2027 akademik takvimleri
