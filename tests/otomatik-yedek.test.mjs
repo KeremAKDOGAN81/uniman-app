@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { answer, useAsk } from '@/lib/ask';
 import { backUpNow, folderName, runAutoBackup, turnOnAutoBackup } from '@/lib/phoneBackup';
 import { addClass, app, newPhone, restart, restoreFile, setNow } from './helpers/app.mjs';
-import { Directory, File, Paths, removeFolder, setFreeBytes, setPicked } from './helpers/expo-file-system.mjs';
+import { Directory, File, Paths, removeFolder, setFreeBytes, setPicked, setStorageDown } from './helpers/expo-file-system.mjs';
 
 const BELGELER = 'content://com.android.externalstorage.documents/tree/primary%3ADocuments';
 const files = (folder = BELGELER) => new Directory(folder).list().map((file) => file.name).sort();
@@ -174,6 +174,25 @@ test('telefonda yer kalmazsa yarım dosya kalmaz, eskiler durur, bir hafta sonra
   await openOn('2027-01-07');
   assert.deepEqual(questions(), []);
   setFreeBytes(Infinity);
+  await openOn('2027-01-08');
+  assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-otomatik-2027-01-08.uniman']);
+});
+
+test('yarım dosya o an silinemezse sonraki yedekte silinir', async () => {
+  setPicked(BELGELER);
+  await turnOnAutoBackup();
+  await press('Klasör seç');
+  const photo = new File(Paths.cache, 'tahta.jpg');
+  photo.writeSync('x'.repeat(5000));
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: photo.uri });
+
+  setFreeBytes(3000);
+  setStorageDown(true);
+  await openOn('2027-01-01');
+  assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-otomatik-2027-01-01.uniman']);
+
+  setFreeBytes(Infinity);
+  setStorageDown(false);
   await openOn('2027-01-08');
   assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-otomatik-2027-01-08.uniman']);
 });

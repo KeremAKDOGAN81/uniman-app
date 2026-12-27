@@ -7,12 +7,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 let root;
 let freeBytes;
 let picked;
+let storageDown;
 export function resetFiles() {
   if (root) fs.rmSync(root, { recursive: true });
   root = fs.mkdtempSync(path.join(os.tmpdir(), 'uniman-test-'));
   for (const name of ['document', 'cache']) fs.mkdirSync(path.join(root, name));
   freeBytes = Infinity;
   picked = null;
+  storageDown = false;
+}
+/** Disk dolunca Android'in depolama servisi de çökebiliyor; o sırada dosya silinemez. */
+export function setStorageDown(down) {
+  storageDown = down;
 }
 /** Telefonda kalan yer; dolunca yazma yarıda hata verir. */
 export function setFreeBytes(bytes) {
@@ -102,6 +108,7 @@ export class File extends Entry {
     fs.copyFileSync(toPath(this.uri), toPath(destination.uri), fs.constants.COPYFILE_EXCL);
   }
   delete() {
+    if (storageDown) throw new Error('Depolamaya ulaşılamıyor');
     fs.rmSync(toPath(this.uri));
   }
   async bytes() {

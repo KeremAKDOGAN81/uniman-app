@@ -86,12 +86,14 @@ function askForFolder(work: () => Promise<void>): void {
   );
 }
 
-function removeFile(file: File): void {
+function removeFile(file: File): boolean {
   try {
     file.delete();
+    return true;
   } catch (error) {
     // Kullanıcı silmiş ya da taşımış olabilir.
     console.warn('Yedek dosyası silinemedi', error);
+    return false;
   }
 }
 
@@ -101,12 +103,13 @@ async function writeToFolder(kind: 'yedek' | 'otomatik'): Promise<{ uri: string;
   const file = new Directory(folder).createFile(backupFileName(kind), 'application/octet-stream');
   await setPlan({ writing: file.uri });
   try {
-    return { uri: file.uri, missing: await writeBackupFile(file) };
-  } catch (error) {
-    removeFile(file);
-    throw error;
-  } finally {
+    const missing = await writeBackupFile(file);
     await setPlan({ writing: '' });
+    return { uri: file.uri, missing };
+  } catch (error) {
+    // Silinemeyen yarım dosyanın adresi kalır, sonraki yedekte yeniden denenir.
+    if (removeFile(file)) await setPlan({ writing: '' });
+    throw error;
   }
 }
 
