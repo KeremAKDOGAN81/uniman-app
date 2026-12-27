@@ -11,7 +11,8 @@ Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını t
 - **Gün çizgisi arayüzü:** gün tek bir çizgi olarak akar, üzerindeki işaret şu anı gösterir. Beyaz zemin, tek vurgu yeşil, Hanken Grotesk yazı tipi, koyu tema. Kurallar [docs/tasarim-dili.md](docs/tasarim-dili.md) dosyasında.
 - **Alt sekme çubuğu:** Ana Sayfa, Program, Hesap, Notlar, Takip (`InkTabBar`).
 - **Bugüne odaklı ana sayfa:** selamlama, şu anki veya sıradaki ders ve **Günün dersleri** listesi.
-- **Ders merkezi:** bir derse dokununca not, devamsızlık, hatırlatma ve AGNO / final kısayolları açılır.
+- **Ders sayfası:** bir dersin saatleri, notları, sınavları, devamsızlığı ve harf notu tek yerde. Dersin adı buradan değişir, her yerde yeni adı görünür.
+- **Dönemler ve arşiv:** yeni dönem başlatınca eskisi olduğu gibi arşive kaydedilir. Arşivdeki dönem açılır, düzenlenir, istenirse yeniden etkin yapılır.
 - **Ders ve sınav hatırlatmaları:** dersten 1–3 saat önce; sınav ve ödevlerde istersen 1 saat veya 1 gün kala.
 - **Hafta sonu programı:** cumartesi ve pazar dersleri de eklenebilir.
 - **Harf notu eşikleri:** Ayarlar'da YÖK tipik, sıkı ve esnek seçenekleri var.
@@ -24,21 +25,24 @@ Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını t
 |-------|----------------|
 | **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. |
 | **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. |
-| **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **AGNO:** aktif dönemin ortalaması (4,00'lük ve 100'lük). |
-| **Notlar** | Derse etiketli notlar, markdown önizleme, isteğe bağlı fotoğraf, sabitleme, arama. |
-| **Takip** | Sınav ve ödev hatırlatmaları (isteğe bağlı erken uyarı) ile devamsızlık sınırı. |
+| **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **AGNO:** etkin dönemin bütün dersleri ve dönem ortalaması (4,00'lük ve 100'lük); notu girilmeyen ders ortalamaya girmez. |
+| **Notlar** | Etkin dönemin notları: ders seçimi, markdown önizleme, isteğe bağlı fotoğraf, sabitleme. Arama bütün dönemlere bakar. |
+| **Takip** | Sınav ve ödev hatırlatmaları (isteğe bağlı erken uyarı) ile devamsızlık hakkı. |
 
 ### Diğer ekranlar
 
 | Ekran | Ne işe yarar? |
 |-------|----------------|
-| **Ders merkezi** | Derse özel işlemler: not, devamsızlık, hatırlatma; kayıt yoksa AGNO / final ekleme. |
-| **Ayarlar** | Profil, dönem, harf notu eşikleri, tema, bildirimler, sabah özeti, yedek. |
+| **Ders sayfası** | Dersin bütün kayıtları ve işlemleri: not, devamsızlık, hatırlatma, harf notu, final hesabı, düzenleme, silme. |
+| **Dönemler** | Etkin dönem ve arşiv: yeni dönem başlatma, geçmiş dönem ekleme, düzenleme, silme. Ayarlar'dan ve AGNO'daki dönem adından açılır. |
+| **Ayarlar** | Profil, dönemler, harf notu eşikleri, tema, bildirimler, sabah özeti, yedek. |
 | **Haftalık rapor** | İsteğe bağlı özet ekranı (ana sayfada bağlantısı yok). |
 
-## Ortak ders adları
+## Dersler ve dönemler
 
-Program, AGNO, devamsızlık, notlar ve final hedefleri aynı ders adlarını kullanır (`lib/courseCatalog.ts`). Ders adı girerken kayıtlı dersler öneri olarak çıkar; bir dersin bütün kayıtları ders merkezinde toplanır.
+Her dersin tek bir kaydı vardır ve bir döneme aittir. Program saatleri, notlar, devamsızlık, sınav ve ödevler, final hesabı o kayda bağlanır; ada göre eşleştirme yapılmaz. Bir şey eklerken ders listeden seçilir ya da adı yazılır, etkin dönemde yoksa açılır.
+
+Her zaman tek bir etkin dönem vardır, diğerleri arşivdedir. Arşivdeki derslerin haftalık bildirimi gelmez, zamanı gelmemiş sınav ve ödevlerin hatırlatması gelir. Kurallar ve tablolar [docs/ders-ve-donem-yapisi.md](docs/ders-ve-donem-yapisi.md) dosyasında.
 
 ## Mimari
 
@@ -49,13 +53,13 @@ Expo Router ekranları
   → expo-notifications (yalnızca yerel)
 ```
 
-Önemli modüller: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
+Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
 
 ## Yedek
 
-Ayarlar'dan JSON olarak dışa aktarılır. Yedekte dersler, program, hatırlatmalar, notlar, final hedefleri, devamsızlık, profil, tema, aktif dönem, sabah özeti ve harf notu eşikleri bulunur.
+Ayarlar'dan JSON olarak dışa aktarılır. Yedekte bütün dönemler ve dersler, program, hatırlatmalar, notlar ve fotoğrafları, final hesapları, devamsızlık, profil, tema, sabah özeti ve harf notu eşikleri bulunur.
 
-İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Not fotoğraflarının yolu cihaza özeldir; yedeği başka bir telefona yüklersen fotoğraflar görünmeyebilir.
+İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuksa telefondaki veriler değişmez. Dosyanın biçimi sürüm 2'dir; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
 
 ## Bilgisayarda çalıştırma
 

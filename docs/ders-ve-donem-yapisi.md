@@ -1,6 +1,6 @@
 # Ders ve dönem yapısı
 
-27 Aralık 2026. Durum: onaylandı, kod yazılmadı. Yol haritasındaki 1. aşamanın parçası. Uygulama planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
+27 Aralık 2026. Durum: kodu yazıldı, emülatörde denenmesi bekliyor. Yol haritasındaki 1. aşamanın parçası. Uygulama planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
 
 ## Amaç
 
@@ -78,11 +78,11 @@ Yanlışlıkla başlatılırsa eski döneme girip "Etkin yap" denir; hiçbir şe
 
 **Notlar.** Liste etkin dönemin notlarını ve derse bağlı olmayanları gösterir. Arama bütün dönemlerde çalışır, eski dönemden çıkan sonuçta dönemin adı yazar.
 
-**Aynı ad.** Bir dönemde aynı adlı iki ders olamaz; büyük/küçük harf ve baştaki/sondaki boşluk fark sayılmaz. Farklı dönemlerde olabilir.
+**Aynı ad.** Bir dönemde aynı adlı iki ders olamaz; büyük/küçük harf, ı/i ve baştaki/sondaki boşluk fark sayılmaz ("LINUX" ile "Linux" aynı derstir). Farklı dönemlerde olabilir.
 
-**Tekrar alınan ders.** Eklenen dersin adı eski bir dönemde de varsa "Bu dersi tekrar mı alıyorsun?" diye sorulur. Evet denirse iki kayıt bağlanır. Genel ortalamada hangisinin sayılacağı 2. aşamada seçilir; yeni ders not almadan eskisi hiçbir zaman düşmez.
+**Tekrar alınan ders.** Eklenen dersin adı eski bir dönemde de varsa "Bu dersi tekrar mı alıyorsun?" diye sorulur. Evet denirse iki kayıt bağlanır; bağ sonradan "Dersi düzenle"den kurulur ya da kaldırılır. Genel ortalamada hangisinin sayılacağı 2. aşamada seçilir; yeni ders not almadan eskisi hiçbir zaman düşmez.
 
-**Ders silme.** Önce ne silineceği yazılır: "Fizik ile birlikte 2 program saati, 5 not ve 1 sınav silinecek." Onaylanırsa hepsi ve not fotoğrafları silinir. Yalnızca harf notunu silmek dersi silmez.
+**Ders silme.** Önce ne silineceği yazılır: "Fizik ile birlikte 2 program saati, 5 not ve 1 sınav silinecek. Geri alınamaz." Onaylanırsa hepsi ve not fotoğrafları silinir. Yalnızca harf notunu silmek dersi silmez.
 
 **Dönem silme.** Etkin dönem silinemez. Diğerlerinde aynı şekilde sayılarla onay istenir.
 
@@ -110,7 +110,7 @@ dönem ──< ders ──< program saati
 CREATE TABLE terms (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   name TEXT NOT NULL,
-  position INTEGER NOT NULL,      -- sıra: yıl * 10 + 1 güz, 2 bahar, 3 yaz; adında yıl yoksa en eski
+  position INTEGER NOT NULL,      -- sıra: yıl * 10 + 1 güz, 2 bahar, 3 yaz; adında yıl yoksa geçmiş dönem en eski, yeni başlatılan en yeni sayılır
   starts_on TEXT,                 -- YYYY-AA-GG
   ends_on TEXT
 );
@@ -205,7 +205,7 @@ Telefonda korunacak gerçek veri olmadığı için (27 Aralık 2026) eski veri d
 | `app/course.tsx` | Adresi ad yerine numara alır; "Dersi düzenle" ve "Dersi sil" eklenir |
 | `components/GradesPane.tsx`, `AttendancePane`, `FinalPane`, Ana sayfa, Program, Notlar | Etkin dönemin dersleri |
 | `app/terms.tsx` | Yeni: Dönemler ekranı |
-| `lib/notifications.ts`, `lib/morningSummary.ts` | Yalnızca etkin dönemin dersleri. Bildirimlerin tek yerden kurulması ayrı iştir |
+| `lib/notifications.ts`, `lib/morningSummary.ts` | Yalnızca etkin dönemin dersleri. Açılışta telefondaki bildirimler kayıtlarla eşitlenir; yarıda kalan iş orada tamamlanır. Bildirimlerin tek yerden kurulması ayrı iştir |
 
 ## Bu işe girmeyenler
 

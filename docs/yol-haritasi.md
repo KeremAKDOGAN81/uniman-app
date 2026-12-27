@@ -27,30 +27,30 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 
 ### 0. Süren işi kapat
 
-- [ ] Yeni tasarım (Gün çizgisi) ve hata düzeltmeleri tamamlanır, denenir, commit edilir.
+- [x] Yeni tasarım (Gün çizgisi) ve hata düzeltmeleri tamamlanır, denenir, commit edilir.
 
 **Bitti sayılır:** `npm test` geçiyor, çalışma klasöründe bekleyen değişiklik yok.
 
 ### 1. Temeli değiştir
 
 - [ ] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts` ve yedek ekranı) uyarlanır.
-- [ ] Yeni veri yapısını kur: dönem, ders, sonra bunlara bağlı program, not, devamsızlık, sınav/ödev ve final hedefi. Tasarımı: [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md), planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
-- [ ] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
-- [ ] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
-- [ ] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
+- [x] Yeni veri yapısını kur: dönem, ders, sonra bunlara bağlı program, not, devamsızlık, sınav/ödev ve final hedefi. Tasarımı: [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md), planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
+- [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
+- [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
+- [x] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
 - [ ] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam 60'ı geçmeden, uygulama her açıldığında yenilenerek.
 
 **Bitti sayılır:** Bahar başlatılınca güzün hiçbir kaydı kaybolmuyor. Aynı adlı iki ders karışmıyor. Bir dersin adı tek yerden değişiyor. 60'tan fazla bildirim gereken durum testle deneniyor.
 
 ### 2. Doğru hesap ve dönem ayrıntıları
 
-- [x] **Final hesabı:** yuvarlama hatası giderildi (yeni tasarımla birlikte, henüz commit edilmedi).
+- [x] **Final hesabı:** yuvarlama hatası giderildi. Vizesi olmayan ders de hesaplanıyor.
 - [ ] **Ortalama:** dönem ortalaması ve genel ortalama ayrı gösterilir. Bugün "AGNO" yalnızca aktif dönemi hesaplıyor. Tekrar alınan derste hangi notun sayılacağı seçilir.
 - [ ] **Hedef ortalama:** "Genel ortalamam 3,00 olsun, bu dönem kaç lazım?"
 - [ ] **Harf notları:** kullanıcı kendi okulunun aralıklarını girebilir. Üç hazır seçenek kalır.
 - [ ] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi gelmez.
 - [ ] **Devamsızlık hakkı:** hafta sayısı, haftalık ders saati ve devam yüzdesinden hesaplanır. Oran okula göre değiştiği için elle düzeltilebilir.
-- [x] **Not araması:** "istatistik" yazınca "İstatistik" bulunuyor (yeni tasarımla birlikte, henüz commit edilmedi).
+- [x] **Not araması:** "istatistik" yazınca "İstatistik" bulunuyor.
 
 **Bitti sayılır:** Hesapların hepsinin testi var. Tatilde ve dönem dışında ders bildirimi gelmiyor.
 

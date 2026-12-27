@@ -11,7 +11,8 @@ Offline-first student assistant for schedule, GPA, final targets, notes, and rem
 - **Day line UI** — the day runs along one line, and a marker on it shows the current time. White background, one green accent, Hanken Grotesk, dark theme. The rules are in [docs/tasarim-dili.md](docs/tasarim-dili.md) (Turkish).
 - **Bottom tab bar** — Home, Schedule, Calc, Notes, Track (`InkTabBar`).
 - **Home focused on today** — greeting + live/next class hero + **Today’s classes** list.
-- **Course hub** — open a class for notes, attendance, reminders, AGNO / final shortcuts.
+- **Course page** — one place for a course's class times, notes, exams, absences and letter grade. Rename it here and the new name shows everywhere.
+- **Terms and archive** — starting a new term saves the old one to the archive as it is. You can open, edit or reactivate an archived term.
 - **Class & exam reminders** — 1–3 h before class; exams/homework can alert 1 h or 1 day early.
 - **Weekend schedule** — Saturday and Sunday supported.
 - **Letter-grade presets** — YÖK-typical / strict / lenient thresholds in Settings.
@@ -24,21 +25,24 @@ Offline-first student assistant for schedule, GPA, final targets, notes, and rem
 |-----|----------------|
 | **Home** | Greeting, current/next class, today’s timetable rows. |
 | **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. |
-| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** semester GPA (4.00 / 100), filtered by active semester. |
-| **Notes** | Course-tagged notes, markdown preview, optional photo, pin, search. |
+| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** all courses of the active term and the term GPA (4.00 / 100); ungraded courses don't count. |
+| **Notes** | Notes of the active term: course picker, markdown preview, optional photo, pin. Search covers every term. |
 | **Track** | Exam/homework reminders (with optional early alert) and attendance limits. |
 
 ### Extra routes
 
 | Screen | What it does |
 |--------|----------------|
-| **Course hub** | Per-course actions: note, attendance, reminder, AGNO / final when missing. |
-| **Settings** | Profile, semester, letter-scale presets, theme, notifications, morning summary, backup. |
+| **Course page** | Everything about one course, with its actions: note, absence, reminder, letter grade, final target, edit, delete. |
+| **Terms** | Active term and archive: start a new term, add a past one, edit, delete. Opens from Settings and from the term name in AGNO. |
+| **Settings** | Profile, terms, letter-scale presets, theme, notifications, morning summary, backup. |
 | **Weekly report** | Optional summary screen (not linked from Home). |
 
-## Course linking
+## Courses and terms
 
-Course names are shared across schedule, AGNO, attendance, notes, and final targets via `lib/courseCatalog.ts`. Chips suggest existing names; the course hub ties everything together.
+Each course is a single record that belongs to a term. Class times, notes, absences, exams, homework and the final target link to that record; nothing is matched by name. When you add something, pick a course from the list or type a name, and it is created if the active term doesn't have it.
+
+There is always exactly one active term; the rest are in the archive. Archived courses send no weekly class reminders, but upcoming exams and homework still do. Rules and tables are in [docs/ders-ve-donem-yapisi.md](docs/ders-ve-donem-yapisi.md) (Turkish).
 
 ## Architecture
 
@@ -49,11 +53,11 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
+Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
 
 ## Backup
 
-Settings → export JSON (courses, schedule, reminders, notes, exam targets, attendance, profile, theme, active semester, morning summary, letter scale). Import replaces on-device data after confirmation. Note photo URIs are device-local and may not work after import on another phone.
+Settings → export JSON (all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary, letter scale). Import replaces on-device data after confirmation; a damaged file changes nothing. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
 
 ## Run locally
 
