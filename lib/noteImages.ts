@@ -4,9 +4,6 @@ import type { Note } from '@/lib/types';
 
 const FOLDER = 'note-images';
 
-/** Yedek dosyasında fotoğrafın kendisi de taşınır. */
-export type BackupNote = Note & { imageData?: string };
-
 function imageFolder(): Directory {
   return new Directory(Paths.document, FOLDER);
 }
@@ -75,26 +72,9 @@ export function sweepNoteImages(notes: Note[]): void {
   }
 }
 
-/** Fotoğrafları yedeğe koyar. Okunamayan fotoğraf yedeği durdurmaz, `missing` ile sayılır. */
-export async function attachNoteImages(notes: Note[]): Promise<{ notes: BackupNote[]; missing: number }> {
-  const attached: BackupNote[] = [];
-  let missing = 0;
-  for (const note of notes) {
-    try {
-      attached.push(note.imageUri ? { ...note, imageData: await new File(note.imageUri).base64() } : note);
-    } catch (error) {
-      console.warn('Not fotoğrafı yedeğe konamadı', error);
-      attached.push(note);
-      missing++;
-    }
-  }
-  return { notes: attached, missing };
-}
-
-export function restoreNoteImage(note: BackupNote): string {
-  if (!note.imageData) return keepNoteImage(note.imageUri ?? '');
-  const file = newImageFile(/\.\w+$/.exec(note.imageUri ?? '')?.[0] ?? '');
-  file.create();
-  file.write(note.imageData, { encoding: 'base64' });
+/** Yedekten gelen fotoğrafı kalıcı klasöre yazar. */
+export function saveNoteImage(photo: Uint8Array, extension: string): string {
+  const file = newImageFile(/^\.\w+$/.test(extension) ? extension : '');
+  file.write(photo);
   return file.uri;
 }

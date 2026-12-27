@@ -12,6 +12,7 @@ import 'react-native-reanimated';
 
 import { palettes } from '@/constants/theme';
 import { configureNotifications } from '@/lib/notifications';
+import { runAutoBackup } from '@/lib/phoneBackup';
 import { useAppStore } from '@/store/useAppStore';
 import { AskHost } from '@/components/AskHost';
 import { ToastHost } from '@/components/ToastHost';
@@ -66,6 +67,7 @@ export default function RootLayout() {
       } finally {
         if (!cancelled && fontsLoaded) {
           await SplashScreen.hideAsync().catch(() => undefined);
+          void runAutoBackup();
         }
       }
     })();
@@ -74,10 +76,12 @@ export default function RootLayout() {
     };
   }, [hydrate, fontsLoaded]);
 
-  // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın.
+  // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın, günü gelen yedek alınsın.
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshOnFocus();
+      if (state !== 'active') return;
+      void refreshOnFocus();
+      void runAutoBackup();
     });
     return () => listener.remove();
   }, [refreshOnFocus]);

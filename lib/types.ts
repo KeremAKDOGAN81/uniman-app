@@ -109,6 +109,17 @@ export type AppData = {
   notes: Note[];
 };
 
+/** Telefona alınan yedeklerin ayarı; yedeğin kendisine girmez, telefona özgüdür. */
+export type BackupPlan = {
+  /** Seçilen klasörün adresi; seçilmediyse boş. */
+  folder: string;
+  auto: boolean;
+  /** Sıradaki otomatik yedeğin ya da sorunun günü, YYYY-MM-DD. */
+  next: string;
+  /** Duran otomatik yedeklerin adresleri, eskiden yeniye. */
+  files: string[];
+};
+
 export type UserProfile = {
   firstName: string;
   lastName: string;

@@ -1,8 +1,9 @@
 import { mock } from 'node:test';
 
 import { stringifyBackup } from '@/lib/backup';
+import { openBackupFile, writeBackupFile } from '@/lib/backupFile';
 import { useAppStore } from '@/store/useAppStore';
-import { resetFiles } from './expo-file-system.mjs';
+import { File, Paths, resetFiles } from './expo-file-system.mjs';
 import { scheduled, setPermission } from './expo-notifications.mjs';
 import { resetDatabase } from './expo-sqlite.mjs';
 
@@ -36,6 +37,22 @@ export async function addClass(weekday, name, startTime, endTime, extra = {}) {
   return app().addScheduleItem({ courseId: course.id, weekday, startTime, endTime, room: '', remindHours: 0, ...extra });
 }
 
-export function exportBackup(notes = app().notes) {
-  return stringifyBackup({ ...app(), notes });
+export function exportBackup() {
+  return stringifyBackup(app());
+}
+
+/** Fotoğraflı yedek dosyasının baytları ve okunamayan fotoğraf sayısı. */
+export async function exportBackupFile() {
+  const file = new File(Paths.cache, 'alinan-yedek');
+  const missing = await writeBackupFile(file, app());
+  return { bytes: await file.bytes(), missing };
+}
+
+/** Başka telefondan gelen yedek dosyasını seçer ve yükler. */
+export async function restoreFile(bytes, beforeConfirm = () => {}) {
+  const file = new File(Paths.cache, 'gelen-yedek');
+  file.write(bytes);
+  const load = openBackupFile(file);
+  beforeConfirm();
+  await load();
 }

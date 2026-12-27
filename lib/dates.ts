@@ -66,6 +66,11 @@ export function toDateInput(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export function dayFromNow({ months = 0, days = 0 }): string {
+  const now = new Date();
+  return toDateInput(new Date(now.getFullYear(), now.getMonth() + months, now.getDate() + days));
+}
+
 export function parseDateInput(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
   if (!match) return null;

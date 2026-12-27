@@ -17,7 +17,8 @@ Offline-first student assistant for schedule, GPA, final targets, notes, and rem
 - **Weekend schedule** — Saturday and Sunday supported.
 - **Letter-grade presets** — YÖK-typical / strict / lenient thresholds in Settings.
 - **Onboarding** — short intro, then profile. App unlocks after profile is saved.
-- **Privacy** — data never leaves the phone unless you export a JSON backup.
+- **Automatic backup** — pick a folder once and a backup is saved to the phone every 3 months (Android). You can also take one whenever you like.
+- **Privacy** — data never leaves the phone unless you share a backup yourself.
 
 ## Screens
 
@@ -57,7 +58,9 @@ Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which 
 
 ## Backup
 
-Settings → export JSON (all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary, letter scale). Import replaces on-device data after confirmation; a damaged file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
+A backup file (`.uniman`) holds all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary and letter scale. On Android it is saved to a folder you pick, either when you ask or every 3 months while the app is open; the last three automatic backups are kept, and the ones you take yourself are never deleted. You can also share the file, which is the only way on iPhone.
+
+Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
 
 ## Run locally
 
