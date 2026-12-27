@@ -61,7 +61,7 @@ export function InkTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) 
         const color = focused ? c.accent : c.muted;
         return (
           <Pressable
-            key={route.key}
+            key={route.name}
             accessibilityRole="tab"
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
