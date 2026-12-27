@@ -1,6 +1,6 @@
 # UniMan gizlilik politikası
 
-Son güncelleme: 3 Eylül 2026
+Son güncelleme: 27 Aralık 2026
 
 UniMan bir üniversite asistanı uygulamasıdır. Hesap açmaz, sunucuya veri göndermez.
 
@@ -24,7 +24,11 @@ Notlara eklediğiniz fotoğraflar cihazınızda kalır. Galeri izni yalnızca si
 
 ## Yedekleme
 
-Ayarlar’dan JSON yedek dışa/içe aktarabilirsiniz. Bu dosyayı paylaşmak veya silmek size aittir.
+Android’de yedek dosyası, cihazınızda sizin seçtiğiniz klasöre kaydedilir. Otomatik yedek açıksa uygulama üç ayda bir aynı klasöre yeni bir dosya yazar ve kendi yazdığı otomatik yedeklerden son üçünü saklar. iPhone’da dosyanın nereye gideceğini paylaşma ekranında siz seçersiniz. Yedek hiçbir sunucuya gönderilmez; dosyayı yalnızca siz paylaşırsınız.
+
+Yedek dosyası şifreli değildir. Cihazınızdaki dosyalara erişebilen kişiler ve uygulamalar içeriğini okuyabilir. Uygulamayı sildiğinizde seçtiğiniz klasördeki yedekler kalır; istemiyorsanız dosyaları kendiniz silebilirsiniz.
+
+Uygulama verileri Android’in Google hesabına yaptığı otomatik yedeğe dahil edilmez. Telefon değiştirirken yedek dosyanızı yeni telefona kendiniz taşımanız gerekir.
 
 ## Çocuklar
 

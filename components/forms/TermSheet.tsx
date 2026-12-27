@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { SheetFormContext } from '@/components/sheetForm';
 import { Field, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useActiveTerm, useTermCourses } from '@/hooks/useTermData';
@@ -33,6 +34,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
   const updateTerm = useAppStore((state) => state.updateTerm);
   const activateTerm = useAppStore((state) => state.activateTerm);
   const toast = useToast((state) => state.show);
+  const { whileSaving } = useContext(SheetFormContext);
   // Form açıkken arşive giden dönem; başlatınca etkin dönem değişse de ekranda bu kalır.
   const active = useActiveTerm();
   const [current] = useState(active);
@@ -88,12 +90,13 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
             { text: 'Vazgeç', style: 'cancel' },
             {
               text: 'Etkin yap',
-              onPress: async () => {
-                await activateTerm(same.id);
-                await updateTerm(same.id, { name: same.name, ...dates });
-                toast(`${same.name} etkin`);
-                close();
-              },
+              onPress: () =>
+                void whileSaving(async () => {
+                  await activateTerm(same.id);
+                  await updateTerm(same.id, { name: same.name, ...dates });
+                  toast(`${same.name} etkin`);
+                  close();
+                }),
             },
           ]
         );

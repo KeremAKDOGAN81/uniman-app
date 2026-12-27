@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { fromStoredImage, toStoredImage } from '@/lib/noteImages';
 import { migrate } from '@/lib/schema';
-import { WEEKDAYS, type AppData, type ExamExtra, type ThemeName, type UserProfile, type Weekday } from '@/lib/types';
+import { WEEKDAYS, type AppData, type BackupPlan, type ExamExtra, type ThemeName, type UserProfile, type Weekday } from '@/lib/types';
 
 type Value = string | number | null;
 
@@ -283,6 +283,15 @@ export async function getIntroDone(): Promise<boolean> {
 
 export async function setIntroDone(done: boolean): Promise<void> {
   await setSetting('intro_done', done ? '1' : '0');
+}
+
+export async function getBackupPlan(): Promise<BackupPlan | null> {
+  const raw = await getSetting('backup_plan');
+  return raw ? (JSON.parse(raw) as BackupPlan) : null;
+}
+
+export async function setBackupPlan(plan: BackupPlan): Promise<void> {
+  await setSetting('backup_plan', JSON.stringify(plan));
 }
 
 export async function getUserProfile(): Promise<UserProfile | null> {

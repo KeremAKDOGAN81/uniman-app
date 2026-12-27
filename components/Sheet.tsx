@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -14,8 +14,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { SheetFormContext, type SheetForm } from '@/components/sheetForm';
 import { PAGE_PADDING, PrimaryButton, RoundButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { ask } from '@/lib/ask';
 import { settle } from '@/lib/motion';
 import { createSheetTurns } from '@/lib/sheetTurns';
 
@@ -28,6 +30,9 @@ export type SheetHandle<T> = {
   show: (value?: T | null) => void;
   /** `after`, sayfa ekrandan kalkınca çalışır. */
   close: (after?: () => void) => void;
+  /** Kullanıcı kaydetmeden çıkıyor; değiştirdiği bir şey varsa önce sorulur. */
+  leave: () => void;
+  form: SheetForm;
   onClosed: () => void;
 };
 
@@ -53,7 +58,18 @@ export function useSheet<T = never>(): SheetHandle<T> {
     },
     [turns, turn]
   );
-  return { ...state, show, close, onClosed: turns.closed };
+  const leave = useCallback(() => {
+    if (turns.isSaving()) return;
+    if (!turns.isEdited()) {
+      close();
+      return;
+    }
+    ask('Kaydetmeden kapatılsın mı?', 'Bu formdaki değişiklikler silinir.', [
+      { text: 'Forma dön', style: 'cancel' },
+      { text: 'Kapat', style: 'destructive', onPress: () => close() },
+    ]);
+  }, [close, turns]);
+  return { ...state, show, close, leave, form: turns, onClosed: turns.closed };
 }
 
 /** Alttan açılan sayfa. Bütün formlar burada durur. */
@@ -66,7 +82,7 @@ export function Sheet<T>({
   title: string;
   children: ReactNode;
 }) {
-  const { open, turn, close, onClosed } = sheet;
+  const { open, turn, leave, form, onClosed } = sheet;
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -79,12 +95,11 @@ export function Sheet<T>({
     setMounted(false);
     onClosed();
   }, [onClosed]);
-  const dismiss = useCallback(() => close(), [close]);
-  // Yazarken geri tuşu ya da boşluğa dokunma yazılanı silmesin; önce klavye iner.
+  // Yazarken geri tuşu ya da boşluğa dokunma önce klavyeyi indirir.
   const back = useCallback(() => {
     if (Keyboard.isVisible()) Keyboard.dismiss();
-    else close();
-  }, [close]);
+    else leave();
+  }, [leave]);
 
   useEffect(() => {
     if (!mounted) return;
@@ -123,7 +138,7 @@ export function Sheet<T>({
             <Text accessibilityRole="header" style={[type.sheetTitle, { color: c.text, flex: 1 }]}>
               {title}
             </Text>
-            <RoundButton icon="close" label="Kapat" onPress={dismiss} />
+            <RoundButton icon="close" label="Kapat" onPress={leave} />
           </View>
           <ScrollView
             key={turn}
@@ -131,7 +146,7 @@ export function Sheet<T>({
             showsVerticalScrollIndicator={false}
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerStyle={{ gap: 18, paddingHorizontal: PAGE_PADDING, paddingBottom: insets.bottom + 20 }}>
-            {children}
+            <SheetFormContext.Provider value={form}>{children}</SheetFormContext.Provider>
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -142,13 +157,17 @@ export function Sheet<T>({
 /** Kaydı tek seferde bir kez çalıştırır; sürerken gelen ikinci basış sayılmaz. */
 export function useSaving(): (save: () => Promise<void>) => void {
   const saving = useRef(false);
-  return useCallback((save) => {
-    if (saving.current) return;
-    saving.current = true;
-    void save().finally(() => {
-      saving.current = false;
-    });
-  }, []);
+  const { whileSaving } = useContext(SheetFormContext);
+  return useCallback(
+    (save) => {
+      if (saving.current) return;
+      saving.current = true;
+      void whileSaving(save).finally(() => {
+        saving.current = false;
+      });
+    },
+    [whileSaving]
+  );
 }
 
 /** Formun kaydet düğmesi. */

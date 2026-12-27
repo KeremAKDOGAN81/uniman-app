@@ -17,7 +17,8 @@ Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını t
 - **Hafta sonu programı:** cumartesi ve pazar dersleri de eklenebilir.
 - **Harf notu eşikleri:** Ayarlar'da YÖK tipik, sıkı ve esnek seçenekleri var.
 - **İlk açılış:** kısa bir tanıtım, ardından profil. Uygulama, profil kaydedilince açılır.
-- **Gizlilik:** JSON yedeğini kendin dışa aktarmadıkça verilerin telefondan çıkmaz.
+- **Otomatik yedek:** bir kez klasör seçince 3 ayda bir telefona yedek alınır (Android). İstediğin zaman kendin de alabilirsin.
+- **Gizlilik:** yedeğini kendin paylaşmadıkça verilerin telefondan çıkmaz.
 
 ## Sekmeler
 
@@ -57,9 +58,15 @@ Expo Router ekranları
 
 ## Yedek
 
-Ayarlar'dan JSON olarak dışa aktarılır. Yedekte bütün dönemler ve dersler, program, hatırlatmalar, notlar ve fotoğrafları, final hesapları, devamsızlık, profil, tema, sabah özeti ve harf notu eşikleri bulunur.
+Yedek dosyası (`.uniman`) Ayarlar'dan alınır. İçinde bütün dönemler ve dersler, program, hatırlatmalar, notlar ve fotoğrafları, final hesapları, devamsızlık, profil, tema, sabah özeti ve harf notu eşikleri bulunur.
 
-İçe aktarınca, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuksa telefondaki veriler değişmez. Dosyanın biçimi sürüm 2'dir; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
+- **Yedek al (Android):** dosyayı telefonda seçtiğin klasöre kaydeder. Klasör ilk seferde sorulur. Bu yedekleri uygulama silmez.
+- **Otomatik yedek (Android):** aynı klasöre 3 ayda bir, uygulama açıkken kendiliğinden kaydeder. Son üç otomatik yedek kalır. Klasör seçilmediyse üç ayda bir sorulur.
+- **Yedeği paylaş:** dosyayı başka telefona ya da bilgisayara gönderir. iPhone'da tek yol budur, oradan Dosyalar'a da kaydedilir.
+
+Geri yükleyince, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuk ya da eksikse telefondaki veriler değişmez. Kayıtlar Android'in Google yedeğine girmez; telefon değiştirirken yedek dosyası elle taşınır.
+
+Dosyanın ilk satırı kayıtların JSON'u, devamı fotoğraflardır (`lib/backupFile.ts`). Biçimi sürüm 2'dir; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
 
 ## Bilgisayarda çalıştırma
 

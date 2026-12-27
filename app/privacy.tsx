@@ -16,7 +16,7 @@ const SECTIONS = [
   },
   {
     title: 'Yedek',
-    body: 'Yedek dosyasını yalnızca sen oluşturur, paylaşır ve silersin.',
+    body: 'Yedek dosyası senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
   },
   {
     title: 'İletişim',

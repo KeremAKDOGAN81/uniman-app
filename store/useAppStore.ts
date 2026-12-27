@@ -5,6 +5,7 @@ import { normalizeCourseName } from '@/lib/courseName';
 import {
   deleteRow,
   getActiveTermId,
+  getBackupPlan,
   getIntroDone,
   getLetterScale,
   getMorningSummaryEnabled,
@@ -16,6 +17,7 @@ import {
   readData,
   replaceData,
   setActiveTermId,
+  setBackupPlan as persistBackupPlan,
   setIntroDone,
   setLetterScale as persistLetterScale,
   setMorningSummaryEnabled as persistMorningSummaryEnabled,
@@ -27,11 +29,13 @@ import {
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
-import { deleteNoteImage, keepNoteImage, restoreNoteImage, sweepNoteImages } from '@/lib/noteImages';
+import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
+import { dayFromNow, toDateInput } from '@/lib/dates';
 import {
   cancelMorningSummaries,
   cancelReminderNotification,
   classKey,
+  hasNotificationPermission,
   MORNING_SUMMARY_DAYS,
   reminderKey,
   scheduleClassReminderNotification,
@@ -41,10 +45,12 @@ import {
   unpackNotificationIds,
 } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
+import { createQueue } from '@/lib/taskQueue';
 import { suggestTermName, termPosition } from '@/lib/terms';
 import { scheduleOf } from '@/lib/termScope';
 import type {
   AppData,
+  BackupPlan,
   ClassSlot,
   Course,
   FinalPlan,
@@ -73,10 +79,18 @@ type AppState = AppData & {
   activeTermId: number;
   morningSummaryEnabled: boolean;
   letterScale: LetterScaleId;
+  backupPlan: BackupPlan;
   hydrate: () => Promise<void>;
-  refreshMorningSummary: () => Promise<void>;
+  /** `mayAsk` false ise izin yokken pencere açılmaz, özet kurulmadan geçilir. */
+  refreshMorningSummary: (mayAsk?: boolean) => Promise<void>;
+  /**
+   * Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar,
+   * özeti günde bir kez ileri günlere uzatır.
+   */
+  refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
+  setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
   toggleTheme: () => Promise<void>;
   completeIntro: () => Promise<void>;
@@ -115,8 +129,11 @@ type AppState = AppData & {
   updateNote: (id: number, input: NoteInput) => Promise<void>;
   removeNote: (id: number) => Promise<void>;
   toggleNotePinned: (id: number) => Promise<void>;
-  /** Hata verirse telefondaki kayıtlar olduğu gibi kalır. */
-  importBackup: (raw: string) => Promise<void>;
+  /**
+   * `nextPhoto` fotoğraflı notların fotoğraflarını sırayla verir, yazı olarak gelen yedekte yoktur.
+   * Hata verirse telefondaki kayıtlar olduğu gibi kalır. Ekranlar `lib/backupFile` üzerinden çağırır.
+   */
+  importBackup: (raw: string, nextPhoto?: () => Uint8Array | null) => Promise<void>;
 };
 
 const NO_DATA: AppData = {
@@ -129,14 +146,8 @@ const NO_DATA: AppData = {
   notes: [],
 };
 
-let queue: Promise<unknown> = Promise.resolve();
-
 /** Yazma işleri sırayla çalışır: hızlı iki basış iki ders açmaz, veritabanı işlemleri birbirine karışmaz. */
-function inOrder<T>(task: () => Promise<T>): Promise<T> {
-  const result = queue.then(task);
-  queue = result.catch(() => undefined);
-  return result;
-}
+const inOrder = createQueue();
 
 const sameName = (a: string, b: string) => normalizeCourseName(a) === normalizeCourseName(b);
 
@@ -153,6 +164,15 @@ async function ensureActiveTerm(): Promise<number> {
   return id;
 }
 
+/** İlk açılışta, ilk otomatik yedeği üç ay sonraya koyar. */
+async function ensureBackupPlan(): Promise<BackupPlan> {
+  const saved = await getBackupPlan();
+  if (saved) return saved;
+  const plan = { folder: '', auto: true, next: dayFromNow({ months: 3 }), files: [], writing: '' };
+  await persistBackupPlan(plan);
+  return plan;
+}
+
 /** Eski yerinde, geçici klasörde kalan not fotoğraflarını kalıcı klasöre alır. */
 async function rescueNoteImages(): Promise<void> {
   const { notes } = await readData();
@@ -164,6 +184,7 @@ async function rescueNoteImages(): Promise<void> {
 
 async function loadAll() {
   const activeTermId = await ensureActiveTerm();
+  const backupPlan = await ensureBackupPlan();
   const [data, theme, onboardingDone, introDone, profile, morningSummaryEnabled, letterScale] = await Promise.all([
     readData(),
     getThemeSetting(),
@@ -177,6 +198,7 @@ async function loadAll() {
   return {
     ...data,
     activeTermId,
+    backupPlan,
     theme,
     onboardingDone: onboardingDone && profileComplete,
     introDone: introDone || onboardingDone,
@@ -200,6 +222,8 @@ async function restoreBackup(data: BackupData, images: string[]): Promise<void> 
 }
 
 let hydrating: Promise<void> | null = null;
+/** Sabah özetinin en son kurulduğu gün. */
+let summaryDay = '';
 
 export const useAppStore = create<AppState>((set, get) => {
   const reload = async () => set(await readData());
@@ -301,6 +325,8 @@ export const useAppStore = create<AppState>((set, get) => {
     for (const id of onPhone.keys()) {
       if (!known.has(id)) await cancelReminderNotification(id);
     }
+    // Burada izin penceresi çıkmasın; izin verilince eksikler `refreshOnFocus` ile kurulur.
+    if (!(await hasNotificationPermission())) return;
     // Erken haber verilmiş olabilir; kaydın son bildirimi asıl saatindekidir.
     const isCurrent = (notificationId: string | null, key: string | null) =>
       (onPhone.get(unpackNotificationIds(notificationId).at(-1) ?? '') ?? null) === key;
@@ -316,6 +342,19 @@ export const useAppStore = create<AppState>((set, get) => {
     }
     await reload();
   };
+
+  const trySync = async () => {
+    try {
+      await syncNotifications();
+    } catch (error) {
+      console.warn('Bildirimler eşitlenemedi', error);
+    }
+  };
+
+  /** Bildirimi olması gereken ama kurulamamış kayıt var mı; izin kapalıyken eklenenler böyledir. */
+  const hasUnscheduled = () =>
+    get().slots.some((slot) => !slot.notificationId && classNotification(slot)) ||
+    get().reminders.some((reminder) => !reminder.notificationId && reminderNotification(reminder));
 
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
@@ -347,6 +386,7 @@ export const useAppStore = create<AppState>((set, get) => {
     activeTermId: 0,
     morningSummaryEnabled: true,
     letterScale: 'yok',
+    backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
 
     hydrate: () => {
       // Açılışta iki kez çağrılıyor; tablo güncellemeleri aynı anda iki kez çalışmamalı.
@@ -355,32 +395,39 @@ export const useAppStore = create<AppState>((set, get) => {
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
         sweepNoteImages(get().notes);
-        try {
-          await syncNotifications();
-        } catch (error) {
-          console.warn('Bildirimler eşitlenemedi', error);
-        }
-        await get().refreshMorningSummary();
+        await trySync();
+        await get().refreshMorningSummary(false);
       }).finally(() => {
         hydrating = null;
       });
       return hydrating;
     },
 
-    refreshMorningSummary: async () => {
+    refreshMorningSummary: async (mayAsk = true) => {
       const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
       try {
         if (!morningSummaryEnabled) {
           await cancelMorningSummaries();
           return;
         }
-        await scheduleMorningSummaries(
-          upcomingMorningSummaries(scheduleOf(slots, courses, activeTermId), reminders, MORNING_SUMMARY_DAYS)
+        const isSet = await scheduleMorningSummaries(
+          upcomingMorningSummaries(scheduleOf(slots, courses, activeTermId), reminders, MORNING_SUMMARY_DAYS),
+          mayAsk
         );
+        if (isSet) summaryDay = toDateInput();
       } catch (error) {
         console.warn('Sabah özeti kurulamadı', error);
       }
     },
+
+    refreshOnFocus: () =>
+      inOrder(async () => {
+        const { activeTermId, morningSummaryEnabled } = get();
+        // Kayıtlar okunmadıysa liste boştur; onunla kurulan özet doğru olanları silerdi.
+        if (activeTermId === 0) return;
+        if (hasUnscheduled()) await trySync();
+        if (morningSummaryEnabled && summaryDay !== toDateInput()) await get().refreshMorningSummary(false);
+      }),
 
     setMorningSummaryEnabled: (enabled) =>
       inOrder(async () => {
@@ -393,6 +440,13 @@ export const useAppStore = create<AppState>((set, get) => {
       inOrder(async () => {
         await persistLetterScale(scale);
         set({ letterScale: scale });
+      }),
+
+    setBackupPlan: (patch) =>
+      inOrder(async () => {
+        const backupPlan = { ...get().backupPlan, ...patch };
+        await persistBackupPlan(backupPlan);
+        set({ backupPlan });
       }),
 
     setTheme: (theme) =>
@@ -628,7 +682,7 @@ export const useAppStore = create<AppState>((set, get) => {
         await reload();
       }),
 
-    importBackup: (raw) =>
+    importBackup: (raw, nextPhoto) =>
       inOrder(async () => {
         const data = parseBackup(raw);
         const previous = get();
@@ -636,7 +690,10 @@ export const useAppStore = create<AppState>((set, get) => {
         const images: string[] = [];
 
         try {
-          for (const note of data.notes) images.push(restoreNoteImage(note));
+          for (const { photo: extension } of data.notes) {
+            const photo = extension && nextPhoto ? nextPhoto() : null;
+            images.push(photo && extension ? saveNoteImage(photo, extension) : '');
+          }
           await withTransaction(() => restoreBackup(data, images));
         } catch (error) {
           images.filter((uri) => !previousImages.has(uri)).forEach(deleteNoteImage);

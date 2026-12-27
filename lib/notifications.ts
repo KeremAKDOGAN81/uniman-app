@@ -63,15 +63,15 @@ export async function configureNotifications(): Promise<void> {
   }
 }
 
+export async function hasNotificationPermission(): Promise<boolean> {
+  return (await Notifications.getPermissionsAsync()).status === 'granted';
+}
+
+/** İzin yoksa telefonun izin penceresini açar; yalnızca kullanıcının yaptığı bir işten sonra çağrılır. */
 export async function ensureNotificationPermission(): Promise<boolean> {
   await configureNotifications();
-  const existing = await Notifications.getPermissionsAsync();
-  let status = existing.status;
-  if (status !== 'granted') {
-    const requested = await Notifications.requestPermissionsAsync();
-    status = requested.status;
-  }
-  return status === 'granted';
+  if (await hasNotificationPermission()) return true;
+  return (await Notifications.requestPermissionsAsync()).status === 'granted';
 }
 
 function packNotificationIds(ids: string[]): string | null {
@@ -217,11 +217,13 @@ export async function cancelMorningSummaries(): Promise<void> {
   }
 }
 
+/** İzin yoksa hiçbir şey kurmaz ve `false` döner. */
 export async function scheduleMorningSummaries(
-  summaries: { at: Date; title: string; body: string }[]
-): Promise<void> {
-  const allowed = await ensureNotificationPermission();
-  if (!allowed) return;
+  summaries: { at: Date; title: string; body: string }[],
+  mayAsk: boolean
+): Promise<boolean> {
+  const allowed = await (mayAsk ? ensureNotificationPermission() : hasNotificationPermission());
+  if (!allowed) return false;
 
   await cancelReminderNotification(LEGACY_MORNING_SUMMARY_ID);
   for (const [day, summary] of summaries.entries()) {
@@ -236,4 +238,5 @@ export async function scheduleMorningSummaries(
       },
     });
   }
+  return true;
 }

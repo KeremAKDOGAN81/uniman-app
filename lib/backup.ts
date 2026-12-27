@@ -1,20 +1,23 @@
 import { isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
-import type { BackupNote } from '@/lib/noteImages';
-import { WEEKDAYS, type AppData, type ThemeName, type UserProfile } from '@/lib/types';
+import { WEEKDAYS, type AppData, type Note, type ThemeName, type UserProfile } from '@/lib/types';
 
 export const BACKUP_VERSION = 2;
 
 /** İletisi kullanıcıya olduğu gibi gösterilir. */
 export class BackupError extends Error {}
 
-export type BackupData = Omit<AppData, 'notes'> & {
-  notes: BackupNote[];
+/** Yedeğe giren kayıtlar ve ayarlar. */
+export type BackupSource = AppData & {
   activeTermId: number;
   theme: ThemeName;
   profile: UserProfile | null;
   morningSummaryEnabled: boolean;
   letterScale: LetterScaleId;
 };
+
+/** Yedekte fotoğrafın adresi değil, yalnızca uzantısı durur: ".jpg". Kendisi dosyanın devamındadır. */
+type BackupNote = Omit<Note, 'imageUri'> & { photo?: string };
+export type BackupData = Omit<BackupSource, 'notes'> & { notes: BackupNote[] };
 
 const LISTS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
 
@@ -23,31 +26,29 @@ function withoutNotification<T extends { notificationId: string | null }>({ noti
   return row;
 }
 
-/** Fazla alanları olan bir nesne de verilebilir; dosyaya yalnızca BackupData alanları yazılır. */
-export function stringifyBackup(data: BackupData): string {
-  return JSON.stringify(
-    {
-      version: BACKUP_VERSION,
-      exportedAt: new Date().toISOString(),
-      theme: data.theme,
-      profile: data.profile,
-      morningSummaryEnabled: data.morningSummaryEnabled,
-      letterScale: data.letterScale,
-      activeTermId: data.activeTermId,
-      terms: data.terms,
-      courses: data.courses,
-      slots: data.slots.map((slot) => ({
-        ...withoutNotification(slot),
-        weekday: WEEKDAYS.indexOf(slot.weekday) + 1,
-      })),
-      absences: data.absences,
-      finalPlans: data.finalPlans,
-      reminders: data.reminders.map(withoutNotification),
-      notes: data.notes,
-    },
-    null,
-    2
-  );
+/** Tek satır döner. Fazla alanları olan bir nesne de verilebilir; yalnızca BackupSource alanları yazılır. */
+export function stringifyBackup(data: BackupSource, { withPhotos = false } = {}): string {
+  return JSON.stringify({
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    theme: data.theme,
+    profile: data.profile,
+    morningSummaryEnabled: data.morningSummaryEnabled,
+    letterScale: data.letterScale,
+    activeTermId: data.activeTermId,
+    terms: data.terms,
+    courses: data.courses,
+    slots: data.slots.map((slot) => ({
+      ...withoutNotification(slot),
+      weekday: WEEKDAYS.indexOf(slot.weekday) + 1,
+    })),
+    absences: data.absences,
+    finalPlans: data.finalPlans,
+    reminders: data.reminders.map(withoutNotification),
+    notes: data.notes.map(({ imageUri, ...note }): BackupNote =>
+      withPhotos && imageUri ? { ...note, photo: /\.\w+$/.exec(imageUri)?.[0] ?? '.jpg' } : note
+    ),
+  });
 }
 
 /**

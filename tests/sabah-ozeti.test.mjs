@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import { useAppStore } from '@/store/useAppStore';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduled, scheduleNotificationAsync } from './helpers/expo-notifications.mjs';
 
@@ -27,6 +28,28 @@ test('gece açılınca o sabahın özeti de kurulur', async () => {
   setNow('2026-12-22T01:00:00');
   await restart();
   assert.deepEqual(morning('2026-12-22'), ['Günaydın — 1 ders | Bugün 1 dersin var. İlk ders: Tarih saat 10:00.']);
+});
+
+test('hiç kapatılmayan uygulamada özet, öne gelince günde bir kez yenilenir', async () => {
+  assert.deepEqual(morning('2027-01-11'), []);
+  setNow('2026-12-30T10:00:00');
+  await app().refreshOnFocus();
+  assert.deepEqual(morning('2027-01-11'), ['Günaydın — 2 ders | Bugün 2 dersin var. İlk ders: Fizik saat 09:00.']);
+  scheduled.clear();
+  await app().refreshOnFocus();
+  assert.equal(scheduled.size, 0);
+  setNow('2026-12-31T00:30:00');
+  await app().refreshOnFocus();
+  assert.equal(morning('2026-12-31').length, 1);
+});
+
+test('kayıtlar açılışta okunamadıysa öne gelmek dolu özetleri silmez', async () => {
+  const before = morning('2026-12-28');
+  setNow('2026-12-23T10:00:00');
+  // app/_layout.tsx, yükleme hata verince yalnızca `ready` değerini açar.
+  useAppStore.setState({ ...useAppStore.getInitialState(), ready: true });
+  await app().refreshOnFocus();
+  assert.deepEqual(morning('2026-12-28'), before);
 });
 
 test('sınava kalan süre özetin geleceği sabaha göre yazılır, geçmiş sınav yazılmaz', async () => {

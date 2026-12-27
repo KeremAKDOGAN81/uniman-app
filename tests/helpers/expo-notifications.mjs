@@ -5,7 +5,11 @@ let permission = 'granted';
 /** Telefonun ayarlarındaki bildirim izni: 'granted' ya da 'denied'. */
 export function setPermission(status) {
   permission = status;
+  asked = 0;
 }
+let asked = 0;
+/** İzin penceresi, izin son ayarlandığından beri kaç kez açıldı. */
+export const timesAsked = () => asked;
 
 export const AndroidImportance = { HIGH: 4 };
 export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' };
@@ -15,6 +19,7 @@ export async function getPermissionsAsync() {
   return { status: permission };
 }
 export async function requestPermissionsAsync() {
+  asked++;
   return { status: permission };
 }
 export async function scheduleNotificationAsync(request) {

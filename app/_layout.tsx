@@ -7,11 +7,12 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { palettes } from '@/constants/theme';
 import { configureNotifications } from '@/lib/notifications';
+import { runAutoBackup } from '@/lib/phoneBackup';
 import { useAppStore } from '@/store/useAppStore';
 import { AskHost } from '@/components/AskHost';
 import { ToastHost } from '@/components/ToastHost';
@@ -45,6 +46,7 @@ export default function RootLayout() {
   const ready = useAppStore((state) => state.ready);
   const theme = useAppStore((state) => state.theme);
   const hydrate = useAppStore((state) => state.hydrate);
+  const refreshOnFocus = useAppStore((state) => state.refreshOnFocus);
   const c = palettes[theme];
   const [fontsLoaded] = useFonts({
     HankenGrotesk_400Regular,
@@ -65,6 +67,7 @@ export default function RootLayout() {
       } finally {
         if (!cancelled && fontsLoaded) {
           await SplashScreen.hideAsync().catch(() => undefined);
+          void runAutoBackup();
         }
       }
     })();
@@ -72,6 +75,16 @@ export default function RootLayout() {
       cancelled = true;
     };
   }, [hydrate, fontsLoaded]);
+
+  // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın, günü gelen yedek alınsın.
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      void refreshOnFocus();
+      void runAutoBackup();
+    });
+    return () => listener.remove();
+  }, [refreshOnFocus]);
 
   if (!ready || !fontsLoaded) {
     return (

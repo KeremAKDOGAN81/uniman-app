@@ -1,11 +1,9 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { appendBytes } from '@/lib/appendBytes';
 import type { Note } from '@/lib/types';
 
 const FOLDER = 'note-images';
-
-/** Yedek dosyasında fotoğrafın kendisi de taşınır. */
-export type BackupNote = Note & { imageData?: string };
 
 function imageFolder(): Directory {
   return new Directory(Paths.document, FOLDER);
@@ -75,19 +73,10 @@ export function sweepNoteImages(notes: Note[]): void {
   }
 }
 
-export async function attachNoteImages(notes: Note[]): Promise<BackupNote[]> {
-  const result: BackupNote[] = [];
-  for (const note of notes) {
-    const file = note.imageUri ? new File(note.imageUri) : null;
-    result.push(file?.exists ? { ...note, imageData: await file.base64() } : note);
-  }
-  return result;
-}
-
-export function restoreNoteImage(note: BackupNote): string {
-  if (!note.imageData) return keepNoteImage(note.imageUri ?? '');
-  const file = newImageFile(/\.\w+$/.exec(note.imageUri ?? '')?.[0] ?? '');
+/** Yedekten gelen fotoğrafı kalıcı klasöre yazar. */
+export function saveNoteImage(photo: Uint8Array, extension: string): string {
+  const file = newImageFile(/^\.\w+$/.test(extension) ? extension : '');
   file.create();
-  file.write(note.imageData, { encoding: 'base64' });
+  appendBytes(file, photo);
   return file.uri;
 }

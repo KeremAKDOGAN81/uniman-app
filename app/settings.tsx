@@ -6,8 +6,8 @@ import { ProfileFields } from '@/components/forms/ProfileFields';
 import { BackupRows } from '@/components/BackupRows';
 import { Page, PageHeader } from '@/components/Page';
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
-import { Sheet, useSheet } from '@/components/Sheet';
-import { ChipRow, PAGE_PADDING, PrimaryButton, RoundButton, useColors, type Option } from '@/components/ui';
+import { SaveButton, Sheet, useSheet } from '@/components/Sheet';
+import { ChipRow, PAGE_PADDING, RoundButton, useColors, type Option } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useActiveTerm } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
@@ -42,6 +42,7 @@ export default function SettingsScreen() {
 
   const checkNotifications = async () => {
     if (await ensureNotificationPermission()) {
+      void useAppStore.getState().refreshOnFocus();
       useToast.getState().show('Bildirimler açık');
       return;
     }
@@ -132,7 +133,7 @@ function ProfileForm({ close }: { close: () => void }) {
   return (
     <>
       <ProfileFields value={draft} onChange={setDraft} />
-      <PrimaryButton label="Değişiklikleri kaydet" onPress={() => void save()} />
+      <SaveButton label="Değişiklikleri kaydet" onSave={save} />
     </>
   );
 }

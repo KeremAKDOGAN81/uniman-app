@@ -33,7 +33,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 
 ### 1. Temeli değiştir
 
-- [ ] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts` ve yedek ekranı) uyarlanır.
+- [ ] Expo 58'e geç. Dosya yazma işlemi bu sürümde değişti; yedek ve not fotoğrafı kodu (`lib/noteImages.ts`, `lib/backupFile.ts`, `lib/phoneBackup.ts`) uyarlanır.
 - [x] Yeni veri yapısını kur: dönem, ders, sonra bunlara bağlı program, not, devamsızlık, sınav/ödev ve final hedefi. Tasarımı: [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md), planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
 - [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
 - [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
@@ -60,9 +60,12 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
 - [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
 - [ ] **Bildirim saati:** Android'de bildirimlerin birkaç dakika kayması kabul edilebilir mi, telefonda denenir. Tam saat gerekiyorsa ayrı bir izin eklenir.
-- [ ] **Bildirim izni:** ilk açılışta değil, ilk hatırlatma kurulurken istenir.
+- [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
+- [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
 - [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
 - [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.
+- [ ] **iPhone'da otomatik yedek:** iPhone, seçilen klasörün iznini uygulama kapanınca bitiriyor; şimdilik yalnızca paylaşarak yedek alınıyor. iPhone denemesinde karar verilir.
+- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Android'de `allowBackup` ile kapatıldı; iPhone'da ek kod gerekiyor ve uygulamadaki gizlilik metni bunu şimdiden söylüyor.
 - [ ] **Mağaza sayfaları:** açıklama, ekran görüntüleri, gizlilik formları ve gizlilik politikası bağlantısı hazırlanır.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
