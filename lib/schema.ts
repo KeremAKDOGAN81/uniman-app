@@ -1,0 +1,96 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+/** Tablolar değişince bir artar; `migrate` içine o sürümün adımı eklenir. */
+export const SCHEMA_VERSION = 1;
+
+/** Yayından önceki deneme sürümünün tabloları. Korunacak veri olmadığı için taşınmaz. */
+const TRIAL_TABLES = ['courses', 'schedule', 'reminders', 'exam_targets', 'attendance', 'notes'];
+
+const VERSION_1 = `
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
+  DELETE FROM settings WHERE key = 'active_semester';
+
+  CREATE TABLE terms (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    name TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    starts_on TEXT,
+    ends_on TEXT
+  );
+  CREATE TABLE courses (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    term_id INTEGER NOT NULL REFERENCES terms(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    credits REAL,
+    letter TEXT,
+    score100 REAL,
+    absence_limit INTEGER,
+    repeats_id INTEGER REFERENCES courses(id) ON DELETE SET NULL
+  );
+  CREATE TABLE class_slots (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    weekday INTEGER NOT NULL CHECK (weekday BETWEEN 1 AND 7),
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
+    room TEXT NOT NULL DEFAULT '',
+    remind_hours INTEGER NOT NULL DEFAULT 0,
+    notification_id TEXT
+  );
+  CREATE TABLE absences (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    missed_on TEXT,
+    UNIQUE (course_id, missed_on)
+  );
+  CREATE TABLE final_plans (
+    course_id INTEGER PRIMARY KEY NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    passing REAL NOT NULL,
+    midterm_score REAL NOT NULL,
+    midterm_weight REAL NOT NULL,
+    extras_json TEXT NOT NULL DEFAULT '[]'
+  );
+  CREATE TABLE tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    course_id INTEGER REFERENCES courses(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    due_at TEXT NOT NULL,
+    lead_hours INTEGER NOT NULL DEFAULT 0,
+    done INTEGER NOT NULL DEFAULT 0,
+    notification_id TEXT
+  );
+  CREATE TABLE notes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    course_id INTEGER REFERENCES courses(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    image_uri TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX courses_term ON courses(term_id);
+  CREATE INDEX class_slots_course ON class_slots(course_id);
+  CREATE INDEX absences_course ON absences(course_id);
+  CREATE INDEX tasks_course ON tasks(course_id);
+  CREATE INDEX notes_course ON notes(course_id);
+`;
+
+export async function migrate(database: SQLiteDatabase): Promise<void> {
+  // İkisi de işlem (transaction) içinde etkisizdir, bu yüzden en başta çalışır.
+  await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
+  const row = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+
+  await database.withTransactionAsync(async () => {
+    for (const table of TRIAL_TABLES) {
+      await database.execAsync(`DROP TABLE IF EXISTS ${table}`);
+    }
+    await database.execAsync(VERSION_1);
+    await database.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
+  });
+}
