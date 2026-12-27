@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { SheetFormContext } from '@/components/sheetForm';
 import { Field, RoundButton, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
@@ -39,6 +40,7 @@ function FinalForm({
   const activeTermId = useAppStore((state) => state.activeTermId);
   const finalPlans = useAppStore((state) => state.finalPlans);
   const saveFinalPlan = useAppStore((state) => state.saveFinalPlan);
+  const { whileSaving } = useContext(SheetFormContext);
   const course = useCourse(startCourseId);
   // Kaydedince form kapanırken düzenleme görünümüne geçmesin.
   const [item] = useState(() => finalPlans.find((plan) => plan.courseId === startCourseId));
@@ -92,7 +94,7 @@ function FinalForm({
     };
     const chosen = chosenCourse(choice);
     if (!item && finalPlans.some((plan) => plan.courseId === chosen?.id)) {
-      confirmAction('Bu dersin hesabı var', `${chosen?.name} için kayıtlı hesabın yerine bu geçer.`, write, 'Değiştir');
+      confirmAction('Bu dersin hesabı var', `${chosen?.name} için kayıtlı hesabın yerine bu geçer.`, () => whileSaving(write), 'Değiştir');
       return;
     }
     await write();
