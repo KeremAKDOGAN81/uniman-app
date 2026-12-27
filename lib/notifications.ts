@@ -85,13 +85,42 @@ export function unpackNotificationIds(value: string | null | undefined): string[
   return value.split(',').map((part) => part.trim()).filter(Boolean);
 }
 
-export async function scheduleReminderNotification(input: {
+type ReminderNotification = {
   title: string;
   kind: ReminderKind;
   dueAt: Date;
   /** 0 = sadece saatinde; 1 = 1 saat önce + saatinde; 24 = 1 gün önce + saatinde */
-  leadHours?: 0 | 1 | 24;
-}): Promise<string | null> {
+  leadHours: 0 | 1 | 24;
+};
+
+type ClassNotification = {
+  title: string;
+  weekday: Weekday;
+  startTime: string;
+  hoursBefore: 1 | 2 | 3;
+  room: string;
+};
+
+/** Bildirimin içinde durur; kayıt değiştiği halde bildirimi eski kaldıysa anlaşılsın diye. */
+export function reminderKey({ title, kind, dueAt, leadHours }: ReminderNotification): string {
+  return JSON.stringify([title, kind, dueAt.toISOString(), leadHours]);
+}
+
+export function classKey({ title, weekday, startTime, hoursBefore, room }: ClassNotification): string {
+  return JSON.stringify([title, weekday, startTime, hoursBefore, room]);
+}
+
+/** Telefonda kurulu ders, sınav ve ödev bildirimleri: numarası ve kurulurken yazılan anahtarı. */
+export async function scheduledKeys(): Promise<Map<string, unknown>> {
+  const requests = await Notifications.getAllScheduledNotificationsAsync();
+  return new Map(
+    requests
+      .filter(({ identifier }) => !identifier.startsWith(LEGACY_MORNING_SUMMARY_ID))
+      .map(({ identifier, content }) => [identifier, content.data?.key])
+  );
+}
+
+export async function scheduleReminderNotification(input: ReminderNotification): Promise<string | null> {
   const allowed = await ensureNotificationPermission();
   if (!allowed) return null;
 
@@ -104,7 +133,8 @@ export async function scheduleReminderNotification(input: {
   });
   const ids: string[] = [];
   const now = Date.now();
-  const lead = input.leadHours ?? 0;
+  const lead = input.leadHours;
+  const data = { key: reminderKey(input) };
 
   if (lead > 0) {
     const earlyAt = new Date(input.dueAt.getTime() - lead * 60 * 60 * 1000);
@@ -114,6 +144,7 @@ export async function scheduleReminderNotification(input: {
           title: lead === 24 ? `${kindLabel} yarın` : `${kindLabel} 1 saat kala`,
           body: `${input.title} — ${timeLabel}`,
           sound: 'default',
+          data,
         },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -131,6 +162,7 @@ export async function scheduleReminderNotification(input: {
         title: `${kindLabel} hatırlatması`,
         body: `${input.title} — ${timeLabel}`,
         sound: 'default',
+        data,
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
@@ -144,13 +176,7 @@ export async function scheduleReminderNotification(input: {
   return packNotificationIds(ids);
 }
 
-export async function scheduleClassReminderNotification(input: {
-  title: string;
-  weekday: Weekday;
-  startTime: string;
-  hoursBefore: 1 | 2 | 3;
-  room?: string;
-}): Promise<string | null> {
+export async function scheduleClassReminderNotification(input: ClassNotification): Promise<string | null> {
   const allowed = await ensureNotificationPermission();
   if (!allowed) return null;
   const clock = classRemindClock(input.weekday, input.startTime, input.hoursBefore);
@@ -161,6 +187,7 @@ export async function scheduleClassReminderNotification(input: {
       title: `${input.hoursBefore} saat sonra ders`,
       body: `${input.title}${input.room ? ` · ${input.room}` : ''} saat ${input.startTime}`,
       sound: 'default',
+      data: { key: classKey(input) },
     },
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.WEEKLY,

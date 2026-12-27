@@ -1,4 +1,4 @@
-import { normalizeCourseName } from '@/lib/courseName';
+import { foldCase, normalizeCourseName } from '@/lib/courseName';
 import { isUpcoming } from '@/lib/dates';
 import { computeGpa4, formatGpa } from '@/lib/gpa';
 import type { AppData, ClassSlot, Course, Note, Reminder, ScheduleItem, Term } from '@/lib/types';
@@ -31,12 +31,12 @@ export function visibleReminders(
 
 /** Arama boşken etkin dönemin notları ve derssizler; aramada bütün dönemler. */
 export function visibleNotes(notes: Note[], courses: Course[], activeTermId: number, query: string): Note[] {
-  const wanted = query.trim().toLocaleLowerCase('tr');
+  const wanted = foldCase(query.trim());
   if (!wanted) return notes.filter(inTermOrLoose(courses, activeTermId));
   const names = new Map(courses.map((course) => [course.id, course.name]));
   return notes.filter((note) => {
     const name = note.courseId === null ? '' : (names.get(note.courseId) ?? '');
-    return [note.title, note.body, name].some((text) => text.toLocaleLowerCase('tr').includes(wanted));
+    return [note.title, note.body, name].some((text) => foldCase(text).includes(wanted));
   });
 }
 

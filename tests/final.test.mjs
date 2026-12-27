@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { calculateRequiredFinal } from '@/lib/finalGrade';
+import { calculateRequiredFinal, readFinalRows } from '@/lib/finalGrade';
 import { parseScore } from '@/lib/parseNumber';
 
 test('gereken final tam sayıya denk gelince fazladan 1 puan istenmez', () => {
@@ -17,6 +17,20 @@ test('gereken final tam sayıya denk gelince fazladan 1 puan istenmez', () => {
     }
   }
   assert.deepEqual(fazla, []);
+});
+
+test('vizesi olmayan ders, yüzdesi 0 yazılınca hesaplanır', () => {
+  const rows = readFinalRows([{ score: '', weight: '0' }, { score: '80', weight: '40' }]);
+  assert.deepEqual(rows, [{ score: 0, weight: 0 }, { score: 80, weight: 40 }]);
+  const [midterm, ...extras] = rows;
+  const result = calculateRequiredFinal({ passing: 60, midtermScore: midterm.score, midtermWeight: midterm.weight, extras });
+  assert.equal(result.requiredFinal, 47);
+});
+
+test('final formunda eksik satır varken hesap yapılmaz', () => {
+  assert.equal(readFinalRows([{ score: '', weight: '40' }]), null);
+  assert.equal(readFinalRows([{ score: '70', weight: '' }]), null);
+  assert.equal(readFinalRows([{ score: '70', weight: '40' }, { score: '', weight: '0' }]), null);
 });
 
 test('100 üstü ve boş not kabul edilmez, virgüllü not okunur', () => {

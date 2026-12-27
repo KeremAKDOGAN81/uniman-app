@@ -43,6 +43,13 @@ test('notlar etkin dönemden, arama bütün dönemlerden gelir', () => {
   assert.deepEqual(ids(visibleNotes(all, courses, BAHAR, 'fizik')), [1, 4]);
 });
 
+test('aramada büyük I ile küçük i aynı harftir', () => {
+  const notes = [not(1, null, 'REST API'), not(2, null, 'Işık'), not(3, null, 'İşlem')];
+  assert.deepEqual(ids(visibleNotes(notes, courses, BAHAR, 'api')), [1]);
+  assert.deepEqual(ids(visibleNotes(notes, courses, BAHAR, 'ışık')), [2]);
+  assert.deepEqual(ids(visibleNotes(notes, courses, BAHAR, 'işlem')), [3]);
+});
+
 test('arşivdeki dersin adında dönemi de yazar', () => {
   assert.equal(courseLabel(1, courses, terms, BAHAR), 'Fizik, 2026-2027 Güz');
   assert.equal(courseLabel(3, courses, terms, BAHAR), 'Kimya');

@@ -41,7 +41,8 @@ export function useSheet<T = never>(): SheetHandle<T> {
     setState((last) => ({ open: true, value, turn: last.turn + 1 }));
   }, []);
   const close = useCallback((after?: () => void) => {
-    pending.current = after;
+    // Kapanırken boşluğa bir daha dokunmak, kapanınca sorulacak soruyu silmesin.
+    if (after) pending.current = after;
     setState((last) => ({ ...last, open: false }));
   }, []);
   const onClosed = useCallback(() => {
@@ -134,19 +135,22 @@ export function Sheet<T>({
   );
 }
 
-/** Formun kaydet düğmesi. Kayıt sürerken gelen ikinci basış sayılmaz. */
-export function SaveButton({ label, onSave }: { label: string; onSave: () => Promise<void> }) {
+/** Kaydı tek seferde bir kez çalıştırır; sürerken gelen ikinci basış sayılmaz. */
+export function useSaving(): (save: () => Promise<void>) => void {
   const saving = useRef(false);
-  const press = async () => {
+  return useCallback((save) => {
     if (saving.current) return;
     saving.current = true;
-    try {
-      await onSave();
-    } finally {
+    void save().finally(() => {
       saving.current = false;
-    }
-  };
-  return <PrimaryButton label={label} onPress={() => void press()} />;
+    });
+  }, []);
+}
+
+/** Formun kaydet düğmesi. */
+export function SaveButton({ label, onSave }: { label: string; onSave: () => Promise<void> }) {
+  const run = useSaving();
+  return <PrimaryButton label={label} onPress={() => run(onSave)} />;
 }
 
 const styles = StyleSheet.create({

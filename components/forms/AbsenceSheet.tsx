@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
-import { ChipRow, Labelled, SoftButton } from '@/components/ui';
+import { Sheet, useSaving, type SheetHandle } from '@/components/Sheet';
+import { ChipRow, Labelled, PrimaryButton, SoftButton } from '@/components/ui';
 import { useCourse } from '@/hooks/useTermData';
 import { formatMissedDay, recentDateInputs } from '@/lib/dates';
 import { recordAbsence } from '@/lib/recordAbsence';
@@ -30,18 +30,20 @@ function AbsenceForm({ courseId, close }: { courseId: number; close: SheetHandle
   }, [absences, courseId]);
   const [date, setDate] = useState(() => days.find((day) => !day.disabled)?.key ?? days[0].key);
 
-  const save = async (value: string | null) => {
-    if (await recordAbsence(courseId, value)) close();
-  };
+  const run = useSaving();
+  const save = (value: string | null) =>
+    run(async () => {
+      if (await recordAbsence(courseId, value)) close();
+    });
 
   return (
     <>
       <Labelled label="Hangi gün gelmedin?">
         <ChipRow options={days} value={date} onChange={setDate} />
       </Labelled>
-      <SaveButton label="Devamsızlığı yaz" onSave={() => save(date)} />
+      <PrimaryButton label="Devamsızlığı yaz" onPress={() => save(date)} />
       <View style={{ alignItems: 'center' }}>
-        <SoftButton label="Günü belli değil, 1 ekle" onPress={() => void save(null)} />
+        <SoftButton label="Günü belli değil, 1 ekle" onPress={() => save(null)} />
       </View>
     </>
   );

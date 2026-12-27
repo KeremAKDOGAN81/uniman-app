@@ -13,6 +13,11 @@ test('dönemler adındaki yıl ve mevsime göre sıralanır', () => {
   assert.equal(termPosition('2027 Bahar'), 20262);
   assert.equal(termPosition('2026 Güz'), 20261);
   assert.equal(termPosition('Hazırlık'), null);
+  // İkinci yılın kısa yazılışı da öğretim yılıdır.
+  assert.equal(termPosition('2026-27 Bahar'), 20262);
+  assert.equal(termPosition('2026/27 Yaz'), 20263);
+  assert.equal(termPosition('2026 – 2027 Bahar'), 20262);
+  assert.equal(termPosition('2027 Bahar 1. grup'), 20262);
 });
 
 test('açılışta içinde bulunulan dönem önerilir', () => {

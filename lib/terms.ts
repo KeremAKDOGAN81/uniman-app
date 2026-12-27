@@ -9,13 +9,13 @@ type ParsedTerm = { year: number; season: number };
 /** Öğretim yılının başladığı yıl ve mevsim (yıllık ya da belirsizse 0). Adında yıl yoksa null. */
 function parseTerm(name: string): ParsedTerm | null {
   const text = name.toLocaleLowerCase('tr');
-  const years = text.match(/\b(?:19|20)\d{2}\b/g);
-  if (!years) return null;
+  const match = /\b((?:19|20)\d{2})(?:\s*[-–/ ]\s*(\d{2}|\d{4}))?\b/.exec(text);
+  if (!match) return null;
   const season = SEASONS.find((item) => item.pattern.test(text))?.order ?? 0;
-  const first = Number(years[0]);
+  const first = Number(match[1]);
+  const isRange = match[2] !== undefined && Number(match[2]) % 100 === (first + 1) % 100;
   // "2027 Bahar" 2026-2027 öğretim yılının baharıdır.
-  const startsBefore = years.length === 1 && season >= 2;
-  return { year: startsBefore ? first - 1 : first, season };
+  return { year: !isRange && season >= 2 ? first - 1 : first, season };
 }
 
 const yearRange = (year: number) => `${year}-${year + 1}`;

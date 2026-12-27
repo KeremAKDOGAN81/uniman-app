@@ -22,6 +22,9 @@ export async function scheduleNotificationAsync(request) {
   scheduled.set(identifier, { ...request, identifier });
   return identifier;
 }
+export async function getAllScheduledNotificationsAsync() {
+  return [...scheduled.values()];
+}
 export async function cancelScheduledNotificationAsync(identifier) {
   scheduled.delete(identifier);
 }

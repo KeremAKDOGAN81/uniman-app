@@ -25,6 +25,12 @@ test('aynı ad aynı derse gider, iki kez basmak ikinci ders açmaz', async () =
   assert.deepEqual(app().courses.map((course) => course.name), ['Fizik']);
 });
 
+test('büyük I ile yazılan ad ikinci ders açmaz', async () => {
+  for (const [first, second] of [['Linux', 'LINUX'], ['Kimya', 'KIMYA'], ['Isı Transferi', 'ISI TRANSFERİ']]) {
+    assert.equal((await app().ensureCourse(second)).id, (await app().ensureCourse(first)).id, second);
+  }
+});
+
 test('yeni dönem başlayınca eskisi arşivde durur, aynı adlı dersler karışmaz', async () => {
   const guzFizik = await app().ensureCourse('Fizik');
   await app().updateCourse(guzFizik.id, { letter: 'FF', credits: 5 });

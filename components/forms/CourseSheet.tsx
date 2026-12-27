@@ -16,6 +16,7 @@ import { useAppStore } from '@/store/useAppStore';
 export type CourseDraft = { item?: Course; termId?: number; letter?: LetterGrade };
 
 const NO_LETTER = '';
+const NO_REPEAT = 0;
 const LETTERS: Option<LetterGrade | typeof NO_LETTER>[] = [
   { key: NO_LETTER, label: 'Not yok' },
   ...LETTER_GRADES.map((letter) => ({ key: letter, label: `${letter}  ${pointsFromLetter(letter).toFixed(1)}` })),
@@ -47,6 +48,14 @@ function CourseForm({
   const [score, setScore] = useState(item?.score100 == null || startLetter ? '' : String(item.score100));
   const [letter, setLetter] = useState<LetterGrade | typeof NO_LETTER>(startLetter ?? item?.letter ?? NO_LETTER);
   const courseTermId = item?.termId ?? termId ?? activeTermId;
+  // Eklerken sorulan tekrar bağı burada sonradan kurulur ya da kaldırılır.
+  const [older] = useState(() => {
+    if (!item) return null;
+    const { courses, terms } = useAppStore.getState();
+    const course = courses.find((other) => other.id === item.repeatsId) ?? earlierCourse(item, courses, terms);
+    return course && { id: course.id, termName: terms.find((term) => term.id === course.termId)?.name ?? '' };
+  });
+  const [repeatsId, setRepeatsId] = useState(item?.repeatsId ?? NO_REPEAT);
 
   const changeScore = (value: string) => {
     setScore(value);
@@ -72,7 +81,12 @@ function CourseForm({
       ask('Not geçersiz', "100'lük not 0 ile 100 arasında olmalı.");
       return;
     }
-    const grade = { credits: ects, letter: letter || null, score100 };
+    const grade = {
+      credits: ects,
+      letter: letter || null,
+      score100,
+      ...(older ? { repeatsId: repeatsId || null } : {}),
+    };
     const added = item ? null : await addCourse(courseTermId, trimmed);
     const result =
       added === 'duplicate' ? added : await updateCourse(added?.id ?? item!.id, { ...grade, name: trimmed });
@@ -115,6 +129,18 @@ function CourseForm({
           />
         </View>
       </View>
+      {older ? (
+        <Labelled label="Tekrar mı?">
+          <ChipRow
+            options={[
+              { key: NO_REPEAT, label: 'Hayır' },
+              { key: older.id, label: `${older.termName} dersinin tekrarı` },
+            ]}
+            value={repeatsId}
+            onChange={setRepeatsId}
+          />
+        </Labelled>
+      ) : null}
       <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onSave={save} />
     </>
   );

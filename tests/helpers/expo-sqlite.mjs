@@ -1,8 +1,11 @@
 import { DatabaseSync } from 'node:sqlite';
 
-let connection = new DatabaseSync(':memory:');
+// Telefonda bağ denetimi kapalı başlar, Node'da açık; açan satır kaybolursa testler fark etsin.
+const open = () => new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
+
+let connection = open();
 export function resetDatabase() {
-  connection = new DatabaseSync(':memory:');
+  connection = open();
 }
 export function rawExec(sql) {
   connection.exec(sql);

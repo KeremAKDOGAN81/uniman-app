@@ -1,3 +1,4 @@
+import { parseNumber, parseScore } from '@/lib/parseNumber';
 import type { FinalPlan } from '@/lib/types';
 
 export type ActivityInput = {
@@ -46,6 +47,20 @@ export function calculateRequiredFinal(input: {
     finalWeight,
     requiredFinal,
   };
+}
+
+/**
+ * Formdaki satırlar; ilki vize. Eksik satır varsa null.
+ * Vizesi olmayan derste vizenin yüzdesi 0 yazılır, notu boş kalabilir.
+ */
+export function readFinalRows(rows: { score: string; weight: string }[]): ActivityInput[] | null {
+  const read = rows.map((row, index) => {
+    const weight = parseNumber(row.weight);
+    if (index === 0 && weight === 0) return { score: parseScore(row.score) ?? 0, weight };
+    const score = parseScore(row.score);
+    return score === null || weight === null || weight <= 0 ? null : { score, weight };
+  });
+  return read.every((row) => row !== null) ? read : null;
 }
 
 /** Kayıtlı hesabın sonucu; finale yüzde kalmıyorsa null. */

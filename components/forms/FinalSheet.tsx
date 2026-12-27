@@ -9,8 +9,8 @@ import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
 import { confirmAction } from '@/lib/confirm';
 import { chosenCourse, offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
-import { calculateRequiredFinal, finalMessage } from '@/lib/finalGrade';
-import { parseNumber, parseScore } from '@/lib/parseNumber';
+import { calculateRequiredFinal, finalMessage, readFinalRows } from '@/lib/finalGrade';
+import { parseScore } from '@/lib/parseNumber';
 import { useAppStore } from '@/store/useAppStore';
 
 /** Dersin hesabı varsa onu düzenler. */
@@ -58,26 +58,25 @@ function FinalForm({
     setRows((all) => all.map((row) => (row.id === id ? { ...row, ...part } : row)));
 
   const passingScore = parseScore(passing);
-  const parsed = rows.map((row) => ({ score: parseScore(row.score), weight: parseNumber(row.weight) }));
-  const complete =
-    passingScore !== null && parsed.every((row) => row.score !== null && row.weight !== null && row.weight > 0);
-  const [midterm, ...extras] = parsed.map((row) => ({ score: row.score ?? 0, weight: row.weight ?? 0 }));
-  const result = complete
-    ? calculateRequiredFinal({
-        passing: passingScore,
-        midtermScore: midterm.score,
-        midtermWeight: midterm.weight,
-        extras,
-      })
-    : null;
+  const grades = readFinalRows(rows);
+  const plan =
+    passingScore !== null && grades
+      ? {
+          passing: passingScore,
+          midtermScore: grades[0].score,
+          midtermWeight: grades[0].weight,
+          extras: grades.slice(1),
+        }
+      : null;
+  const result = plan && calculateRequiredFinal(plan);
 
   const save = async () => {
     if (choice.courseId === null && !choice.name.trim()) {
       ask('Ders adı boş', 'Dersin adını yaz.');
       return;
     }
-    if (passingScore === null || !result) {
-      ask('Notlar eksik', 'Geçme notu ile her notu 0 ile 100 arasında, yüzdesiyle birlikte yaz.');
+    if (!plan || !result) {
+      ask('Notlar eksik', 'Geçme notu ile her notu 0 ile 100 arasında, yüzdesiyle birlikte yaz. Vize yoksa yüzdesine 0 yaz.');
       return;
     }
     if (!result.ok) {
@@ -87,13 +86,7 @@ function FinalForm({
     const write = async () => {
       const { courseId, repeats } = await resolveCourse(choice);
       if (courseId === null) return;
-      await saveFinalPlan({
-        courseId,
-        passing: passingScore,
-        midtermScore: midterm.score,
-        midtermWeight: midterm.weight,
-        extras,
-      });
+      await saveFinalPlan({ courseId, ...plan });
       onSaved(courseId);
       close(() => offerRepeat(courseId, repeats));
     };
