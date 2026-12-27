@@ -29,8 +29,10 @@ export function setNow(localTime) {
   mock.timers.enable({ apis: ['Date'], now: new Date(localTime) });
 }
 
-export function addClass(weekday, title, startTime, endTime, extra = {}) {
-  return app().addScheduleItem({ weekday, title, startTime, endTime, room: '', ...extra });
+/** Etkin dönemde dersi (yoksa açarak) programa ekler. */
+export async function addClass(weekday, name, startTime, endTime, extra = {}) {
+  const course = await app().ensureCourse(name);
+  return app().addScheduleItem({ courseId: course.id, weekday, startTime, endTime, room: '', remindHours: 0, ...extra });
 }
 
 export function exportBackup(notes = app().notes) {
