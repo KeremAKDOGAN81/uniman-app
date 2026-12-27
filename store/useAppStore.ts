@@ -78,7 +78,10 @@ type AppState = AppData & {
   hydrate: () => Promise<void>;
   /** `mayAsk` false ise izin yokken pencere açılmaz, özet kurulmadan geçilir. */
   refreshMorningSummary: (mayAsk?: boolean) => Promise<void>;
-  /** Uygulama arka plandan öne gelince çağrılır; özeti günde bir kez ileri günlere uzatır. */
+  /**
+   * Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar,
+   * özeti günde bir kez ileri günlere uzatır.
+   */
   refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
@@ -308,7 +311,7 @@ export const useAppStore = create<AppState>((set, get) => {
     for (const id of onPhone.keys()) {
       if (!known.has(id)) await cancelReminderNotification(id);
     }
-    // Açılışta izin penceresi çıkmasın; izin verilince eksikler sonraki açılışta kurulur.
+    // Burada izin penceresi çıkmasın; izin verilince eksikler `refreshOnFocus` ile kurulur.
     if (!(await hasNotificationPermission())) return;
     // Erken haber verilmiş olabilir; kaydın son bildirimi asıl saatindekidir.
     const isCurrent = (notificationId: string | null, key: string | null) =>
@@ -325,6 +328,19 @@ export const useAppStore = create<AppState>((set, get) => {
     }
     await reload();
   };
+
+  const trySync = async () => {
+    try {
+      await syncNotifications();
+    } catch (error) {
+      console.warn('Bildirimler eşitlenemedi', error);
+    }
+  };
+
+  /** Bildirimi olması gereken ama kurulamamış kayıt var mı; izin kapalıyken eklenenler böyledir. */
+  const hasUnscheduled = () =>
+    get().slots.some((slot) => !slot.notificationId && classNotification(slot)) ||
+    get().reminders.some((reminder) => !reminder.notificationId && reminderNotification(reminder));
 
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
@@ -364,11 +380,7 @@ export const useAppStore = create<AppState>((set, get) => {
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
         sweepNoteImages(get().notes);
-        try {
-          await syncNotifications();
-        } catch (error) {
-          console.warn('Bildirimler eşitlenemedi', error);
-        }
+        await trySync();
         await get().refreshMorningSummary(false);
       }).finally(() => {
         hydrating = null;
@@ -395,8 +407,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
     refreshOnFocus: () =>
       inOrder(async () => {
-        const { ready, morningSummaryEnabled } = get();
-        if (ready && morningSummaryEnabled && summaryDay !== toDateInput()) await get().refreshMorningSummary(false);
+        const { activeTermId, morningSummaryEnabled } = get();
+        // Kayıtlar okunmadıysa liste boştur; onunla kurulan özet doğru olanları silerdi.
+        if (activeTermId === 0) return;
+        if (hasUnscheduled()) await trySync();
+        if (morningSummaryEnabled && summaryDay !== toDateInput()) await get().refreshMorningSummary(false);
       }),
 
     setMorningSummaryEnabled: (enabled) =>

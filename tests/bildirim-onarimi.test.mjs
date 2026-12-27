@@ -69,6 +69,19 @@ test('izin, hatırlatmalı kayıt eklenince ve sabah özeti açılınca istenir'
   assert.equal(timesAsked(), 1);
 });
 
+test('izin telefon ayarından açılıp dönülünce eksik bildirimler hemen kurulur', async () => {
+  setPermission('denied');
+  await kayitlar();
+  await app().refreshOnFocus();
+  assert.deepEqual([haftalik(), sinavlar()], [[], []]);
+  setPermission('granted');
+  await app().refreshOnFocus();
+  assert.deepEqual([haftalik().length, sinavlar().length], [1, 2]);
+  const ids = [...scheduled.keys()];
+  await app().refreshOnFocus();
+  assert.deepEqual([...scheduled.keys()], ids);
+});
+
 test('izin sonradan kapatılınca kayıtlı bildirimler unutulmaz', async () => {
   await kayitlar();
   setPermission('denied');

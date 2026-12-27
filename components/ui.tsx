@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -17,6 +17,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { SheetFormContext } from '@/components/sheetForm';
 import { palettes, type ThemeColors } from '@/constants/theme';
 import { type } from '@/constants/typography';
 import { hapticSelect } from '@/lib/haptics';
@@ -261,12 +262,9 @@ export function Labelled({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** Alttan açılan sayfa, içindeki formda bir şey yazıldığını buradan öğrenir. */
-export const TypedContext = createContext<() => void>(() => {});
-
 export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
-  const markTyped = useContext(TypedContext);
+  const { markEdited } = useContext(SheetFormContext);
   const [focused, setFocused] = useState(false);
   return (
     <Labelled label={label}>
@@ -276,7 +274,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
         selectionColor={c.accent}
         {...props}
         onChangeText={(text) => {
-          markTyped();
+          markEdited();
           props.onChangeText?.(text);
         }}
         onFocus={(event) => {

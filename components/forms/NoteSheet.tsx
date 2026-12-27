@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Image } from 'react-native';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { SheetFormContext } from '@/components/sheetForm';
 import { Actions, Field, SoftButton, useColors } from '@/components/ui';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
@@ -43,9 +44,14 @@ function NoteForm({
   const [body, setBody] = useState(item?.body ?? '');
   const [imageUri, setImageUri] = useState(item?.imageUri ?? '');
 
+  const { markEdited } = useContext(SheetFormContext);
+  const changeImage = (uri: string) => {
+    markEdited();
+    setImageUri(uri);
+  };
   const pick = async () => {
     const uri = await pickNoteImage();
-    if (uri) setImageUri(uri);
+    if (uri) changeImage(uri);
   };
 
   const save = async () => {
@@ -91,7 +97,7 @@ function NoteForm({
       ) : null}
       <Actions>
         <SoftButton label={imageUri ? 'Fotoğrafı değiştir' : 'Fotoğraf ekle'} onPress={() => void pick()} />
-        {imageUri ? <SoftButton label="Fotoğrafı kaldır" danger onPress={() => setImageUri('')} /> : null}
+        {imageUri ? <SoftButton label="Fotoğrafı kaldır" danger onPress={() => changeImage('')} /> : null}
       </Actions>
       <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Notu ekle'} onSave={save} />
     </>

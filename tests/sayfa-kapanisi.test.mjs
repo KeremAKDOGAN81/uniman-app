@@ -43,16 +43,29 @@ test('eski kaydın bitmesi yeni açılan formu kapatmaz', () => {
   assert.deepEqual(asked, ['ilk', 'ikinci']);
 });
 
-test('formda yazılan bir şey varsa bilinir, yeni açılan form temiz başlar', () => {
+test('formdaki değişiklik bilinir, yeni açılan form temiz başlar', () => {
   const turns = createSheetTurns();
   turns.open();
-  assert.equal(turns.hasTyped(), false);
-  turns.markTyped();
-  assert.equal(turns.hasTyped(), true);
+  assert.equal(turns.isEdited(), false);
+  turns.markEdited();
+  assert.equal(turns.isEdited(), true);
   const turn = turns.open();
-  assert.equal(turns.hasTyped(), false);
+  assert.equal(turns.isEdited(), false);
   // Kaydedilen form kapanırken bir daha dokunmak soru çıkarmaz.
-  turns.markTyped();
+  turns.markEdited();
   turns.close(turn);
-  assert.equal(turns.hasTyped(), false);
+  assert.equal(turns.isEdited(), false);
+});
+
+test('kayıt sürerken sayfadan çıkılmaz, hata verse de kilitli kalmaz', async () => {
+  const turns = createSheetTurns();
+  turns.open();
+  let finish;
+  const saving = turns.whileSaving(() => new Promise((resolve) => (finish = resolve)));
+  assert.equal(turns.isSaving(), true);
+  finish('tamam');
+  assert.equal(await saving, 'tamam');
+  assert.equal(turns.isSaving(), false);
+  await assert.rejects(turns.whileSaving(() => Promise.reject(new Error('olmadı'))));
+  assert.equal(turns.isSaving(), false);
 });

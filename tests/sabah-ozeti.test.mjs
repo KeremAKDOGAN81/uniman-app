@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import { useAppStore } from '@/store/useAppStore';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduled, scheduleNotificationAsync } from './helpers/expo-notifications.mjs';
 
@@ -40,6 +41,15 @@ test('hiç kapatılmayan uygulamada özet, öne gelince günde bir kez yenilenir
   setNow('2026-12-31T00:30:00');
   await app().refreshOnFocus();
   assert.equal(morning('2026-12-31').length, 1);
+});
+
+test('kayıtlar açılışta okunamadıysa öne gelmek dolu özetleri silmez', async () => {
+  const before = morning('2026-12-28');
+  setNow('2026-12-23T10:00:00');
+  // app/_layout.tsx, yükleme hata verince yalnızca `ready` değerini açar.
+  useAppStore.setState({ ...useAppStore.getInitialState(), ready: true });
+  await app().refreshOnFocus();
+  assert.deepEqual(morning('2026-12-28'), before);
 });
 
 test('sınava kalan süre özetin geleceği sabaha göre yazılır, geçmiş sınav yazılmaz', async () => {

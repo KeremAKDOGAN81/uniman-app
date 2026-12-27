@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Share } from 'react-native';
 
 import { SettingsRow } from '@/components/SettingsRow';
-import { Sheet, useSheet } from '@/components/Sheet';
+import { Sheet, useSaving, useSheet } from '@/components/Sheet';
 import { Field, PrimaryButton } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { BackupError, stringifyBackup } from '@/lib/backup';
 import { confirmAction } from '@/lib/confirm';
 import { attachNoteImages } from '@/lib/noteImages';
+import { useToast } from '@/lib/toast';
 import { useAppStore } from '@/store/useAppStore';
 
 async function exportToFile(json: string): Promise<boolean> {
@@ -43,7 +44,7 @@ export function BackupRows() {
 
   const runImport = async (raw: string) => {
     try {
-      await importBackup(raw);
+      await pasteSheet.form.whileSaving(() => importBackup(raw));
       setPaste('');
       pasteSheet.close();
       ask('Yedek yüklendi', 'Yedekteki dersler, program ve notlar artık bu telefonda.');
@@ -66,21 +67,28 @@ export function BackupRows() {
     );
   };
 
-  /** Yarıda kalan yedek sessiz geçilmez. */
+  const run = useSaving();
+  /** Yarıda kalan yedek sessiz geçilmez, sürerken ikincisi başlamaz. */
   const guarded = (work: () => Promise<unknown>) => () =>
-    void work().catch((error) => {
-      console.warn('Yedek alınamadı', error);
-      ask('Yedek alınamadı', 'Kayıtların telefonda duruyor. Yeniden dene.');
+    run(async () => {
+      try {
+        await work();
+      } catch (error) {
+        console.warn('Yedek alınamadı', error);
+        ask('Yedek alınamadı', 'Kayıtların telefonda duruyor. Yeniden dene.');
+      }
     });
 
   const onExport = guarded(async () => {
     const state = useAppStore.getState();
+    const hasPhotos = state.notes.some((note) => note.imageUri);
+    if (hasPhotos) useToast.getState().show('Yedek hazırlanıyor');
     const { notes, missing } = await attachNoteImages(state.notes);
     // Metin olarak paylaşımda fotoğraflar sığmaz.
     const shareText = () => Share.share({ message: stringifyBackup(state), title: 'UniMan yedek' });
     const share = async () => {
       if (await exportToFile(stringifyBackup({ ...state, notes }))) return;
-      if (!state.notes.some((note) => note.imageUri)) {
+      if (!hasPhotos) {
         await shareText();
         return;
       }

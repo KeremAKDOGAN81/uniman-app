@@ -2,20 +2,31 @@
 export function createSheetTurns() {
   let current = 0;
   let isClosed = true;
-  let typed = false;
+  let edited = false;
+  let saving = 0;
   let waiting: (() => void)[] = [];
   return {
     /** Yeni açılışın numarası. */
     open(): number {
       isClosed = false;
-      typed = false;
+      edited = false;
       return ++current;
     },
-    /** Formda bir şey yazıldı; sorulmadan kapatılırsa kaybolur. */
-    markTyped(): void {
-      typed = true;
+    /** Formda bir şey değişti; sorulmadan kapatılırsa kaybolur. */
+    markEdited(): void {
+      edited = true;
     },
-    hasTyped: () => typed,
+    isEdited: () => edited,
+    /** Kayıt sürerken sayfadan çıkılmaz; kayıt bitince sayfayı form kapatır. */
+    async whileSaving<T>(work: () => Promise<T>): Promise<T> {
+      saving++;
+      try {
+        return await work();
+      } finally {
+        saving--;
+      }
+    },
+    isSaving: () => saving > 0,
     /**
      * `after`, ekranda sayfa kalmayınca çalışır; kayıt sürerken sayfa kapatıldıysa hemen.
      * Sayfa başka bir kayıt için yeniden açıldıysa `false` döner, o kapatılmamalıdır.
@@ -24,7 +35,7 @@ export function createSheetTurns() {
       if (after && isClosed) after();
       else if (after) waiting.push(after);
       if (turn !== current) return false;
-      typed = false;
+      edited = false;
       return true;
     },
     /** Sayfa ekrandan tamamen kalktı. */
