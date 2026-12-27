@@ -1,8 +1,8 @@
 import { WEEKDAYS, type ScheduleItem, type Weekday } from '@/lib/types';
 
-const ALL_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+const ALL_DAYS: Weekday[] = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
-const WEEKDAY_SHORT: Record<Weekday, string> = {
+export const WEEKDAY_SHORT: Record<Weekday, string> = {
   Pazartesi: 'Pzt',
   Salı: 'Sal',
   Çarşamba: 'Çar',
@@ -12,32 +12,17 @@ const WEEKDAY_SHORT: Record<Weekday, string> = {
   Pazar: 'Paz',
 };
 
-export function getWeekDayStrip(now = new Date()): {
-  key: Weekday;
-  label: string;
-  dayNum: number;
-  isToday: boolean;
-}[] {
-  const dayIndex = now.getDay();
-  const monday = new Date(now);
-  const diffToMonday = dayIndex === 0 ? -6 : 1 - dayIndex;
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(now.getDate() + diffToMonday);
-
-  return WEEKDAYS.map((key, index) => {
-    const date = new Date(monday);
-    date.setDate(monday.getDate() + index);
-    return {
-      key,
-      label: WEEKDAY_SHORT[key],
-      dayNum: date.getDate(),
-      isToday: date.toDateString() === now.toDateString(),
-    };
+/** Bugünden başlayan yedi gün. Program her hafta aynı, bu yüzden geçmiş gün gösterilmez. */
+export function comingWeek(now = new Date()): { key: Weekday; label: string; dayNum: number }[] {
+  return Array.from({ length: 7 }, (_, offset) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    const key = ALL_DAYS[date.getDay()];
+    return { key, label: WEEKDAY_SHORT[key], dayNum: date.getDate() };
   });
 }
 
-export function todayWeekday(): Weekday | null {
-  const name = ALL_DAYS[new Date().getDay()];
+export function todayWeekday(now = new Date()): Weekday | null {
+  const name = ALL_DAYS[now.getDay()];
   return WEEKDAYS.includes(name as Weekday) ? (name as Weekday) : null;
 }
 
@@ -99,6 +84,21 @@ export function formatMissedDay(value: string): string {
   return date.toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
+/** Bugünden başlayarak ileri günler. */
+export function comingDateInputs(days = 60): string[] {
+  const now = new Date();
+  return Array.from({ length: days }, (_, offset) =>
+    toDateInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))
+  );
+}
+
+/** "Bugün", "Yarın" ya da "Çar 14 Eki". */
+export function formatDay(value: string): string {
+  const now = new Date();
+  if (value === toDateInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))) return 'Yarın';
+  return formatMissedDay(value);
+}
+
 export function recentDateInputs(daysBack = 70): string[] {
   const dates: string[] = [];
   const now = new Date();
@@ -119,8 +119,8 @@ export function formatDateTime(iso: string): string {
   });
 }
 
-export function isUpcoming(iso: string): boolean {
-  return new Date(iso).getTime() >= Date.now() - 60 * 1000;
+export function isUpcoming(iso: string, now = new Date()): boolean {
+  return new Date(iso).getTime() >= now.getTime() - 60 * 1000;
 }
 
 export function minutesFromClock(time: string): number | null {
@@ -172,18 +172,4 @@ export function pickNowAndNext(
       return start !== null && start > nowMin && item.id !== current?.id;
     }) ?? null;
   return { current, next };
-}
-
-export function minutesUntilStart(item: ScheduleItem, now = new Date()): number | null {
-  const start = minutesFromClock(item.startTime);
-  if (start === null) return null;
-  return start - minutesOfDay(now);
-}
-
-export function minutesUntilEnd(item: ScheduleItem, now = new Date()): number | null {
-  const start = minutesFromClock(item.startTime);
-  const end = minutesFromClock(item.endTime);
-  if (start === null) return null;
-  const finish = end === null || end <= start ? start + 50 : end;
-  return finish - minutesOfDay(now);
 }

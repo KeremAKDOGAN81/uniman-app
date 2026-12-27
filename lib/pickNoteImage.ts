@@ -1,14 +1,11 @@
-import { Alert } from 'react-native';
-
-const REBUILD_HINT =
-  'Fotoğraf eklemek için dev client yeniden derlenmeli. Terminalde: npx expo run:android';
+import { ask } from '@/lib/ask';
 
 export async function pickNoteImage(): Promise<string | null> {
   try {
     const ImagePicker = await import('expo-image-picker');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('İzin gerekli', 'Fotoğraf eklemek için galeri iznini aç.');
+      ask('İzin gerekli', 'Fotoğraf eklemek için galeri iznini aç.');
       return null;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -20,7 +17,7 @@ export async function pickNoteImage(): Promise<string | null> {
     }
     return null;
   } catch {
-    Alert.alert('Fotoğraf modülü yok', REBUILD_HINT);
+    ask('Fotoğraf açılamadı', 'Başka bir fotoğraf dene.');
     return null;
   }
 }

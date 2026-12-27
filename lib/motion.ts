@@ -1,11 +1,23 @@
-export const motionSpring = {
-  tab: { damping: 22, stiffness: 220, mass: 0.92 },
-  press: { damping: 18, stiffness: 420 },
-  soft: { damping: 20, stiffness: 280 },
-} as const;
+import { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, LinearTransition } from 'react-native-reanimated';
 
-export const motionTiming = {
-  tabExit: 260,
-  tabEnter: 300,
-  fade: 240,
-} as const;
+// Reanimated, telefonda "hareketi azalt" açıksa bu geçişleri kendiliğinden atlar.
+const inOut = Easing.bezier(0.76, 0, 0.24, 1);
+const out = Easing.bezier(0.22, 1, 0.36, 1);
+
+/** İşaretin ve satırların yer değiştirmesi; birlikte hareket ettikleri için süreleri aynı. */
+export const glide = { duration: 440, easing: inOut };
+export const settle = { duration: 320, easing: out };
+
+export const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
+export const rowExit = FadeOut.duration(130);
+export const revealed = FadeIn.duration(220).delay(140);
+
+export type RowDirection = 'down' | 'up';
+
+export function rowEnter(index: number, direction: RowDirection = 'down') {
+  const animation = direction === 'down' ? FadeInDown : FadeInUp;
+  return animation
+    .duration(400)
+    .delay(Math.min(index, 8) * 34)
+    .easing(out);
+}

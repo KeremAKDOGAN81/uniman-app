@@ -1,351 +1,175 @@
-import { useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Dimensions,
-  Image,
-  KeyboardAvoidingView,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeInUp,
-  SlideInRight,
-  SlideOutLeft,
-} from 'react-native-reanimated';
+import { useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import Animated from 'react-native-reanimated';
 
-import { EduHashtagChip } from '@/components/edu';
-import { Field, PrimaryButton, useColors } from '@/components/ui';
+import { ProfileFields } from '@/components/forms/ProfileFields';
+import { LineItem } from '@/components/line/DayRows';
+import { LineBoard, LineRow } from '@/components/line/LineBoard';
+import { PAGE_PADDING, PrimaryButton, TextButton, useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { isProfileComplete } from '@/lib/profile';
-import { sanitizePersonName } from '@/lib/personName';
+import { cleanProfile } from '@/lib/cleanProfile';
+import { revealed } from '@/lib/motion';
 import { ensureNotificationPermission } from '@/lib/notifications';
+import { emptyProfile } from '@/lib/profile';
 import { useAppStore } from '@/store/useAppStore';
-import { cardRadius } from '@/lib/courseColor';
 
-const { width } = Dimensions.get('window');
-
-const HASHTAGS = ['Program', 'Notlar', 'AGNO', 'Final', 'Hatırlatma', 'Devamsızlık'];
-
-const STEPS = [
+const STEPS: { id: string; icon: IconName; title: string; body: string; button: string }[] = [
   {
-    emoji: '🎓',
-    headline: 'UniMan nedir?',
-    title: 'Üniversite işlerin tek uygulamada',
-    body: 'Hesap yok, sunucu yok. Ders programın, notların, AGNO’n ve hatırlatmaların yalnızca bu telefonda durur.',
-    points: ['Kurulum bir dakikadan kısa', 'Verin dışarı çıkmaz', 'Ücretsiz, reklam yok'],
-    accent: '#0F3D68',
+    id: 'gun',
+    icon: 'home-outline',
+    title: 'Günün tek çizgide',
+    body: 'Hangi derstesin, kaç dakika kaldı, sırada ne var: uygulamayı açınca görürsün.',
+    button: 'Devam',
   },
   {
-    emoji: '📅',
-    headline: 'Program',
-    title: 'Haftalık ders saatlerini yönet',
-    body: 'Hangi gün, hangi sınıf, kaçta başlıyor — kartlarla görürsün. İstersen dersi paylaşır, dersten önce hatırlatma alırsın.',
-    points: ['Günlük ve haftalık görünüm', 'Renkli ders kartları', 'Dersten 1–3 saat önce bildirim'],
-    accent: '#1D4ED8',
+    id: 'program',
+    icon: 'calendar-outline',
+    title: 'Haftalık program',
+    body: 'Derslerini saatleri ve sınıflarıyla ekle. İstersen dersten 1, 2 ya da 3 saat önce haber verelim.',
+    button: 'Devam',
   },
   {
-    emoji: '📝',
-    headline: 'Notlar',
-    title: 'Ders notunu unutma',
-    body: 'Hızlı not al, derse etiketle, önemli olanı sabitle. İstersen fotoğraf da eklenir.',
-    points: ['Ders etiketleri', 'Arama ve sabitleme', 'Galeri fotoğrafı'],
-    accent: '#0F766E',
+    id: 'hesap',
+    icon: 'calculator-outline',
+    title: 'Ortalama ve final',
+    body: 'Harf notlarından dönem ortalamanı, vizenden finalde alman gereken notu hesapla.',
+    button: 'Devam',
   },
   {
-    emoji: '🧮',
-    headline: 'Hesap',
-    title: 'AGNO ve final hedefini gör',
-    body: 'Vize ve ağırlıkları gir, finalden kaç alman gerektiğini anında hesapla. Dönem ortalaman da burada.',
-    points: ['Final hedefi', 'Dönem AGNO', 'Kaydedilen hesaplar'],
-    accent: '#15803D',
+    id: 'notlar',
+    icon: 'document-text-outline',
+    title: 'Ders notları',
+    body: 'Notunu dersine bağla, tahtanın fotoğrafını ekle, sonra ara ve bul.',
+    button: 'Devam',
   },
   {
-    emoji: '🔔',
-    headline: 'Takip',
+    id: 'takip',
+    icon: 'checkmark-circle-outline',
     title: 'Sınav, ödev, devamsızlık',
-    body: 'Tarihleri kaçırma. Devamsızlık hakkını say, istersen gelmediğin günü de kaydet.',
-    points: ['Yerel bildirim', 'Sınav / ödev hatırlatması', 'Gün gün devamsızlık'],
-    accent: '#C2410C',
-    askNotify: true,
+    body: 'Tarihi gelen sınavı ve ödevi haber veririz. Bunun için bildirim izni gerekiyor.',
+    button: 'Bildirimlere izin ver',
   },
-  {
-    emoji: '👋',
-    headline: 'Hazırsın',
-    title: 'Bir sonraki adım: seni tanıyalım',
-    body: 'Sekmeler arasında sağa-sola kaydırarak gezinirsin. Şimdi adın ve bölümün, ardından ana sayfa.',
-    points: ['Kaydırarak sekme değiştir', 'Ayarlar’dan profili güncelle', 'Yedek alıp geri yükle'],
-    accent: '#0F766E',
-  },
-] as const;
+];
 
 export default function OnboardingScreen() {
-  const c = useColors();
-  const router = useRouter();
-  const profile = useAppStore((state) => state.profile);
   const introDone = useAppStore((state) => state.introDone);
   const completeIntro = useAppStore((state) => state.completeIntro);
-  const saveProfile = useAppStore((state) => state.saveProfile);
-  const [phase, setPhase] = useState<'intro' | 'profile'>(() => (introDone ? 'profile' : 'intro'));
-  const [step, setStep] = useState(0);
-  const [firstName, setFirstName] = useState(profile?.firstName ?? '');
-  const [lastName, setLastName] = useState(profile?.lastName ?? '');
-  const [department, setDepartment] = useState(profile?.department ?? '');
-  const [university, setUniversity] = useState(profile?.university ?? '');
-  const [year, setYear] = useState(profile?.year ?? '');
-  const current = STEPS[step];
-  const stepRef = useRef(step);
-  stepRef.current = step;
-
-  const goToProfile = async () => {
+  const [phase, setPhase] = useState<'intro' | 'profile'>(introDone ? 'profile' : 'intro');
+  const finishIntro = async () => {
     await completeIntro();
     setPhase('profile');
   };
+  return phase === 'intro' ? <Intro onDone={() => void finishIntro()} /> : <Profile />;
+}
 
-  const goNext = async () => {
-    const currentStep = STEPS[stepRef.current];
-    if ('askNotify' in currentStep && currentStep.askNotify) {
-      await ensureNotificationPermission();
-    }
-    if (stepRef.current < STEPS.length - 1) {
-      setStep((value) => value + 1);
+/** Tanıtım adımları çizginin durakları; işaret bulunulan adımda durur. */
+function Intro({ onDone }: { onDone: () => void }) {
+  const c = useColors();
+  const [step, setStep] = useState(0);
+  const last = step === STEPS.length - 1;
+
+  const next = async () => {
+    if (!last) {
+      setStep(step + 1);
       return;
     }
-    await goToProfile();
+    await ensureNotificationPermission();
+    onDone();
   };
-
-  const goPrev = () => {
-    setStep((value) => Math.max(0, value - 1));
-  };
-
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_evt, gesture) =>
-          Math.abs(gesture.dx) > 18 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
-        onPanResponderRelease: (_evt, gesture) => {
-          if (gesture.dx < -48) void goNext();
-          else if (gesture.dx > 48) goPrev();
-        },
-      }),
-    []
-  );
-
-  const submitProfile = async () => {
-    const profile = {
-      firstName: sanitizePersonName(firstName),
-      lastName: sanitizePersonName(lastName),
-      department: department.trim(),
-      university: university.trim(),
-      year: year.trim(),
-    };
-    if (!isProfileComplete(profile)) {
-      Alert.alert('Eksik bilgi', 'Ad, soyad ve bölüm alanları zorunludur.');
-      return;
-    }
-    setFirstName(profile.firstName);
-    setLastName(profile.lastName);
-    await saveProfile(profile);
-    router.replace('/(tabs)');
-  };
-
-  if (phase === 'profile') {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 22, paddingBottom: 28 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}>
-            <Animated.View
-              entering={FadeIn.duration(300)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 8 }}>
-              <Image source={require('../assets/images/icon.png')} style={{ width: 36, height: 36, borderRadius: 12 }} />
-              <Text style={{ color: c.accent, ...type.title }}>UniMan</Text>
-            </Animated.View>
-
-            <Animated.View entering={FadeInDown.duration(350)} style={{ marginTop: 28, gap: 8 }}>
-              <Text style={{ color: c.muted, ...type.label }}>SON ADIM</Text>
-              <Text style={{ color: c.text, ...type.displayHero }}>Seni tanıyalım</Text>
-              <Text style={{ color: c.muted, ...type.body }}>
-                Ana sayfada adınla karşılanırız. Bu bilgiler yalnızca cihazda kalır, hesap açılmaz.
-              </Text>
-            </Animated.View>
-
-            <Animated.View
-              entering={FadeInDown.delay(80)}
-              style={{
-                marginTop: 24,
-                gap: 14,
-                backgroundColor: c.card,
-                borderRadius: 16,
-                padding: 18,
-                borderWidth: 1,
-                borderColor: c.line,
-              }}>
-              <Field
-                label="Ad"
-                value={firstName}
-                onChangeText={setFirstName}
-                placeholder="Kerem"
-                autoCapitalize="none"
-                autoCorrect={false}
-                spellCheck={false}
-                autoComplete="off"
-                textContentType="none"
-              />
-              <Field
-                label="Soyad"
-                value={lastName}
-                onChangeText={setLastName}
-                placeholder="Akdoğan"
-                autoCapitalize="none"
-                autoCorrect={false}
-                spellCheck={false}
-                autoComplete="off"
-                textContentType="none"
-              />
-              <Field
-                label="Bölüm"
-                value={department}
-                onChangeText={setDepartment}
-                placeholder="Bilgisayar Programcılığı"
-                autoCapitalize="words"
-              />
-              <Field
-                label="Üniversite (isteğe bağlı)"
-                value={university}
-                onChangeText={setUniversity}
-                placeholder="Sakarya Uygulamalı Bilimler"
-                autoCapitalize="words"
-              />
-              <Field label="Sınıf (isteğe bağlı)" value={year} onChangeText={setYear} placeholder="2. sınıf" />
-            </Animated.View>
-
-            <Animated.View entering={FadeInUp.delay(140)} style={{ marginTop: 20 }}>
-              <PrimaryButton label="Ana sayfaya geç" onPress={submitProfile} />
-              <Text style={{ color: c.muted, textAlign: 'center', marginTop: 10, fontSize: 12 }}>
-                Sonra Ayarlar’dan değiştirebilirsin.
-              </Text>
-            </Animated.View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
-      <View style={{ flex: 1, paddingHorizontal: 22, paddingBottom: 20 }}>
-        <Animated.View
-          entering={FadeIn.duration(300)}
-          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Image source={require('../assets/images/icon.png')} style={{ width: 36, height: 36, borderRadius: 12 }} />
-            <Text style={{ color: c.accent, ...type.title }}>UniMan</Text>
-          </View>
-          <Pressable onPress={() => void goToProfile()} hitSlop={10}>
-            <Text style={{ color: c.muted, fontWeight: '700' }}>Atla</Text>
-          </Pressable>
-        </Animated.View>
-
-        <View style={{ flex: 1 }} {...panResponder.panHandlers}>
-          {step === 0 ? (
-            <Animated.View
-              entering={FadeInDown.duration(400)}
-              style={{ flexWrap: 'wrap', flexDirection: 'row', gap: 8, marginTop: 16, justifyContent: 'center' }}>
-              {HASHTAGS.map((tag, index) => (
-                <EduHashtagChip key={tag} label={tag} dark={index % 3 === 0} />
-              ))}
-            </Animated.View>
-          ) : null}
-
-          <Animated.View
-            key={step}
-            entering={SlideInRight.duration(280).springify()}
-            exiting={SlideOutLeft.duration(180)}
-            style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
-            <View style={{ alignItems: 'center', minHeight: width * 0.32, justifyContent: 'center' }}>
-              <View
-                style={{
-                  borderRadius: cardRadius,
-                  paddingVertical: 28,
-                  paddingHorizontal: 24,
-                  width: width * 0.72,
-                  alignItems: 'center',
-                  backgroundColor: current.accent,
-                }}>
-                <Text style={{ color: 'rgba(255,255,255,0.9)', fontWeight: '800', fontSize: 13, marginBottom: 8 }}>
-                  {current.headline}
-                </Text>
-                <Text style={{ fontSize: 48 }}>{current.emoji}</Text>
-              </View>
-            </View>
-
-            <Text style={{ color: c.text, ...type.displayTitle, textAlign: 'center' }}>{current.title}</Text>
-            <Text style={{ color: c.muted, ...type.body, textAlign: 'center', paddingHorizontal: 8 }}>{current.body}</Text>
-
-            <View style={{ gap: 8, marginTop: 4 }}>
-              {current.points.map((point) => (
-                <View
-                  key={point}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                    backgroundColor: c.card,
-                    borderRadius: 16,
-                    paddingHorizontal: 14,
-                    paddingVertical: 10,
-                    borderWidth: 1,
-                    borderColor: c.line,
-                  }}>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: current.accent }} />
-                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '700', flex: 1 }}>{point}</Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 }}>
-              {STEPS.map((item, index) => (
-                <Pressable key={item.headline} onPress={() => setStep(index)} hitSlop={6}>
-                  <View
-                    style={{
-                      width: index === step ? 22 : 8,
-                      height: 8,
-                      borderRadius: 99,
-                      backgroundColor: index === step ? current.accent : c.line,
-                    }}
-                  />
-                </Pressable>
-              ))}
-            </View>
-          </Animated.View>
-        </View>
-
-        <Animated.View entering={FadeInUp.delay(120)}>
-          <PrimaryButton
-            label={
-              step === STEPS.length - 1
-                ? 'Seni tanıyalım'
-                : 'askNotify' in current && current.askNotify
-                  ? 'Bildirimi aç ve devam'
-                  : 'Devam'
-            }
-            onPress={() => void goNext()}
-          />
-          <Text style={{ color: c.muted, textAlign: 'center', marginTop: 10, fontSize: 12 }}>
-            {step === 0 ? 'Sola kaydırarak da ilerleyebilirsin.' : `${step + 1} / ${STEPS.length}`}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+        <View style={styles.head}>
+          <Text accessibilityRole="header" style={[type.title, { color: c.text, flex: 1 }]}>
+            UniMan
           </Text>
-        </Animated.View>
+          <TextButton label="Tanıtımı atla" onPress={onDone} />
+        </View>
+        <LineBoard marker={{ from: STEPS[step].id }} fill={{ from: STEPS[0].id }}>
+          {STEPS.map((item, index) => {
+            const active = index === step;
+            return (
+              <LineRow
+                key={item.id}
+                id={item.id}
+                node={index < step ? 'filled' : 'open'}
+                height={active ? 150 : 64}
+                line={index < STEPS.length - 1}
+                index={index}>
+                <View style={styles.icon}>
+                  <Ionicons name={item.icon} size={24} color={index <= step ? c.accent : c.muted} />
+                </View>
+                <LineItem
+                  title={item.title}
+                  size={active ? 'lead' : 'item'}
+                  faded={!active}
+                  onPress={() => setStep(index)}
+                />
+                {active ? (
+                  <Animated.View entering={revealed} style={{ paddingBottom: 30, marginTop: -4 }}>
+                    <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
+                  </Animated.View>
+                ) : null}
+              </LineRow>
+            );
+          })}
+        </LineBoard>
+      </ScrollView>
+      <View style={{ paddingHorizontal: PAGE_PADDING, paddingBottom: 12, gap: 4 }}>
+        <PrimaryButton label={STEPS[step].button} onPress={() => void next()} />
+        {last ? (
+          <View style={{ alignItems: 'center' }}>
+            <TextButton label="Şimdi değil" onPress={onDone} />
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
 }
+
+function Profile() {
+  const c = useColors();
+  const router = useRouter();
+  const profile = useAppStore((state) => state.profile);
+  const saveProfile = useAppStore((state) => state.saveProfile);
+  const [draft, setDraft] = useState(profile ?? emptyProfile());
+
+  const save = async () => {
+    const clean = cleanProfile(draft);
+    if (!clean) return;
+    await saveProfile(clean);
+    router.replace('/(tabs)');
+  };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: PAGE_PADDING, paddingTop: 12, paddingBottom: 24, gap: 18 }}>
+          <View style={{ gap: 6 }}>
+            <Text accessibilityRole="header" style={[type.title, { color: c.text }]}>
+              Seni tanıyalım
+            </Text>
+            <Text style={[type.body, { color: c.muted }]}>
+              Hesap açılmaz. Bu bilgiler yalnızca telefonunda kalır, sonra Ayarlar'dan değiştirebilirsin.
+            </Text>
+          </View>
+          <ProfileFields value={draft} onChange={setDraft} />
+          <PrimaryButton label="Kaydet ve başla" onPress={() => void save()} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: 12, paddingBottom: 34 },
+  // Satırın solunda, çizgiyle kenar arasında durur.
+  icon: { position: 'absolute', left: 30, top: -1 },
+});

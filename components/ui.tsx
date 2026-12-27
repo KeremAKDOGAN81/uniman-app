@@ -1,160 +1,159 @@
-import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
+  type PressableProps,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, {
-  FadeInDown,
-  interpolateColor,
-  LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import { Ionicons } from '@expo/vector-icons';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { palettes, type ThemeColors } from '@/constants/theme';
 import { type } from '@/constants/typography';
-import { cardRadius, eduCardShadow } from '@/lib/courseColor';
 import { hapticSelect } from '@/lib/haptics';
+import { glide } from '@/lib/motion';
 import { useAppStore } from '@/store/useAppStore';
+
+export const PAGE_PADDING = 20;
+
+export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function useColors(): ThemeColors {
   const theme = useAppStore((state) => state.theme);
   return palettes[theme];
 }
 
-export function Screen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const theme = useAppStore((state) => state.theme);
-  const progress = useSharedValue(theme === 'dark' ? 1 : 0);
-
-  useEffect(() => {
-    progress.value = withTiming(theme === 'dark' ? 1 : 0, { duration: 280 });
-  }, [progress, theme]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], [palettes.light.bg, palettes.dark.bg]),
-  }));
-
-  return (
-    <Animated.View style={[{ flex: 1, paddingHorizontal: 20, paddingTop: 8 }, animatedStyle, style]}>
-      {children}
-    </Animated.View>
-  );
-}
-
-export function Card({
-  children,
-  style,
-  animationDelay = 0,
-}: {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  animationDelay?: number;
-}) {
-  const c = useColors();
-  return (
-    <Animated.View
-      entering={FadeInDown.delay(animationDelay).duration(300).springify().damping(20).stiffness(240)}
-      layout={LinearTransition.duration(200)}
-      style={[
-        {
-          backgroundColor: c.card,
-          borderRadius: cardRadius,
-          padding: 16,
-          borderWidth: 1,
-          borderColor: c.line,
-          ...eduCardShadow,
-        },
-        style,
-      ]}>
-      {children}
-    </Animated.View>
-  );
-}
-
-export function Title({ children }: { children: ReactNode }) {
-  const c = useColors();
-  return <Text style={{ color: c.text, ...type.displayTitle }}>{children}</Text>;
-}
-
-export function Muted({ children }: { children: ReactNode }) {
-  const c = useColors();
-  return <Text style={{ color: c.muted, ...type.caption, fontWeight: '500' }}>{children}</Text>;
-}
-
-export function PrimaryButton({
-  label,
+/** Bütün dokunulabilir parçaların ortak davranışı: titreşim, basınca solma, erişilebilirlik. */
+export function Press({
   onPress,
-  disabled,
-}: {
-  label: string;
+  style,
+  children,
+  ...props
+}: Omit<PressableProps, 'style' | 'onPress' | 'children'> & {
   onPress: () => void;
-  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
 }) {
-  const c = useColors();
-  const scale = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      {...props}
       onPress={() => {
-        if (disabled) return;
         hapticSelect();
         onPress();
       }}
-      disabled={disabled}
-      onPressIn={() => {
-        scale.value = withSpring(0.97, { damping: 18, stiffness: 420 });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, { damping: 16, stiffness: 380 });
-      }}>
-      <Animated.View
-        style={[
-          {
-            backgroundColor: c.accent,
-            borderRadius: 14,
-            paddingVertical: 15,
-            alignItems: 'center',
-            opacity: disabled ? 0.45 : 1,
-          },
-          anim,
-        ]}>
-        <Text style={{ color: c.onAccent, fontSize: 16, fontWeight: '700' }}>{label}</Text>
-      </Animated.View>
+      style={({ pressed }) => [style, { opacity: props.disabled ? 0.5 : pressed ? 0.6 : 1 }]}>
+      {children}
     </Pressable>
   );
 }
 
-export function GhostButton({
+export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  const c = useColors();
+  return (
+    <Press onPress={onPress} disabled={disabled} style={[styles.primary, { backgroundColor: c.accent }]}>
+      <Text style={[type.button, { color: c.onAccent, textAlign: 'center' }]}>{label}</Text>
+    </Press>
+  );
+}
+
+/** Satır açılınca çıkan işlemler ve ikinci derecedeki düğmeler. */
+export function SoftButton({
   label,
+  accessibilityLabel,
   onPress,
   danger,
+  filled,
+  disabled,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   danger?: boolean;
+  filled?: boolean;
+  disabled?: boolean;
 }) {
   const c = useColors();
   return (
-    <Pressable
-      onPress={() => {
-        hapticSelect();
-        onPress();
-      }}
-      style={({ pressed }) => ({ paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
-      <Text style={{ color: danger ? c.danger : c.blue, fontSize: 14, fontWeight: '700' }}>{label}</Text>
-    </Pressable>
+    <Press
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={accessibilityLabel ?? label}
+      style={[styles.soft, { backgroundColor: filled ? c.accent : c.soft }]}>
+      <Text style={[type.buttonSmall, { color: filled ? c.onAccent : danger ? c.danger : c.text }]}>{label}</Text>
+    </Press>
+  );
+}
+
+export function TextButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Press onPress={onPress} hitSlop={8} style={styles.text}>
+      <Text style={[type.button, { color: c.accent }]}>{label}</Text>
+    </Press>
+  );
+}
+
+/** Boş ekran: ne olmadığını ve ne yapılacağını söyler, düğmesini verir. */
+export function Empty({
+  title,
+  body,
+  action,
+  onAction,
+}: {
+  title: string;
+  body?: string;
+  action?: string;
+  onAction?: () => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 8, alignItems: 'flex-start' }}>
+      <Text accessibilityRole="header" style={[type.lead, { color: c.text }]}>
+        {title}
+      </Text>
+      {body ? <Text style={[type.body, { color: c.muted }]}>{body}</Text> : null}
+      {action && onAction ? (
+        <View style={{ marginTop: 10 }}>
+          <PrimaryButton label={action} onPress={onAction} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>;
+}
+
+export function RoundButton({
+  icon,
+  label,
+  onPress,
+  filled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  filled?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Press
+      onPress={onPress}
+      accessibilityLabel={label}
+      style={[styles.round, filled ? { backgroundColor: c.accent } : null]}>
+      <Ionicons name={icon} size={filled ? 24 : 23} color={filled ? c.onAccent : c.text} />
+    </Press>
   );
 }
 
@@ -162,147 +161,259 @@ export function Chip({
   label,
   selected,
   onPress,
-  color,
+  disabled,
+  onLayout,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
-  color?: string;
+  disabled?: boolean;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const c = useColors();
-  const fill = color ?? c.accent;
-  const scale = useSharedValue(1);
-  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-
   return (
-    <Pressable
-      onPress={() => {
-        hapticSelect();
-        onPress();
-      }}
-      onPressIn={() => {
-        scale.value = withSpring(0.94, { damping: 18, stiffness: 420 });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, { damping: 16, stiffness: 380 });
-      }}>
-      <Animated.View
-        style={[
-          {
-            borderWidth: 1,
-            borderColor: selected ? fill : c.line,
-            backgroundColor: selected ? fill : c.bgElevated,
-            borderRadius: 999,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-          },
-          anim,
-        ]}>
-        <Text style={{ color: selected ? '#FFFFFF' : c.muted, fontWeight: '700', fontSize: 13 }}>{label}</Text>
-      </Animated.View>
-    </Pressable>
+    <Press
+      onPress={onPress}
+      onLayout={onLayout}
+      disabled={disabled}
+      accessibilityState={{ selected: Boolean(selected), disabled }}
+      style={[styles.chip, { backgroundColor: selected ? c.accent : c.soft }]}>
+      <Text style={[type.buttonSmall, { color: selected ? c.onAccent : c.text }]}>{label}</Text>
+    </Press>
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
-  const c = useColors();
-  const focused = useSharedValue(0);
-  const borderStyle = useAnimatedStyle(() => ({
-    borderColor: interpolateColor(focused.value, [0, 1], [c.line, c.accent]),
-  }));
+export type Option<K extends string | number> = { key: K; label: string; disabled?: boolean };
+
+/** Yana kayan seçenekler. Seçili olan hep görünür kalır; satır kenara kadar uzanır. */
+export function ChipRow<K extends string | number>({
+  options,
+  value,
+  onChange,
+  bleedLeft = true,
+}: {
+  options: readonly Option<K>[];
+  value: K | null;
+  onChange: (key: K) => void;
+  /** Çizginin yanındaki satırlarda sola taşmaz. */
+  bleedLeft?: boolean;
+}) {
+  const scroll = useRef<ScrollView>(null);
+  const revealed = useRef(false);
+  const places = useRef(new Map<K, { x: number; width: number }>());
+  const view = useRef({ x: 0, width: 0 });
+  const scrollNear = (x: number, animated: boolean) => {
+    // Android, kodla kaydırınca onScroll'u her zaman göndermiyor.
+    view.current.x = Math.max(0, x - 80);
+    scroll.current?.scrollTo({ x: view.current.x, animated });
+  };
+
+  // Seçim başka bir alandan da değişebilir; yeni seçilen ekran dışındaysa oraya kay.
+  useEffect(() => {
+    const place = value === null ? undefined : places.current.get(value);
+    if (!place) return;
+    const { x, width } = view.current;
+    if (place.x < x || place.x + place.width > x + width) scrollNear(place.x, true);
+  }, [value]);
 
   return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ color: c.muted, ...type.label }}>{label}</Text>
-      <Animated.View
-        style={[
-          {
-            backgroundColor: c.bgElevated,
-            borderRadius: 12,
-            borderWidth: 1.5,
-          },
-          borderStyle,
-        ]}>
-        <TextInput
-          placeholderTextColor={c.muted}
-          {...props}
-          onFocus={(event) => {
-            focused.value = withTiming(1, { duration: 180 });
-            props.onFocus?.(event);
+    <ScrollView
+      ref={scroll}
+      horizontal
+      scrollEventThrottle={32}
+      onScroll={(event) => {
+        view.current.x = event.nativeEvent.contentOffset.x;
+      }}
+      onLayout={(event) => {
+        view.current.width = event.nativeEvent.layout.width;
+      }}
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={{ marginRight: -PAGE_PADDING, marginLeft: bleedLeft ? -PAGE_PADDING : 0, flexGrow: 0 }}
+      contentContainerStyle={{ gap: 8, paddingRight: PAGE_PADDING, paddingLeft: bleedLeft ? PAGE_PADDING : 0 }}>
+      {options.map((option) => (
+        <Chip
+          key={option.key}
+          label={option.label}
+          disabled={option.disabled}
+          selected={option.key === value}
+          onPress={() => onChange(option.key)}
+          onLayout={(event) => {
+            const { x, width } = event.nativeEvent.layout;
+            places.current.set(option.key, { x, width });
+            if (option.key !== value || revealed.current) return;
+            revealed.current = true;
+            scrollNear(x, false);
           }}
-          onBlur={(event) => {
-            focused.value = withTiming(0, { duration: 180 });
-            props.onBlur?.(event);
-          }}
-          style={[
-            {
-              color: c.text,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              fontSize: 16,
-              includeFontPadding: false,
-            },
-            // Never force a custom font on Android TextInputs — breaks ğ/ş/ı glyphs & IME.
-            Platform.OS === 'ios' ? { fontFamily: type.body.fontFamily } : null,
-            props.style,
-          ]}
         />
-      </Animated.View>
+      ))}
+    </ScrollView>
+  );
+}
+
+export function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 7 }}>
+      <Text style={[type.label, { color: c.muted }]}>{label}</Text>
+      {children}
     </View>
   );
 }
 
-export function EmptyState({
-  title,
-  body,
-  emoji = '📭',
-  actionLabel,
-  onAction,
-}: {
-  title: string;
-  body: string;
-  emoji?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
+  const [focused, setFocused] = useState(false);
   return (
-    <Card style={{ alignItems: 'center', gap: 8 }}>
-      <Text style={{ fontSize: 36 }}>{emoji}</Text>
-      <Text style={{ color: c.text, fontSize: 16, fontFamily: type.bodyStrong.fontFamily, textAlign: 'center' }}>{title}</Text>
-      <Text style={{ color: c.muted, fontSize: 14, lineHeight: 20, textAlign: 'center', fontFamily: type.body.fontFamily }}>{body}</Text>
-      {actionLabel && onAction ? (
-        <View style={{ marginTop: 6, alignSelf: 'stretch' }}>
-          <PrimaryButton label={actionLabel} onPress={onAction} />
-        </View>
-      ) : null}
-    </Card>
+    <Labelled label={label}>
+      <TextInput
+        accessibilityLabel={label}
+        placeholderTextColor={c.muted}
+        selectionColor={c.accent}
+        {...props}
+        onFocus={(event) => {
+          setFocused(true);
+          props.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          props.onBlur?.(event);
+        }}
+        style={[
+          styles.input,
+          { color: c.text, backgroundColor: c.soft, borderColor: focused ? c.accent : c.soft },
+          // Android'de yazı alanına özel yazı tipi verilirse ğ/ş/ı ve klavye önerileri bozuluyor.
+          Platform.OS === 'ios' ? { fontFamily: type.body.fontFamily } : null,
+          props.multiline ? { minHeight: 120, textAlignVertical: 'top' } : null,
+          style,
+        ]}
+      />
+    </Labelled>
   );
 }
 
-export function ThemeToggle() {
+/** Etiketi olmayan arama alanı; yazı varken temizleme düğmesi çıkar. */
+export function SearchField({
+  value,
+  onChangeText,
+  placeholder,
+}: {
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+}) {
   const c = useColors();
-  const theme = useAppStore((state) => state.theme);
-  const toggleTheme = useAppStore((state) => state.toggleTheme);
   return (
-    <Pressable
-      onPress={() => {
-        hapticSelect();
-        toggleTheme();
-      }}
-      style={({ pressed }) => ({
-        alignSelf: 'flex-start',
-        backgroundColor: c.bgElevated,
-        borderWidth: 1,
-        borderColor: c.line,
-        borderRadius: 999,
-        paddingHorizontal: 12,
-        paddingVertical: 8,
-        opacity: pressed ? 0.8 : 1,
-      })}>
-      <Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>
-        {theme === 'light' ? 'Koyu tema' : 'Açık tema'}
-      </Text>
-    </Pressable>
+    <View style={{ justifyContent: 'center' }}>
+      <TextInput
+        accessibilityLabel={placeholder}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={c.muted}
+        selectionColor={c.accent}
+        returnKeyType="search"
+        style={[styles.input, { color: c.text, backgroundColor: c.soft, borderColor: c.soft, paddingRight: 46 }]}
+      />
+      {value ? (
+        <View style={{ position: 'absolute', right: 2 }}>
+          <RoundButton icon="close" label="Aramayı temizle" onPress={() => onChangeText('')} />
+        </View>
+      ) : null}
+    </View>
   );
 }
+
+export type StripItem<K extends string> = {
+  key: K;
+  label: string;
+  number?: number;
+  /** Dersi olmayan gün. */
+  quiet?: boolean;
+  accessibilityLabel?: string;
+};
+
+/** Altında çizginin kısa bir parçası kayan seçenek şeridi: günler ve sayfa bölümleri. */
+export function Strip<K extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: StripItem<K>[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  const c = useColors();
+  const [slots, setSlots] = useState<Partial<Record<K, { x: number; width: number }>>>({});
+  const x = useSharedValue(0);
+  const width = useSharedValue(0);
+  const days = items.some((item) => item.number !== undefined);
+  const slot = slots[value];
+
+  useEffect(() => {
+    if (!slot) return;
+    const inset = days ? Math.max(0, (slot.width - 30) / 2) : 0;
+    const first = width.value === 0;
+    x.value = first ? slot.x + inset : withTiming(slot.x + inset, glide);
+    width.value = first ? slot.width - inset * 2 : withTiming(slot.width - inset * 2, glide);
+  }, [days, slot, width, x]);
+
+  const indicator = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }], width: width.value }));
+
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: days ? 0 : 22 }}>
+      {items.map((item) => {
+        const active = item.key === value;
+        return (
+          <Press
+            key={item.key}
+            accessibilityRole="tab"
+            accessibilityLabel={item.accessibilityLabel ?? item.label}
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(item.key)}
+            onLayout={(event) => {
+              const { x: left, width: wide } = event.nativeEvent.layout;
+              setSlots((all) => ({ ...all, [item.key]: { x: left, width: wide } }));
+            }}
+            style={[styles.strip, days ? { flex: 1, alignItems: 'center' } : null]}>
+            <Text
+              maxFontSizeMultiplier={1.2}
+              style={[
+                days ? type.label : type.item,
+                { color: active ? c.accent : c.muted, fontSize: days ? 13 : 18 },
+              ]}>
+              {item.label}
+            </Text>
+            {item.number !== undefined ? (
+              <Text
+                maxFontSizeMultiplier={1.2}
+                style={[type.item, { color: active ? c.accent : item.quiet ? c.muted : c.text, fontVariant: ['tabular-nums'] }]}>
+                {item.number}
+              </Text>
+            ) : null}
+          </Press>
+        );
+      })}
+      <Animated.View pointerEvents="none" style={[styles.indicator, { backgroundColor: c.accent }, indicator]} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  primary: { borderRadius: 14, paddingVertical: 15, paddingHorizontal: 20 },
+  text: { paddingVertical: 10 },
+  soft: { borderRadius: 11, paddingVertical: 11, paddingHorizontal: 14 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  chip: { borderRadius: 11, paddingVertical: 10, paddingHorizontal: 13 },
+  input: {
+    borderRadius: 13,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 16.5,
+    includeFontPadding: false,
+  },
+  strip: { paddingTop: 4, paddingBottom: 10 },
+  indicator: { position: 'absolute', left: 0, bottom: 0, height: 4, borderRadius: 2 },
+});

@@ -1,0 +1,43 @@
+# UniMan tasarım dili: Gün çizgisi
+
+27 Aralık 2026'da üç örnek arasından seçildi. Bu belge yeni ekran yaparken uyulacak kuralları tutar.
+
+## Fikir
+
+Öğrencinin günü tek bir çizgidir. Çizgi bütün sekmelerde ekranın aynı yerinde durur, üzerindeki işaret "şu an"ı ya da "şu anki değer"i gösterir.
+
+| Ekran | Çizgi neyi gösterir | İşaret |
+| --- | --- | --- |
+| Ana | Bugünün dersleri, süreleriyle orantılı; altında yaklaşanlar | Şu an |
+| Program | Seçilen gün; "Hafta" görünümünde bütün günler. Gün şeridi bugünden başlar, geçmiş gün göstermez | Bugünse şu an |
+| Hesap, AGNO | Harf notu cetveli; dersler notlarının yanında durur | Dönem ortalaması |
+| Hesap, Final | Kayıtlı dersler, finalden gereken puana göre sıralı | Seçili ders |
+| Notlar | Notlar, yeniden eskiye | Yok |
+| Takip, Hatırlatma | Sınav ve ödevler, tarih sırasıyla | Şu an |
+| Takip, Devamsızlık | Yatık kısa çizgi; her parça bir hak | Yok |
+| Tanıtım | Adımlar | Bulunulan adım |
+
+## Renk
+
+Tek vurgu rengi yeşildir. Kırmızı yalnızca silme ve dolan hak, turuncu yalnızca azalan hak için kullanılır. Değerler `constants/theme.ts` dosyasındadır; ekranlara renk kodu yazılmaz.
+
+## Yazı
+
+Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile değil, `constants/typography.ts` içindeki `type` ile seçilir. Android'de yazı alanlarına özel yazı tipi verilmez.
+
+## Kurallar
+
+- Kutu içinde kutu yok. İçerik zeminde durur, ayrımı boşluk ve çizgi yapar.
+- Ekranda tek dolu düğme olur; boş ekranda bu düğme boş ekranın kendi düğmesidir, sağ üstteki "+" sade kalır. Diğer işlemler, satıra dokununca açılan sade düğmelerdir.
+- Formlar sayfada açık durmaz, `Sheet` içinde alttan açılır. Klavye açıkken geri tuşu önce klavyeyi indirir.
+- Uyarı ve soru `Alert` ile değil, `lib/ask.ts` içindeki `ask` ile gösterilir. Android'in penceresi düğmeleri büyük harfe çevirir ve Türkçe harfleri bozar.
+- Yeni kayıt kaydedildiği yerde görünür: Program dersin gününe geçer, süzgeç kaydı saklıyorsa kalkar.
+- Emoji, büyük harfli etiket ve başlığın altında sayfa açıklaması yok. İkonlar tek renk Ionicons.
+- Boş ekran tek cümleyle ne yapılacağını söyler ve düğmesini verir.
+
+## Hareket
+
+- Hareket bir dokunuşa cevap verir: satır açılır, ders yeni notuna kayar, işaret yerine gider.
+- Süre ve eğriler `lib/motion.ts` dosyasındadır.
+- Sekme değişince işaret eski sekmedeki yerinden yenisine kayar.
+- Telefonda "hareketi azalt" açıksa geçişler oynatılmaz.

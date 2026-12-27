@@ -2,7 +2,6 @@ import type {
   AttendanceItem,
   Course,
   ExamTarget,
-  Note,
   Reminder,
   ReminderLeadHours,
   ScheduleItem,
@@ -12,6 +11,7 @@ import type {
 import { parseMissedDates } from '@/lib/attendance';
 import type { LetterScaleId } from '@/lib/gpa';
 import { isLetterScaleId } from '@/lib/gpa';
+import type { BackupNote } from '@/lib/noteImages';
 
 export const BACKUP_VERSION = 1;
 
@@ -28,7 +28,7 @@ export type UniManBackup = {
   reminders: Reminder[];
   examTargets: ExamTarget[];
   attendance: AttendanceItem[];
-  notes: Note[];
+  notes: BackupNote[];
 };
 
 function normalizeLeadHours(value: unknown): ReminderLeadHours {

@@ -36,19 +36,19 @@ export const LETTER_SCALE_PRESETS: {
   {
     id: 'yok',
     label: 'YÖK tipik',
-    hint: 'AA ≥ 90 · CC ≥ 70 · DD ≥ 60',
+    hint: 'AA en az 90, CC en az 70, DD en az 60',
     thresholds: [90, 85, 80, 75, 70, 65, 60, 50],
   },
   {
     id: 'strict',
     label: 'Sıkı',
-    hint: 'AA ≥ 93 · CC ≥ 73 · DD ≥ 63',
+    hint: 'AA en az 93, CC en az 73, DD en az 63',
     thresholds: [93, 88, 83, 78, 73, 68, 63, 53],
   },
   {
     id: 'lenient',
     label: 'Esnek',
-    hint: 'AA ≥ 87 · CC ≥ 67 · DD ≥ 57',
+    hint: 'AA en az 87, CC en az 67, DD en az 57',
     thresholds: [87, 82, 77, 72, 67, 62, 57, 47],
   },
 ];

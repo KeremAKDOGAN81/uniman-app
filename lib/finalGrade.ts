@@ -35,7 +35,8 @@ export function calculateRequiredFinal(input: {
     return { ok: false, error: "Yüzdeler toplamı 100'ü geçemez!" };
   }
 
-  const requiredFinal = Math.ceil((input.passing - yearPoints) / (finalWeight / 100));
+  // Küsurat hatası (50,000000001) puanı bir yukarı yuvarlamasın.
+  const requiredFinal = Math.ceil(Number(((input.passing - yearPoints) / (finalWeight / 100)).toFixed(6)));
   return {
     ok: true,
     yearPoints,
@@ -52,7 +53,7 @@ export function finalMessage(requiredFinal: number): {
   if (requiredFinal > 100) {
     return {
       tone: 'critical',
-      text: `Yıl içi notun yetmiyor — finalden en az ${requiredFinal} puan gerekir.`,
+      text: `Finalden 100 alsan da yetmiyor, ${requiredFinal} puan gerekiyor.`,
     };
   }
   if (requiredFinal > 75) {
@@ -75,6 +76,6 @@ export function finalMessage(requiredFinal: number): {
   }
   return {
     tone: 'passed',
-    text: 'Yıl içi notun geçmeye yetiyor — final şart değil.',
+    text: 'Yıl içi notun geçmeye yetiyor.',
   };
 }

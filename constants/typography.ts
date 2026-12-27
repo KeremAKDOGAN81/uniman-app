@@ -1,70 +1,42 @@
-import { Platform, TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
 
-/** Serif titles; system sans for body (full Turkish glyph coverage). */
+/** Ağırlık yazı tipi adıyla seçilir; `fontWeight` Android'de yanlış yazı tipine düşürür. */
 export const fonts = {
-  display: 'SourceSerif4_700Bold',
-  displayRegular: 'SourceSerif4_400Regular',
-  displaySemibold: 'SourceSerif4_600SemiBold',
-  body: Platform.select({ ios: 'System', android: 'sans-serif', default: 'System' }) as string,
-  bodyMedium: Platform.select({ ios: 'System', android: 'sans-serif-medium', default: 'System' }) as string,
-  bodySemibold: Platform.select({ ios: 'System', android: 'sans-serif-medium', default: 'System' }) as string,
-  bodyBold: Platform.select({ ios: 'System', android: 'sans-serif-medium', default: 'System' }) as string,
+  regular: 'HankenGrotesk_400Regular',
+  medium: 'HankenGrotesk_500Medium',
+  semibold: 'HankenGrotesk_600SemiBold',
+  bold: 'HankenGrotesk_700Bold',
 } as const;
 
+const style = (
+  fontFamily: string,
+  fontSize: number,
+  lineHeight: number,
+  letterSpacing = 0,
+  extra?: TextStyle
+): TextStyle => ({ fontFamily, fontSize, lineHeight, letterSpacing, includeFontPadding: false, ...extra });
+
+const digits: TextStyle = { fontVariant: ['tabular-nums'] };
+
 export const type = {
-  displayHero: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 34,
-    letterSpacing: -0.4,
-  } satisfies TextStyle,
-  displayTitle: {
-    fontFamily: fonts.display,
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: -0.3,
-  } satisfies TextStyle,
-  title: {
-    fontFamily: fonts.displaySemibold,
-    fontSize: 18,
-    lineHeight: 24,
-    letterSpacing: -0.2,
-  } satisfies TextStyle,
-  section: {
-    fontFamily: fonts.displaySemibold,
-    fontSize: 17,
-    lineHeight: 22,
-    letterSpacing: -0.2,
-  } satisfies TextStyle,
-  body: {
-    fontFamily: fonts.body,
-    fontSize: 15,
-    lineHeight: 22,
-  } satisfies TextStyle,
-  bodyStrong: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '700',
-  } satisfies TextStyle,
-  caption: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-  } satisfies TextStyle,
-  label: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 0.3,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  } satisfies TextStyle,
-  tab: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '600',
-  } satisfies TextStyle,
+  /** Ortalama ve final puanı. */
+  figure: style(fonts.bold, 64, 66, -3, digits),
+  title: style(fonts.bold, 34, 40, -1.1),
+  titleSoft: style(fonts.medium, 34, 40, -1.1),
+  /** Şu anki ders, boş ekran ve ders sayfası başlığı. */
+  lead: style(fonts.bold, 28, 32, -0.9),
+  sheetTitle: style(fonts.bold, 24, 30, -0.6),
+  item: style(fonts.semibold, 19, 24, -0.3),
+  itemSmall: style(fonts.semibold, 16.5, 21, -0.1),
+  body: style(fonts.regular, 16, 23),
+  small: style(fonts.regular, 15, 21),
+  smallStrong: style(fonts.semibold, 15, 21),
+  smallBold: style(fonts.bold, 15, 21),
+  time: style(fonts.regular, 14, 20, 0, digits),
+  timeStrong: style(fonts.bold, 14, 20, 0, digits),
+  label: style(fonts.medium, 14, 18),
+  button: style(fonts.semibold, 16, 21),
+  buttonSmall: style(fonts.semibold, 14.5, 19),
+  tab: style(fonts.medium, 12, 15),
+  tabStrong: style(fonts.semibold, 12, 15),
 } as const;

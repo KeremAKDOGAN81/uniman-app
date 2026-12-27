@@ -32,27 +32,3 @@ export function emojiForCourse(name: string): string {
   }
   return EMOJI_POOL[hash % EMOJI_POOL.length];
 }
-
-export function progressToneForColor(color: string): string {
-  const tones: Record<string, string> = {
-    '#0F3D68': '#0F766E',
-    '#1D4ED8': '#0369A1',
-    '#0F766E': '#15803D',
-    '#C2410C': '#B45309',
-    '#DC2626': '#C2410C',
-    '#0369A1': '#1D4ED8',
-    '#15803D': '#0F766E',
-    '#B45309': '#C2410C',
-  };
-  return tones[color] ?? '#0F766E';
-}
-
-export const eduCardShadow = {
-  shadowColor: '#0F172A',
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.04,
-  shadowRadius: 8,
-  elevation: 1,
-} as const;
-
-export const cardRadius = 16;

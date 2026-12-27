@@ -1,0 +1,43 @@
+import { mock } from 'node:test';
+
+import { stringifyBackup } from '@/lib/backup';
+import { useAppStore } from '@/store/useAppStore';
+import { resetFiles } from './expo-file-system.mjs';
+import { scheduled } from './expo-notifications.mjs';
+import { resetDatabase } from './expo-sqlite.mjs';
+
+const initialState = useAppStore.getState();
+
+export const app = () => useAppStore.getState();
+
+/** Uygulamayı kapatıp açar: bellek sıfırlanır, telefondaki veri kalır. */
+export async function restart() {
+  useAppStore.setState(initialState, true);
+  await app().hydrate();
+}
+
+/** Boş bir telefona yeni kurulum. */
+export async function newPhone() {
+  resetDatabase();
+  resetFiles();
+  scheduled.clear();
+  await restart();
+}
+
+export function setNow(localTime) {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['Date'], now: new Date(localTime) });
+}
+
+export function addClass(weekday, title, startTime, endTime, extra = {}) {
+  return app().addScheduleItem({ weekday, title, startTime, endTime, room: '', ...extra });
+}
+
+export function exportBackup(notes = app().notes) {
+  const { theme, profile, activeSemester, morningSummaryEnabled, letterScale } = app();
+  const { courses, schedule, reminders, examTargets, attendance } = app();
+  return stringifyBackup({
+    theme, profile, activeSemester, morningSummaryEnabled, letterScale,
+    courses, schedule, reminders, examTargets, attendance, notes,
+  });
+}

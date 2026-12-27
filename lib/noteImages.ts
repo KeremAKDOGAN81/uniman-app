@@ -1,0 +1,79 @@
+import { Directory, File, Paths } from 'expo-file-system';
+
+import type { Note } from '@/lib/types';
+
+const FOLDER = 'note-images';
+
+/** Yedek dosyasında fotoğrafın kendisi de taşınır. */
+export type BackupNote = Note & { imageData?: string };
+
+function imageFolder(): Directory {
+  return new Directory(Paths.document, FOLDER);
+}
+
+function isKept(uri: string): boolean {
+  return uri.startsWith(imageFolder().uri);
+}
+
+function newImageFile(extension: string): File {
+  const folder = imageFolder();
+  folder.create({ idempotent: true, intermediates: true });
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return new File(folder, `${id}${extension || '.jpg'}`);
+}
+
+/**
+ * Veritabanına tam adres değil "note-images/x.jpg" yazılır;
+ * iOS'ta uygulama güncellenince klasörün tam yolu değişir.
+ */
+export function toStoredImage(uri: string): string {
+  return isKept(uri) ? `${FOLDER}/${uri.split('/').pop()}` : uri;
+}
+
+export function fromStoredImage(stored: string): string {
+  return stored.startsWith(`${FOLDER}/`) ? new File(Paths.document, stored).uri : stored;
+}
+
+/** Galeri seçicinin geçici dosyasını kalıcı klasöre alır; dosya yoksa boş döner. */
+export function keepNoteImage(uri: string): string {
+  if (!uri) return '';
+  try {
+    const source = new File(uri);
+    if (!source.exists) return '';
+    if (isKept(uri)) return uri;
+    const target = newImageFile(source.extension);
+    source.copySync(target);
+    return target.uri;
+  } catch (error) {
+    // Kopyalanamazsa not yine kaydedilsin; sonraki açılışta tekrar denenir.
+    console.warn('Not fotoğrafı kopyalanamadı', error);
+    return uri;
+  }
+}
+
+export function deleteNoteImage(uri: string): void {
+  if (!uri || !isKept(uri)) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch (error) {
+    console.warn('Not fotoğrafı silinemedi', error);
+  }
+}
+
+export async function attachNoteImages(notes: Note[]): Promise<BackupNote[]> {
+  const result: BackupNote[] = [];
+  for (const note of notes) {
+    const file = note.imageUri ? new File(note.imageUri) : null;
+    result.push(file?.exists ? { ...note, imageData: await file.base64() } : note);
+  }
+  return result;
+}
+
+export function restoreNoteImage(note: BackupNote): string {
+  if (!note.imageData) return keepNoteImage(note.imageUri ?? '');
+  const file = newImageFile(/\.\w+$/.exec(note.imageUri ?? '')?.[0] ?? '');
+  file.create();
+  file.write(note.imageData, { encoding: 'base64' });
+  return file.uri;
+}

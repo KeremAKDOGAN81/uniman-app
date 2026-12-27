@@ -8,7 +8,7 @@ Offline-first student assistant for schedule, GPA, final targets, notes, and rem
 
 ## Highlights
 
-- **Campus Ink UI** — paper background, navy accent (`#0F3D68`), Source Serif titles, solid course cards.
+- **Day line UI** — the day runs along one line, and a marker on it shows the current time. White background, one green accent, Hanken Grotesk, dark theme. The rules are in [docs/tasarim-dili.md](docs/tasarim-dili.md) (Turkish).
 - **Bottom tab bar** — Home, Schedule, Calc, Notes, Track (`InkTabBar`).
 - **Home focused on today** — greeting + live/next class hero + **Today’s classes** list.
 - **Course hub** — open a class for notes, attendance, reminders, AGNO / final shortcuts.
@@ -49,7 +49,7 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`, `components/edu.tsx`.
+Key modules: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
 
 ## Backup
 

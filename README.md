@@ -8,7 +8,7 @@ Ders programını, AGNO'nu, final hedefini, notlarını ve hatırlatmalarını t
 
 ## Öne çıkanlar
 
-- **Campus Ink arayüzü:** kâğıt tonunda zemin, lacivert vurgu (`#0F3D68`), Source Serif başlıklar, düz renkli ders kartları.
+- **Gün çizgisi arayüzü:** gün tek bir çizgi olarak akar, üzerindeki işaret şu anı gösterir. Beyaz zemin, tek vurgu yeşil, Hanken Grotesk yazı tipi, koyu tema. Kurallar [docs/tasarim-dili.md](docs/tasarim-dili.md) dosyasında.
 - **Alt sekme çubuğu:** Ana Sayfa, Program, Hesap, Notlar, Takip (`InkTabBar`).
 - **Bugüne odaklı ana sayfa:** selamlama, şu anki veya sıradaki ders ve **Günün dersleri** listesi.
 - **Ders merkezi:** bir derse dokununca not, devamsızlık, hatırlatma ve AGNO / final kısayolları açılır.
@@ -49,7 +49,7 @@ Expo Router ekranları
   → expo-notifications (yalnızca yerel)
 ```
 
-Önemli modüller: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`, `components/edu.tsx`.
+Önemli modüller: `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
 
 ## Yedek
 

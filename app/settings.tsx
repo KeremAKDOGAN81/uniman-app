@@ -1,206 +1,164 @@
-import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Linking, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { BackupCard } from '@/components/BackupCard';
-import { Card, Chip, Field, GhostButton, Muted, PrimaryButton, Screen, Title, useColors } from '@/components/ui';
-import { LETTER_SCALE_PRESETS, type LetterScaleId } from '@/lib/gpa';
-import { isProfileComplete } from '@/lib/profile';
-import { sanitizePersonName } from '@/lib/personName';
+import { ProfileFields } from '@/components/forms/ProfileFields';
+import { BackupRows } from '@/components/BackupRows';
+import { Page, PageHeader } from '@/components/Page';
+import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
+import { Sheet, useSheet } from '@/components/Sheet';
+import { ChipRow, Field, PAGE_PADDING, PrimaryButton, RoundButton, useColors, type Option } from '@/components/ui';
+import { type } from '@/constants/typography';
+import { ask } from '@/lib/ask';
+import { cleanProfile } from '@/lib/cleanProfile';
+import { LETTER_SCALE_PRESETS } from '@/lib/gpa';
 import { ensureNotificationPermission } from '@/lib/notifications';
+import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
+import { useToast } from '@/lib/toast';
+import type { ThemeName } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
+
+const THEMES: Option<ThemeName>[] = [
+  { key: 'light', label: 'Açık' },
+  { key: 'dark', label: 'Koyu' },
+];
+
+const SCALES = LETTER_SCALE_PRESETS.map((preset) => ({ key: preset.id, label: preset.label }));
 
 export default function SettingsScreen() {
   const c = useColors();
   const router = useRouter();
   const theme = useAppStore((state) => state.theme);
-  const activeSemester = useAppStore((state) => state.activeSemester);
-  const morningSummaryEnabled = useAppStore((state) => state.morningSummaryEnabled);
-  const letterScale = useAppStore((state) => state.letterScale);
-  const setMorningSummaryEnabled = useAppStore((state) => state.setMorningSummaryEnabled);
-  const setLetterScale = useAppStore((state) => state.setLetterScale);
-  const setActiveSemester = useAppStore((state) => state.setActiveSemester);
-  const profile = useAppStore((state) => state.profile);
   const setTheme = useAppStore((state) => state.setTheme);
-  const saveProfile = useAppStore((state) => state.saveProfile);
-  const [firstName, setFirstName] = useState(profile?.firstName ?? '');
-  const [lastName, setLastName] = useState(profile?.lastName ?? '');
-  const [department, setDepartment] = useState(profile?.department ?? '');
-  const [university, setUniversity] = useState(profile?.university ?? '');
-  const [year, setYear] = useState(profile?.year ?? '');
-  const [semesterDraft, setSemesterDraft] = useState(activeSemester);
-  const [notifyStatus, setNotifyStatus] = useState<string | null>(null);
-  const [notifyDenied, setNotifyDenied] = useState(false);
+  const profile = useAppStore((state) => state.profile);
+  const semester = useAppStore((state) => state.activeSemester);
+  const letterScale = useAppStore((state) => state.letterScale);
+  const setLetterScale = useAppStore((state) => state.setLetterScale);
+  const morningSummary = useAppStore((state) => state.morningSummaryEnabled);
+  const setMorningSummary = useAppStore((state) => state.setMorningSummaryEnabled);
+  const resetIntro = useAppStore((state) => state.resetIntro);
+  const profileSheet = useSheet();
+  const semesterSheet = useSheet();
 
-  useEffect(() => {
-    setFirstName(profile?.firstName ?? '');
-    setLastName(profile?.lastName ?? '');
-    setDepartment(profile?.department ?? '');
-    setUniversity(profile?.university ?? '');
-    setYear(profile?.year ?? '');
-  }, [profile]);
-
-  useEffect(() => {
-    setSemesterDraft(activeSemester);
-  }, [activeSemester]);
-
-  const onSaveProfile = async () => {
-    const next = {
-      firstName: sanitizePersonName(firstName),
-      lastName: sanitizePersonName(lastName),
-      department: department.trim(),
-      university: university.trim(),
-      year: year.trim(),
-    };
-    if (!isProfileComplete(next)) {
-      Alert.alert('Eksik bilgi', 'Ad, soyad ve bölüm alanları zorunludur.');
+  const checkNotifications = async () => {
+    if (await ensureNotificationPermission()) {
+      useToast.getState().show('Bildirimler açık');
       return;
     }
-    setFirstName(next.firstName);
-    setLastName(next.lastName);
-    await saveProfile(next);
-    Alert.alert('Kaydedildi', 'Profil bilgilerin güncellendi.');
-  };
-
-  const onCheckNotify = async () => {
-    const ok = await ensureNotificationPermission();
-    setNotifyDenied(!ok);
-    setNotifyStatus(ok ? 'Bildirim izni açık' : 'Bildirim izni kapalı — Ayarlar’dan UniMan için aç');
-    if (!ok) {
-      Alert.alert('Bildirim kapalı', 'Telefon Ayarları → Uygulamalar → UniMan → Bildirimler.');
-    }
+    ask('Bildirimler kapalı', 'Hatırlatma alabilmek için telefon ayarlarından UniMan bildirimlerini aç.', [
+      { text: 'Şimdi değil', style: 'cancel' },
+      { text: 'Ayarları aç', onPress: () => void Linking.openSettings() },
+    ]);
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
-      <Screen>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={{ paddingBottom: 36, gap: 12 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          <Animated.View entering={FadeInDown.duration(280).springify()} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Title>Ayarlar</Title>
-              <Pressable onPress={() => router.back()} hitSlop={10}>
-                <Text style={{ color: c.blue, fontWeight: '700' }}>Kapat</Text>
-              </Pressable>
-            </View>
-            <Muted>Tema, profil, bildirim ve yedek burada.</Muted>
-          </Animated.View>
+    <Page
+      header={
+        <PageHeader
+          title="Ayarlar"
+          actions={<RoundButton icon="close" label="Kapat" onPress={() => router.back()} />}
+        />
+      }>
+      <View style={{ paddingHorizontal: PAGE_PADDING, gap: 34 }}>
+        <SettingsSection title="Sen">
+          <SettingsRow title={displayName(profile)} detail={profileSubtitle(profile) ?? undefined} onPress={() => profileSheet.show()} />
+        </SettingsSection>
 
-          <Card style={{ gap: 10 }} animationDelay={40}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Profil</Text>
-            <Muted>Ana sayfada görünen adın ve bölüm bilgilerin.</Muted>
-            <Field
-              label="Ad"
-              value={firstName}
-              onChangeText={setFirstName}
-              placeholder="Ad"
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              textContentType="none"
-            />
-            <Field
-              label="Soyad"
-              value={lastName}
-              onChangeText={setLastName}
-              placeholder="Soyad"
-              autoCapitalize="none"
-              autoCorrect={false}
-              spellCheck={false}
-              autoComplete="off"
-              textContentType="none"
-            />
-            <Field label="Bölüm" value={department} onChangeText={setDepartment} placeholder="Bölüm" autoCapitalize="words" />
-            <Field label="Üniversite" value={university} onChangeText={setUniversity} placeholder="Üniversite" autoCapitalize="words" />
-            <Field label="Sınıf" value={year} onChangeText={setYear} placeholder="2. sınıf" />
-            <PrimaryButton label="Profili kaydet" onPress={onSaveProfile} />
-          </Card>
+        <SettingsSection title="Not hesabı">
+          <SettingsRow title="Dönem" detail={semester} onPress={() => semesterSheet.show()} />
+          <View style={{ gap: 9 }}>
+            <Text style={[type.itemSmall, { color: c.text }]}>Harf notu sınırları</Text>
+            <ChipRow options={SCALES} value={letterScale} onChange={(next) => void setLetterScale(next)} />
+            <Text style={[type.small, { color: c.muted }]}>
+              {LETTER_SCALE_PRESETS.find((preset) => preset.id === letterScale)?.hint}
+            </Text>
+          </View>
+        </SettingsSection>
 
-          <Card style={{ gap: 10 }} animationDelay={90}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Dönem</Text>
-            <Muted>AGNO hesabı bu döneme göre filtrelenir. Yeni dersler bu döneme kaydedilir.</Muted>
-            <Field
-              label="Aktif dönem"
-              value={semesterDraft}
-              onChangeText={setSemesterDraft}
-              placeholder="2025-2026 Güz"
-            />
-            <PrimaryButton label="Dönemi kaydet" onPress={() => setActiveSemester(semesterDraft)} />
-          </Card>
+        <SettingsSection title="Görünüm">
+          <ChipRow options={THEMES} value={theme} onChange={(next) => void setTheme(next)} />
+        </SettingsSection>
 
-          <Card style={{ gap: 10 }} animationDelay={105}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Harf notu eşikleri</Text>
-            <Muted>100’lük nottan harf üretimi fakültelere göre değişir. Preset seç; AGNO eklerken buna göre hesaplanır.</Muted>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {LETTER_SCALE_PRESETS.map((preset) => (
-                <Chip
-                  key={preset.id}
-                  label={preset.label}
-                  selected={letterScale === preset.id}
-                  onPress={() => void setLetterScale(preset.id as LetterScaleId)}
-                />
-              ))}
-            </View>
-            <Muted>
-              {LETTER_SCALE_PRESETS.find((preset) => preset.id === letterScale)?.hint ?? ''}
-            </Muted>
-          </Card>
-
-          <Card style={{ gap: 10 }} animationDelay={120}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Görünüm</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip label="Açık" selected={theme === 'light'} onPress={() => setTheme('light')} />
-              <Chip label="Koyu" selected={theme === 'dark'} onPress={() => setTheme('dark')} />
-            </View>
-          </Card>
-
-          <Card style={{ gap: 10 }} animationDelay={140}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Bildirimler</Text>
-            <Muted>Ders ve sınav hatırlatmaları için sistem izni gerekir.</Muted>
-            <PrimaryButton label="Bildirim iznini kontrol et" onPress={onCheckNotify} />
-            {notifyStatus ? <Muted>{notifyStatus}</Muted> : null}
-            {notifyDenied ? (
-              <GhostButton label="Sistem ayarlarını aç" onPress={() => Linking.openSettings()} />
-            ) : null}
-            <View style={{ marginTop: 4 }}>
-              <Muted>Her sabah 07:30’da bugünkü ders özeti gönderilir.</Muted>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip
-                label="Sabah özeti açık"
-                selected={morningSummaryEnabled}
-                onPress={() => setMorningSummaryEnabled(true)}
+        <SettingsSection title="Bildirimler">
+          <SettingsRow
+            title="Sabah özeti"
+            detail="Her sabah 07.30'da günün dersleri"
+            end={
+              <Switch
+                accessibilityLabel="Sabah özeti"
+                value={morningSummary}
+                onValueChange={(next) => void setMorningSummary(next)}
+                trackColor={{ true: c.accent, false: c.line }}
+                thumbColor="#FFFFFF"
               />
-              <Chip
-                label="Sabah özeti kapalı"
-                selected={!morningSummaryEnabled}
-                onPress={() => setMorningSummaryEnabled(false)}
-              />
-            </View>
-          </Card>
+            }
+          />
+          <SettingsRow title="Bildirim izni" detail="Açık mı diye bak" onPress={() => void checkNotifications()} />
+        </SettingsSection>
 
-          <Card style={{ gap: 10 }} animationDelay={190}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Gizlilik</Text>
-            <Muted>Veriler yalnızca bu cihazda tutulur. Hesap yoktur.</Muted>
-            <GhostButton label="Gizlilik metnini aç" onPress={() => router.push('/privacy' as never)} />
-            <GhostButton
-              label="Tanıtımı göster"
-              onPress={async () => {
-                await useAppStore.getState().resetIntro();
-                router.replace('/onboarding' as never);
-              }}
-            />
-          </Card>
+        <SettingsSection title="Yedek">
+          <BackupRows />
+        </SettingsSection>
 
-          <Animated.View entering={FadeInDown.delay(240).duration(300).springify()}>
-            <BackupCard />
-          </Animated.View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Screen>
-    </SafeAreaView>
+        <SettingsSection title="Uygulama">
+          <SettingsRow title="Gizlilik" detail="Verilerin yalnızca bu telefonda durur" onPress={() => router.push('/privacy')} />
+          <SettingsRow
+            title="Tanıtımı yeniden izle"
+            onPress={() => void resetIntro().then(() => router.replace('/onboarding'))}
+          />
+        </SettingsSection>
+      </View>
+
+      <Sheet sheet={profileSheet} title="Bilgilerin">
+        <ProfileForm close={profileSheet.close} />
+      </Sheet>
+      <Sheet sheet={semesterSheet} title="Dönem">
+        <SemesterForm close={semesterSheet.close} />
+      </Sheet>
+    </Page>
+  );
+}
+
+function ProfileForm({ close }: { close: () => void }) {
+  const profile = useAppStore((state) => state.profile);
+  const saveProfile = useAppStore((state) => state.saveProfile);
+  const [draft, setDraft] = useState(profile ?? emptyProfile());
+
+  const save = async () => {
+    const clean = cleanProfile(draft);
+    if (!clean) return;
+    await saveProfile(clean);
+    useToast.getState().show('Bilgilerin güncellendi');
+    close();
+  };
+
+  return (
+    <>
+      <ProfileFields value={draft} onChange={setDraft} />
+      <PrimaryButton label="Değişiklikleri kaydet" onPress={() => void save()} />
+    </>
+  );
+}
+
+function SemesterForm({ close }: { close: () => void }) {
+  const c = useColors();
+  const semester = useAppStore((state) => state.activeSemester);
+  const setActiveSemester = useAppStore((state) => state.setActiveSemester);
+  const [draft, setDraft] = useState(semester);
+
+  const save = async () => {
+    await setActiveSemester(draft);
+    useToast.getState().show('Dönem değişti');
+    close();
+  };
+
+  return (
+    <>
+      <Field label="Dönemin adı" value={draft} onChangeText={setDraft} placeholder="2026-2027 Güz" />
+      <Text style={[type.small, { color: c.muted }]}>
+        Ortalama yalnızca bu dönemin notlarından hesaplanır, yeni notlar bu döneme yazılır.
+      </Text>
+      <PrimaryButton label="Dönemi kaydet" onPress={() => void save()} />
+    </>
   );
 }

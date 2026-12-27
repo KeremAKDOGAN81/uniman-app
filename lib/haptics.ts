@@ -12,11 +12,3 @@ export function hapticSuccess(): void {
   }
   Vibration.vibrate(20);
 }
-
-export function hapticWarning(): void {
-  if (Platform.OS === 'android') {
-    Vibration.vibrate([0, 24, 50, 24]);
-    return;
-  }
-  Vibration.vibrate(30);
-}

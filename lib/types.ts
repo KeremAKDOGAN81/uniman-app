@@ -53,8 +53,6 @@ export const COURSE_COLORS = [
   '#B45309',
 ] as const;
 
-export type CourseColor = (typeof COURSE_COLORS)[number];
-
 export type ScheduleItem = {
   id: number;
   weekday: Weekday;

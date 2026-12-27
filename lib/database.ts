@@ -2,6 +2,8 @@ import * as SQLite from 'expo-sqlite';
 
 import { isLetterGrade, pointsFromLetter } from '@/lib/gpa';
 import { parseMissedDates } from '@/lib/attendance';
+import { normalizeCourseName } from '@/lib/courseColor';
+import { fromStoredImage, toStoredImage } from '@/lib/noteImages';
 import type {
   AttendanceItem,
   Course,
@@ -58,6 +60,11 @@ function getDb(): SQLite.SQLiteDatabase {
     db = SQLite.openDatabaseSync('uniman.db');
   }
   return db;
+}
+
+/** Biri başarısız olursa içindeki hiçbir değişiklik kalmaz. */
+export async function withTransaction(task: () => Promise<void>): Promise<void> {
+  await getDb().withTransactionAsync(task);
 }
 
 export async function initDb(): Promise<void> {
@@ -635,7 +642,7 @@ export async function getNotes(): Promise<Note[]> {
     courseName: row.course_name ?? '',
     createdAt: row.created_at,
     pinned: Boolean((row as { pinned?: number }).pinned),
-    imageUri: (row as { image_uri?: string }).image_uri ?? '',
+    imageUri: fromStoredImage((row as { image_uri?: string }).image_uri ?? ''),
   }));
 }
 
@@ -649,8 +656,9 @@ export async function insertNote(input: {
   courseName?: string;
   pinned?: boolean;
   imageUri?: string;
+  createdAt?: string;
 }): Promise<Note> {
-  const createdAt = new Date().toISOString();
+  const createdAt = input.createdAt ?? new Date().toISOString();
   const courseName = input.courseName?.trim() ?? '';
   const pinned = input.pinned ? 1 : 0;
   const imageUri = input.imageUri?.trim() ?? '';
@@ -661,7 +669,7 @@ export async function insertNote(input: {
     courseName,
     createdAt,
     pinned,
-    imageUri
+    toStoredImage(imageUri)
   );
   return {
     id: Number(result.lastInsertRowId),
@@ -687,7 +695,7 @@ export async function updateNote(
     input.title,
     input.body,
     input.courseName?.trim() ?? '',
-    input.imageUri?.trim() ?? '',
+    toStoredImage(input.imageUri?.trim() ?? ''),
     id
   );
 }
@@ -812,6 +820,31 @@ export async function getUserProfile(): Promise<UserProfile | null> {
 
 export async function setUserProfile(profile: UserProfile): Promise<void> {
   await setSetting('profile', JSON.stringify(profile));
+}
+
+const COURSE_NAME_COLUMNS = [
+  ['courses', 'name'],
+  ['schedule', 'title'],
+  ['attendance', 'name'],
+  ['exam_targets', 'name'],
+  ['notes', 'course_name'],
+  ['reminders', 'course_name'],
+] as const;
+
+export async function renameCourseRows(from: string, to: string): Promise<void> {
+  const key = normalizeCourseName(from);
+  await withTransaction(async () => {
+    for (const [table, column] of COURSE_NAME_COLUMNS) {
+      const rows = await getDb().getAllAsync<{ id: number; name: string }>(
+        `SELECT id, ${column} AS name FROM ${table}`
+      );
+      for (const row of rows) {
+        // Türkçe büyük/küçük harf eşlemesi SQLite'ta yok, karşılaştırma burada yapılır.
+        if (normalizeCourseName(row.name) !== key) continue;
+        await getDb().runAsync(`UPDATE ${table} SET ${column} = ? WHERE id = ?`, to, row.id);
+      }
+    }
+  });
 }
 
 export async function wipeUserTables(): Promise<void> {

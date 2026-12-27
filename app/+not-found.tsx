@@ -1,19 +1,16 @@
-import { Link, Stack } from 'expo-router';
-import { Text } from 'react-native';
+import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 
-import { Screen, useColors } from '@/components/ui';
+import { Page } from '@/components/Page';
+import { Empty, PAGE_PADDING } from '@/components/ui';
 
 export default function NotFoundScreen() {
-  const c = useColors();
+  const router = useRouter();
   return (
-    <>
-      <Stack.Screen options={{ title: 'Bulunamadı' }} />
-      <Screen style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: c.text, fontSize: 20, fontWeight: '700' }}>Bu ekran yok.</Text>
-        <Link href="/" style={{ marginTop: 16, paddingVertical: 12 }}>
-          <Text style={{ color: c.accent, fontSize: 16, fontWeight: '600' }}>Ana sayfaya dön</Text>
-        </Link>
-      </Screen>
-    </>
+    <Page header={null}>
+      <View style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 60 }}>
+        <Empty title="Böyle bir ekran yok" action="Ana sayfaya dön" onAction={() => router.replace('/')} />
+      </View>
+    </Page>
   );
 }

@@ -1,0 +1,35 @@
+// Zamanlanan bildirimleri bellekte tutar; aynı kimlikle zamanlamak eskisinin yerine geçer (gerçekteki gibi).
+export const scheduled = new Map();
+let nextId = 0;
+
+export const AndroidImportance = { HIGH: 4 };
+export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' };
+export function setNotificationHandler() {}
+export async function setNotificationChannelAsync() {}
+export async function getPermissionsAsync() {
+  return { status: 'granted' };
+}
+export async function requestPermissionsAsync() {
+  return { status: 'granted' };
+}
+export async function scheduleNotificationAsync(request) {
+  const identifier = request.identifier ?? `bildirim-${++nextId}`;
+  scheduled.set(identifier, { ...request, identifier });
+  return identifier;
+}
+export async function cancelScheduledNotificationAsync(identifier) {
+  scheduled.delete(identifier);
+}
+
+/** Verilen anda (yerel saat) telefona düşecek bildirimlerin içerikleri. */
+export function deliveredAt(when) {
+  const at = new Date(when);
+  return [...scheduled.values()]
+    .filter(({ trigger }) => {
+      if (trigger.type === 'date') return new Date(trigger.date).getTime() === at.getTime();
+      const sameClock = trigger.hour === at.getHours() && trigger.minute === at.getMinutes();
+      if (trigger.type === 'daily') return sameClock;
+      return sameClock && trigger.weekday === at.getDay() + 1;
+    })
+    .map(({ content }) => content);
+}

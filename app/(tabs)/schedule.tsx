@@ -1,351 +1,243 @@
-import { useMemo, useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { CourseChipRow } from '@/components/CourseChipRow';
-import { SwipeTabShell } from '@/components/SwipeTabShell';
-import { WeekScheduleGrid } from '@/components/WeekScheduleGrid';
-import { TimePickerField } from '@/components/TimePickerField';
+import { ClassSheet, type ClassDraft } from '@/components/forms/ClassSheet';
+import { DayRows, LineItem } from '@/components/line/DayRows';
+import { LineBoard, LineRow, type LineMarker } from '@/components/line/LineBoard';
+import { Page, PageHeader } from '@/components/Page';
+import { useSheet } from '@/components/Sheet';
 import {
-  EduFormCard,
-  EduIconButton,
-  EduPageHeader,
-  EduTimelineClassCard,
-  EduWeekDateStrip,
-} from '@/components/edu';
-import {
-  Chip,
-  EmptyState,
-  Field,
-  GhostButton,
-  Muted,
-  PrimaryButton,
-  Screen,
+  Actions,
+  ChipRow,
+  Empty,
+  PAGE_PADDING,
+  Press,
+  RoundButton,
+  SoftButton,
+  Strip,
   useColors,
 } from '@/components/ui';
+import { CLASS_REMINDERS } from '@/constants/options';
+import { type } from '@/constants/typography';
+import { useClock } from '@/hooks/useClock';
 import { confirmDelete } from '@/lib/confirm';
-import { collectCourseNames, hasAttendanceForName, hasGradeForName } from '@/lib/courseCatalog';
-import { minutesFromClock, padTime, todayWeekday, formatDurationMinutes, getWeekDayStrip } from '@/lib/dates';
-import { useScrollToRef } from '@/hooks/useScrollToRef';
-import { useToast } from '@/lib/toast';
-import { hapticSuccess } from '@/lib/haptics';
+import { comingWeek, todayWeekday } from '@/lib/dates';
+import { buildDayLine, type DayLine } from '@/lib/dayLine';
+import type { RowDirection } from '@/lib/motion';
+import { warnNotificationsOff } from '@/lib/notifyWarning';
 import { shareSchedule } from '@/lib/shareSchedule';
-import {
-  WEEKDAYS,
-  type RemindHours,
-  type ScheduleItem,
-  type Weekday,
-} from '@/lib/types';
+import { WEEKDAYS, type RemindHours, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-const REMIND_OPTIONS: { hours: RemindHours; label: string }[] = [
-  { hours: 0, label: 'Yok' },
-  { hours: 1, label: '1 saat kala' },
-  { hours: 2, label: '2 saat kala' },
-  { hours: 3, label: '3 saat kala' },
-];
-
-function RemindRow({
-  value,
-  onChange,
-  label = 'Dersten önce hatırlat',
-}: {
-  value: RemindHours;
-  onChange: (hours: RemindHours) => void;
-  label?: string;
-}) {
-  const c = useColors();
-  return (
-    <View style={{ gap: 6 }}>
-      <Muted>{label}</Muted>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {REMIND_OPTIONS.map((option) => (
-          <Chip
-            key={option.hours}
-            label={option.label}
-            selected={value === option.hours}
-            color={c.blue}
-            onPress={() => onChange(option.hours)}
-          />
-        ))}
-      </ScrollView>
-    </View>
-  );
-}
-
-function WeekOverview({
-  schedule,
-  day,
-  onSelect,
-}: {
-  schedule: ScheduleItem[];
-  day: Weekday;
-  onSelect: (day: Weekday) => void;
-}) {
-  const days = getWeekDayStrip().map((item) => ({
-    key: item.key,
-    label: item.label,
-    dayNum: item.dayNum,
-    isToday: item.isToday,
-  }));
-  const counts = Object.fromEntries(
-    WEEKDAYS.map((item) => [item, schedule.filter((row) => row.weekday === item).length])
-  ) as Record<string, number>;
-  return <EduWeekDateStrip days={days} selected={day} onSelect={(k) => onSelect(k as Weekday)} counts={counts} />;
+function markerFor(line: DayLine, day: Weekday, label: string): LineMarker | null {
+  const { rows, marker } = line;
+  if (marker === null || rows.length === 0) return null;
+  if (marker === 'before') return { from: rows[0].key, offset: -10, label };
+  if (marker === 'after') return { from: `son-${day}`, label };
+  const at = rows.findIndex((row) => row.key === marker.row);
+  return { from: marker.row, to: rows[at + 1]?.key ?? `son-${day}`, ratio: marker.ratio, label };
 }
 
 export default function ScheduleScreen() {
   const c = useColors();
-  const toast = useToast((s) => s.show);
-  const scrollRef = useRef<ScrollView>(null);
-  const formRef = useRef<View>(null);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ gun?: Weekday; ekle?: string; istek?: string }>();
+  const now = useClock(15000);
   const schedule = useAppStore((state) => state.schedule);
-  const courses = useAppStore((state) => state.courses);
-  const attendance = useAppStore((state) => state.attendance);
-  const examTargets = useAppStore((state) => state.examTargets);
-  const notes = useAppStore((state) => state.notes);
-  const reminders = useAppStore((state) => state.reminders);
-  const addScheduleItem = useAppStore((state) => state.addScheduleItem);
-  const updateScheduleItem = useAppStore((state) => state.updateScheduleItem);
   const removeScheduleItem = useAppStore((state) => state.removeScheduleItem);
   const setClassReminder = useAppStore((state) => state.setClassReminder);
-  const ensureAttendanceForCourse = useAppStore((state) => state.ensureAttendanceForCourse);
-  const ensureGradeForCourse = useAppStore((state) => state.ensureGradeForCourse);
+  const sheet = useSheet<ClassDraft>();
+  const { show } = sheet;
 
-  const [day, setDay] = useState<Weekday>(todayWeekday() ?? 'Pazartesi');
-  const [viewMode, setViewMode] = useState<'day' | 'week'>('day');
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [startTime, setStartTime] = useState('09:00');
-  const [endTime, setEndTime] = useState('10:00');
-  const [room, setRoom] = useState('');
-  const [remindHours, setRemindHours] = useState<RemindHours>(0);
+  const today = todayWeekday(now) ?? 'Pazartesi';
+  const [day, setDay] = useState<Weekday>(today);
+  const [direction, setDirection] = useState<RowDirection>('down');
+  const [week, setWeek] = useState(false);
+  const [openKey, setOpenKey] = useState<string | null>(null);
 
-  useScrollToRef(scrollRef, formRef, editingId);
-
-  const courseSuggestions = useMemo(
-    () => collectCourseNames({ courses, schedule, attendance, examTargets, notes, reminders }),
-    [courses, schedule, attendance, examTargets, notes, reminders]
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const lines = useMemo(
+    () =>
+      Object.fromEntries(
+        WEEKDAYS.map((name) => [
+          name,
+          buildDayLine(
+            schedule.filter((item) => item.weekday === name),
+            name === today ? now : null
+          ),
+        ])
+      ) as Record<Weekday, DayLine>,
+    [schedule, today, now]
   );
+  const strip = comingWeek(now);
 
-  const dayItems = useMemo(
-    () => schedule.filter((item) => item.weekday === day),
-    [schedule, day]
-  );
-
-  const warnIfNoNotify = (hours: RemindHours, notified: boolean) => {
-    if (hours > 0 && !notified) {
-      Alert.alert('Kaydedildi, bildirim yok', "Bildirim iznini Ayarlar'dan UniMan için aç..");
-    }
+  const selectDay = (next: Weekday) => {
+    const order = strip.map((item) => item.key);
+    setDirection(order.indexOf(next) >= order.indexOf(day) ? 'down' : 'up');
+    setDay(next);
+    setWeek(false);
+    setOpenKey(null);
   };
 
-  const resetForm = () => {
-    setEditingId(null);
-    setTitle('');
-    setRoom('');
-    setRemindHours(0);
-    setStartTime('09:00');
-    setEndTime('10:00');
-    setFormOpen(false);
+  useEffect(() => {
+    if (params.gun && WEEKDAYS.includes(params.gun)) {
+      setDay(params.gun);
+      setWeek(false);
+      setOpenKey(null);
+    }
+  }, [params.gun, params.istek]);
+
+  useEffect(() => {
+    if (params.ekle) show({ weekday: todayWeekday() ?? 'Pazartesi' });
+  }, [params.ekle, show]);
+
+  const changeReminder = async (item: ScheduleItem, hours: RemindHours) => {
+    const { notified } = await setClassReminder(item.id, hours);
+    if (!notified) warnNotificationsOff();
   };
 
-  const offerCourseLinks = (courseName: string) => {
-    const missingGrade = !hasGradeForName(courseName, courses);
-    const missingAttendance = !hasAttendanceForName(courseName, attendance);
-    if (!missingGrade && !missingAttendance) return;
-
-    const actions: { text: string; onPress?: () => void; style?: 'cancel' | 'default' }[] = [
-      { text: 'Tamam', style: 'cancel' },
-    ];
-    if (missingGrade) {
-      actions.unshift({
-        text: "AGNO'ya ekle",
-        onPress: () => {
-          void ensureGradeForCourse(courseName).then(() => hapticSuccess());
-        },
-      });
-    }
-    if (missingAttendance) {
-      actions.unshift({
-        text: 'Devamsızlığa ekle',
-        onPress: () => {
-          void ensureAttendanceForCourse(courseName).then(() => hapticSuccess());
-        },
-      });
-    }
-
-    Alert.alert(`${courseName}`, 'Bu dersi diğer modüllere de bağlamak ister misin?', actions);
-  };
-
-  const onSave = async () => {
-    const name = title.trim();
-    if (!name || !startTime.trim() || !endTime.trim()) {
-      Alert.alert('Eksik bilgi', 'Ders adı ve saatleri doldur.');
-      return;
-    }
-    const start = padTime(startTime);
-    const end = padTime(endTime);
-    const startMin = minutesFromClock(start);
-    const endMin = minutesFromClock(end);
-    if (startMin === null || endMin === null) {
-      Alert.alert('Saat hatası', 'Başlangıç ve bitiş saatini seç.');
-      return;
-    }
-    if (endMin <= startMin) {
-      Alert.alert('Saat hatası', 'Bitiş saati başlangıçtan sonra olmalı.');
-      return;
-    }
-    const overlap = schedule.some((item) => {
-      if (item.weekday !== day) return false;
-      if (editingId !== null && item.id === editingId) return false;
-      const otherStart = minutesFromClock(item.startTime);
-      const otherEnd = minutesFromClock(item.endTime);
-      if (otherStart === null || otherEnd === null) return false;
-      return startMin < otherEnd && otherStart < endMin;
-    });
-    if (overlap) {
-      Alert.alert('Çakışma', 'Aynı günde bu saat aralığında başka bir ders var.');
-      return;
-    }
-    const payload = {
-      weekday: day,
-      title: name,
-      startTime: start,
-      endTime: end,
-      room: room.trim(),
-      remindHours,
-    };
-    if (editingId !== null) {
-      const result = await updateScheduleItem(editingId, payload);
-      warnIfNoNotify(remindHours, result.notified);
-    } else {
-      const result = await addScheduleItem(payload);
-      warnIfNoNotify(remindHours, result.notified);
-      offerCourseLinks(name);
-    }
-    const wasEditing = editingId !== null;
-    resetForm();
-    toast(wasEditing ? 'Ders güncellendi' : 'Derse eklendi');
-  };
-
-  const onEdit = (item: ScheduleItem) => {
-    setEditingId(item.id);
-    setDay(item.weekday);
-    setTitle(item.title);
-    setStartTime(item.startTime);
-    setEndTime(item.endTime);
-    setRoom(item.room);
-    setRemindHours(item.remindHours);
-    setFormOpen(true);
-  };
-
-  const onChangeReminder = async (id: number, hours: RemindHours) => {
-    const result = await setClassReminder(id, hours);
-    warnIfNoNotify(hours, result.notified);
-  };
-
-  return (
-    <SwipeTabShell tab="schedule">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Screen>
-          <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 36, gap: 14 }} showsVerticalScrollIndicator={false}>
-            <EduPageHeader
-              badge="Program"
-              title="Haftalık ders programı"
-              subtitle="Güne veya haftaya göre derslerini ekle, saatlerini düzenle ve dersten önce hatırlatma kur."
-              right={
-                schedule.length > 0 ? (
-                  <EduIconButton
-                    label="Program? payla?"
-                    onPress={() => shareSchedule(schedule)}
-                    symbol={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
-                  />
-                ) : null
+  const rows = (name: Weekday, scale: number, startIndex: number) => (
+    <DayRows
+      line={lines[name]}
+      scale={scale}
+      direction={direction}
+      startIndex={startIndex}
+      openKey={openKey}
+      onToggle={(key) => setOpenKey((last) => (last === key ? null : key))}>
+      {(item) => (
+        <>
+          <ChipRow
+            bleedLeft={false}
+            options={CLASS_REMINDERS}
+            value={item.remindHours}
+            onChange={(hours) => void changeReminder(item, hours)}
+          />
+          <Actions>
+            <SoftButton label="Düzenle" onPress={() => show({ weekday: item.weekday, item })} />
+            <SoftButton
+              label="Dersi aç"
+              onPress={() => router.push({ pathname: '/course', params: { name: item.title } })}
+            />
+            <SoftButton
+              label="Sil"
+              danger
+              onPress={() =>
+                confirmDelete(
+                  'Ders silinsin mi?',
+                  `${item.title}, ${item.weekday} ${item.startTime}`,
+                  () => removeScheduleItem(item.id)
+                )
               }
             />
+          </Actions>
+        </>
+      )}
+    </DayRows>
+  );
 
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Chip label="Gün" selected={viewMode === 'day'} color={c.blue} onPress={() => setViewMode('day')} />
-              <Chip label="Hafta" selected={viewMode === 'week'} color={c.blue} onPress={() => setViewMode('week')} />
-            </View>
+  const end = (name: Weekday, height: number, index: number, line: boolean) =>
+    lines[name].endTime ? (
+      <LineRow
+        key={`son-${name}`}
+        id={`son-${name}`}
+        left={lines[name].endTime ?? undefined}
+        height={height}
+        index={index}
+        line={line}
+        direction={direction}
+      />
+    ) : null;
 
-            {viewMode === 'week' ? (
-              <WeekScheduleGrid
-                schedule={schedule}
-                onSelectDay={(selected) => {
-                  setDay(selected);
-                  setViewMode('day');
-                }}
-              />
-            ) : (
-              <>
-            <WeekOverview schedule={schedule} day={day} onSelect={setDay} />
+  const dayLine = lines[day];
+  const empty = !week && dayLine.rows.length === 0;
+  const marked = week || day === today ? markerFor(lines[today], today, time) : null;
+  const fill = marked && lines[today].marker !== 'before' ? { from: lines[today].rows[0].key } : undefined;
 
-            {dayItems.length === 0 ? (
-              <EmptyState
-                emoji="📅"
-                title={`${day} günü ders yok`}
-                body="Aşağıdan ders adı, saat ve sınıf ekleyebilirsin. Ana sayfa bugünkü programı buradan okur."
-              />
-            ) : (
-              dayItems.map((item) => {
-                const start = minutesFromClock(item.startTime);
-                const end = minutesFromClock(item.endTime);
-                const mins = start !== null && end !== null && end > start ? end - start : 0;
-                const duration = formatDurationMinutes(mins);
-                return (
-                  <EduTimelineClassCard
-                    key={item.id}
-                    timeRange={`${item.startTime} - ${item.endTime}`}
-                    title={item.title}
-                    subtitle={item.room || 'Sınıf belirtilmedi'}
-                    duration={duration}
-                    tag={item.remindHours > 0 ? `${item.remindHours} saat kala` : undefined}
-                    color={item.color || c.accent}
-                    remindHours={item.remindHours}
-                    remindOptions={REMIND_OPTIONS}
-                    onRemindChange={(hours) => onChangeReminder(item.id, hours as RemindHours)}
-                    onEdit={() => onEdit(item)}
-                    onDelete={() => confirmDelete('Ders silinsin mi?', item.title, () => removeScheduleItem(item.id))}
+  return (
+    <Page
+      header={
+        <PageHeader
+          title="Program"
+          actions={
+            <>
+              {schedule.length > 0 ? (
+                <>
+                  <SoftButton
+                    label={week ? 'Gün' : 'Hafta'}
+                    onPress={() => {
+                      setWeek(!week);
+                      setOpenKey(null);
+                    }}
                   />
-                );
-              })
-            )}
-
-            <View ref={formRef}>
-            <EduFormCard
-              title={editingId !== null ? 'Dersi güncelle' : `${day} için ders ekle`}
-              collapsible
-              open={formOpen || editingId !== null}
-              onOpenChange={setFormOpen}
-              collapsedHint="Dokunarak formu aç — saat, sınıf ve hatırlatma ekle">
-              <Field
-                label="Ders adı"
-                value={title}
-                onChangeText={setTitle}
-                placeholder="Örn. Nesne Tabanlı Programlama"
-              />
-              {courseSuggestions.length > 0 ? (
-                <CourseChipRow names={courseSuggestions} selected={title} onSelect={setTitle} />
+                  <RoundButton icon="share-outline" label="Programı paylaş" onPress={() => void shareSchedule(schedule)} />
+                </>
               ) : null}
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <TimePickerField label="Başlangıç" value={startTime} onChange={setStartTime} />
-                <TimePickerField label="Biti?" value={endTime} onChange={setEndTime} />
-              </View>
-              <Field label="Sınıf / lab" value={room} onChangeText={setRoom} placeholder="B-204" />
-              <RemindRow value={remindHours} onChange={setRemindHours} label="Yeni ders eklerken hatırlat" />
-              <PrimaryButton
-                label={editingId !== null ? 'Kaydet' : 'Programa ekle'}
-                onPress={onSave}
+              <RoundButton icon="add" filled={!empty} label="Ders ekle" onPress={() => show({ weekday: day })} />
+            </>
+          }>
+          {week ? null : (
+            <View style={{ marginTop: 10 }}>
+              <Strip
+                items={strip.map((item) => ({
+                  key: item.key,
+                  label: item.label,
+                  number: item.dayNum,
+                  quiet: lines[item.key].rows.length === 0,
+                  accessibilityLabel: `${item.key} ${item.dayNum}`,
+                }))}
+                value={day}
+                onChange={selectDay}
               />
-              {editingId !== null ? <GhostButton label="Vazgeç" onPress={resetForm} /> : null}
-            </EduFormCard>
             </View>
-              </>
-            )}
-          </ScrollView>
-        </Screen>
-      </KeyboardAvoidingView>
-    </SwipeTabShell>
+          )}
+        </PageHeader>
+      }>
+      {empty ? (
+        <View key={day} style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 22 }}>
+          <Empty
+            title={schedule.length === 0 ? 'Programın boş' : `${day} günü ders yok`}
+            body={schedule.length === 0 ? 'İlk dersini ekle, haftan burada görünsün.' : undefined}
+            action="Ders ekle"
+            onAction={() => show({ weekday: day })}
+          />
+        </View>
+      ) : (
+        <LineBoard key={week ? 'hafta' : 'gun'} marker={marked} fill={fill}>
+          {week
+            ? WEEKDAYS.map((name, index) => (
+                <Fragment key={name}>
+                  <LineRow id={`gun-${name}`} height={44} index={index}>
+                    <Press onPress={() => selectDay(name)} accessibilityLabel={`${name} gününü aç`}>
+                      <Text style={[type.smallBold, { color: name === today ? c.accent : c.text }]}>{name}</Text>
+                    </Press>
+                  </LineRow>
+                  {lines[name].rows.length > 0 ? (
+                    <>
+                      {rows(name, 0.4, index)}
+                      {end(name, 56, index, index < 6)}
+                    </>
+                  ) : (
+                    <LineRow id={`bos-${name}`} height={52} index={index} line={index < 6}>
+                      <LineItem size="small" faded title="Ders yok" />
+                    </LineRow>
+                  )}
+                </Fragment>
+              ))
+            : (
+                <>
+                  {rows(day, 1, 0)}
+                  {end(day, 40, dayLine.rows.length, false)}
+                </>
+              )}
+        </LineBoard>
+      )}
+      <ClassSheet
+        sheet={sheet}
+        onSaved={(saved) => {
+          if (!week && saved !== day) selectDay(saved);
+        }}
+      />
+    </Page>
   );
 }

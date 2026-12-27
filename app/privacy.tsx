@@ -1,54 +1,50 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Card, Muted, Screen, Title, useColors } from '@/components/ui';
+import { Page, PageHeader } from '@/components/Page';
+import { PAGE_PADDING, RoundButton, useColors } from '@/components/ui';
+import { type } from '@/constants/typography';
+
+const SECTIONS = [
+  {
+    title: 'Veriler nerede?',
+    body: 'UniMan verilerini yalnızca bu telefonda, uygulamanın kendi veritabanında saklar. Hesap oluşturmaz, buluta göndermez.',
+  },
+  {
+    title: 'Bildirimler',
+    body: 'Ders ve sınav hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
+  },
+  {
+    title: 'Yedek',
+    body: 'Yedek dosyasını yalnızca sen oluşturur, paylaşır ve silersin.',
+  },
+  {
+    title: 'İletişim',
+    body: 'Soruların için GitHub Issues: github.com/KeremAKDOGAN81/uniman-app',
+  },
+];
 
 export default function PrivacyScreen() {
   const c = useColors();
   const router = useRouter();
-
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
-      <Screen>
-        <ScrollView contentContainerStyle={{ paddingBottom: 36, gap: 12 }} showsVerticalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Title>Gizlilik</Title>
-            <Pressable onPress={() => router.back()}>
-              <Text style={{ color: c.blue, fontWeight: '700' }}>Kapat</Text>
-            </Pressable>
+    <Page
+      header={
+        <PageHeader
+          title="Gizlilik"
+          actions={<RoundButton icon="close" label="Kapat" onPress={() => router.back()} />}
+        />
+      }>
+      <View style={{ paddingHorizontal: PAGE_PADDING, gap: 26 }}>
+        {SECTIONS.map((section) => (
+          <View key={section.title} style={{ gap: 4 }}>
+            <Text accessibilityRole="header" style={[type.item, { color: c.text }]}>
+              {section.title}
+            </Text>
+            <Text style={[type.body, { color: c.muted }]}>{section.body}</Text>
           </View>
-
-          <Card style={{ gap: 10 }}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Veriler nerede?</Text>
-            <Muted>
-              UniMan verilerinizi yalnızca bu cihazda, yerel SQLite veritabanında saklar. Hesap oluşturmaz,
-              buluta senkronize etmez.
-            </Muted>
-          </Card>
-
-          <Card style={{ gap: 10 }}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Bildirimler</Text>
-            <Muted>
-              Ders ve sınav hatırlatmaları cihazınızda yerel olarak zamanlanır. Bildirim içeriği sunucuya
-              gönderilmez.
-            </Muted>
-          </Card>
-
-          <Card style={{ gap: 10 }}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>Yedekleme</Text>
-            <Muted>
-              Dışa / içe aktarma tamamen sizin kontrolünüzdedir. Yedek dosyasını paylaşmak veya silmek size
-              aittir.
-            </Muted>
-          </Card>
-
-          <Card style={{ gap: 10 }}>
-            <Text style={{ color: c.text, fontWeight: '800', fontSize: 16 }}>İletişim</Text>
-            <Muted>Sorularınız için GitHub Issues: github.com/KeremAKDOGAN81/uniman-app</Muted>
-          </Card>
-        </ScrollView>
-      </Screen>
-    </SafeAreaView>
+        ))}
+      </View>
+    </Page>
   );
 }

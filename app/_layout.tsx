@@ -1,10 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
-import {
-  SourceSerif4_400Regular,
-  SourceSerif4_600SemiBold,
-  SourceSerif4_700Bold,
-  useFonts,
-} from '@expo-google-fonts/source-serif-4';
+import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400Regular';
+import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
+import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
+import { HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk/700Bold';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -14,6 +13,7 @@ import 'react-native-reanimated';
 import { palettes } from '@/constants/theme';
 import { configureNotifications } from '@/lib/notifications';
 import { useAppStore } from '@/store/useAppStore';
+import { AskHost } from '@/components/AskHost';
 import { ToastHost } from '@/components/ToastHost';
 
 export { ErrorBoundary } from 'expo-router';
@@ -47,9 +47,10 @@ export default function RootLayout() {
   const hydrate = useAppStore((state) => state.hydrate);
   const c = palettes[theme];
   const [fontsLoaded] = useFonts({
-    SourceSerif4_400Regular,
-    SourceSerif4_600SemiBold,
-    SourceSerif4_700Bold,
+    HankenGrotesk_400Regular,
+    HankenGrotesk_500Medium,
+    HankenGrotesk_600SemiBold,
+    HankenGrotesk_700Bold,
   });
 
   useEffect(() => {
@@ -126,6 +127,7 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
           </Stack>
           <ToastHost />
+          <AskHost />
         </OnboardingGate>
       </ThemeProvider>
     </View>

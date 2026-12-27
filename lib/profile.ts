@@ -21,7 +21,7 @@ export function displayName(profile: UserProfile | null): string {
 export function profileSubtitle(profile: UserProfile | null): string | null {
   if (!profile) return null;
   const parts = [profile.department.trim(), profile.university.trim(), profile.year.trim()].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 export function emptyProfile(): UserProfile {

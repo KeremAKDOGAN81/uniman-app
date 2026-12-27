@@ -9,12 +9,32 @@ export type MorningSummary = {
   firstClassTime: string | null;
 };
 
+const SUMMARY_HOUR = 7;
+const SUMMARY_MINUTE = 30;
+
+/** Önümüzdeki sabahların özetleri; her biri geleceği günün programına göre yazılır. */
+export function upcomingMorningSummaries(
+  schedule: ScheduleItem[],
+  reminders: Reminder[],
+  days: number,
+  now = new Date()
+): { at: Date; title: string; body: string }[] {
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate(), SUMMARY_HOUR, SUMMARY_MINUTE);
+  if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 1);
+  return Array.from({ length: days }, (_, offset) => {
+    const at = new Date(first);
+    at.setDate(first.getDate() + offset);
+    const { title, body } = buildMorningSummary(schedule, reminders, at);
+    return { at, title, body };
+  });
+}
+
 export function buildMorningSummary(
   schedule: ScheduleItem[],
   reminders: Reminder[],
   now = new Date()
 ): MorningSummary {
-  const today = todayWeekday();
+  const today = todayWeekday(now);
   if (!today) {
     return {
       title: 'Hafta sonu',
@@ -38,7 +58,6 @@ export function buildMorningSummary(
   }
 
   const { current, next } = pickNowAndNext(todays, now);
-  const focus = current ?? next ?? todays[0];
   const exam = findNextExam(reminders, now);
 
   const parts: string[] = [`Bugün ${todays.length} dersin var.`];

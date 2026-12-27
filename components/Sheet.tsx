@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { PAGE_PADDING, RoundButton, useColors } from '@/components/ui';
+import { type } from '@/constants/typography';
+import { settle } from '@/lib/motion';
+
+export type SheetHandle<T> = {
+  open: boolean;
+  /** Sayfanın hangi kayıt için açıldığı; kapanırken ekranda kalır. */
+  value: T | null;
+  /** Her açılışta artar; formun boş ya da yeni kayıtla başlaması için anahtar olur. */
+  turn: number;
+  show: (value?: T | null) => void;
+  /** `after`, sayfa tamamen kapandıktan sonra çalışır. */
+  close: (after?: () => void) => void;
+  onClosed: () => void;
+};
+
+export function useSheet<T = never>(): SheetHandle<T> {
+  const [state, setState] = useState<{ open: boolean; value: T | null; turn: number }>({
+    open: false,
+    value: null,
+    turn: 0,
+  });
+  const pending = useRef<(() => void) | undefined>(undefined);
+  const show = useCallback((value: T | null = null) => {
+    setState((last) => ({ open: true, value, turn: last.turn + 1 }));
+  }, []);
+  const close = useCallback((after?: () => void) => {
+    pending.current = after;
+    setState((last) => ({ ...last, open: false }));
+  }, []);
+  const onClosed = useCallback(() => {
+    pending.current?.();
+    pending.current = undefined;
+  }, []);
+  return { ...state, show, close, onClosed };
+}
+
+/** Alttan açılan sayfa. Bütün formlar burada durur. */
+export function Sheet<T>({
+  sheet,
+  title,
+  children,
+}: {
+  sheet: SheetHandle<T>;
+  title: string;
+  children: ReactNode;
+}) {
+  const { open, turn, close, onClosed } = sheet;
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const [mounted, setMounted] = useState(open);
+  const progress = useSharedValue(0);
+
+  if (open && !mounted) setMounted(true);
+
+  const finish = useCallback(() => {
+    setMounted(false);
+    onClosed();
+  }, [onClosed]);
+  const dismiss = useCallback(() => close(), [close]);
+  // Yazarken geri tuşu ya da boşluğa dokunma yazılanı silmesin; önce klavye iner.
+  const back = useCallback(() => {
+    if (Keyboard.isVisible()) Keyboard.dismiss();
+    else close();
+  }, [close]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    if (open) {
+      progress.value = withTiming(1, settle);
+      return;
+    }
+    progress.value = withTiming(0, { ...settle, duration: 220 }, (finished) => {
+      if (finished) scheduleOnRN(finish);
+    });
+  }, [finish, mounted, open, progress]);
+
+  const backdrop = useAnimatedStyle(() => ({ opacity: progress.value * 0.45 }));
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - progress.value) * height }] }));
+
+  if (!mounted) return null;
+
+  return (
+    <Modal
+      visible
+      transparent
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={back}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#000' }, backdrop]}>
+        <Pressable accessibilityLabel="Kapat" style={{ flex: 1 }} onPress={back} />
+      </Animated.View>
+      <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={[styles.bottom, { paddingTop: insets.top + 12 }]}>
+        <Animated.View
+          accessibilityViewIsModal
+          style={[styles.panel, { backgroundColor: c.sheet }, panel]}>
+          <View style={styles.head}>
+            <Text accessibilityRole="header" style={[type.sheetTitle, { color: c.text, flex: 1 }]}>
+              {title}
+            </Text>
+            <RoundButton icon="close" label="Kapat" onPress={dismiss} />
+          </View>
+          <ScrollView
+            key={turn}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            style={{ flexGrow: 0, flexShrink: 1 }}
+            contentContainerStyle={{ gap: 18, paddingHorizontal: PAGE_PADDING, paddingBottom: insets.bottom + 20 }}>
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  bottom: { flex: 1, justifyContent: 'flex-end' },
+  panel: { borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', flexShrink: 1 },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: PAGE_PADDING,
+    paddingRight: 10,
+    paddingTop: 14,
+    paddingBottom: 10,
+  },
+});

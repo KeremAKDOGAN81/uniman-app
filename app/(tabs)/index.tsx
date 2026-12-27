@@ -1,246 +1,215 @@
-import { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import {
-  EduHomeTopBar,
-  EduJoinHero,
-  EduSectionTitle,
-  greetingForHour,
-} from '@/components/edu';
-import { SwipeTabShell } from '@/components/SwipeTabShell';
-import { PrimaryButton, useColors } from '@/components/ui';
-import { hrefForSwipeTab } from '@/constants/swipeTabs';
+import { DayRows, LineItem } from '@/components/line/DayRows';
+import { LineBoard, LineRow, type LineMarker } from '@/components/line/LineBoard';
+import { Page, PageHeader } from '@/components/Page';
+import { Actions, PrimaryButton, RoundButton, SoftButton, TextButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { cardRadius, eduCardShadow } from '@/lib/courseColor';
-import {
-  formatDurationMinutes,
-  minutesFromClock,
-  minutesUntilEnd,
-  minutesUntilStart,
-  pickNowAndNext,
-  todayWeekday,
-} from '@/lib/dates';
-import { displayName, profileSubtitle } from '@/lib/profile';
+import { normalizeCourseName } from '@/lib/courseColor';
+import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput, todayWeekday } from '@/lib/dates';
+import { buildDayLine, dayLabel, dueLabel, nextClassDay, shortDuration } from '@/lib/dayLine';
+import { hapticSuccess } from '@/lib/haptics';
+import { recordAbsence } from '@/lib/recordAbsence';
+import type { Reminder } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
+
+const SCALE = 0.92;
+const SHOWN_REMINDERS = 4;
+
+function greeting(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'Günaydın';
+  if (hour >= 12 && hour < 18) return 'İyi günler';
+  return 'İyi akşamlar';
+}
 
 export default function HomeScreen() {
   const c = useColors();
+  const router = useRouter();
+  const now = useClock(15000);
   const schedule = useAppStore((state) => state.schedule);
   const reminders = useAppStore((state) => state.reminders);
+  const attendance = useAppStore((state) => state.attendance);
   const profile = useAppStore((state) => state.profile);
-  const router = useRouter();
-  const now = useClock(30000);
-  const today = todayWeekday();
-  const todaysClasses = useMemo(() => {
-    const rows = today ? schedule.filter((item) => item.weekday === today) : [];
-    return [...rows].sort((a, b) => (minutesFromClock(a.startTime) ?? 0) - (minutesFromClock(b.startTime) ?? 0));
-  }, [schedule, today]);
-  const { current, next } = pickNowAndNext(todaysClasses, now);
-  const openReminders = reminders.filter((item) => !item.done);
-  const greeting = useMemo(() => greetingForHour(now.getHours()), [now]);
+  const toggleReminder = useAppStore((state) => state.toggleReminder);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const toggle = (key: string) => setOpenKey((last) => (last === key ? null : key));
 
-  const joinedToday = useMemo(() => {
-    if (todaysClasses.length === 0) return 0;
-    if (current) {
-      const idx = todaysClasses.indexOf(current);
-      return idx >= 0 ? idx + 1 : todaysClasses.length;
-    }
-    if (next) {
-      const idx = todaysClasses.indexOf(next);
-      return idx >= 0 ? idx : 1;
-    }
-    return todaysClasses.length;
-  }, [todaysClasses, current, next]);
+  const weekday = todayWeekday(now);
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const line = useMemo(
+    () => buildDayLine(schedule.filter((item) => item.weekday === weekday), now),
+    [schedule, weekday, now]
+  );
+  const nextDay = useMemo(() => nextClassDay(schedule, now), [schedule, now]);
+  const upcoming = useMemo(
+    () =>
+      reminders
+        .filter((item) => !item.done && isUpcoming(item.dueAt, now))
+        .sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
+    [reminders, now]
+  );
 
-  const hero = useMemo(() => {
-    if (current) {
-      const left = minutesUntilEnd(current, now) ?? 0;
-      return {
-        title: `${current.title} — ${formatDurationMinutes(left)} kaldı`,
-        subtitle: current.room || 'Ders devam ediyor',
-        button: 'Derse git',
-        time: current.endTime,
-        action: () =>
-          router.push({ pathname: '/course', params: { name: current.title } } as never),
-      };
-    }
-    if (next) {
-      const until = minutesUntilStart(next, now) ?? 0;
-      return {
-        title: `${next.title} — ${formatDurationMinutes(until)} sonra`,
-        subtitle: next.room || 'Sıradaki ders',
-        button: 'Derse git',
-        time: next.startTime,
-        action: () =>
-          router.push({ pathname: '/course', params: { name: next.title } } as never),
-      };
-    }
-    if ((today === 'Cumartesi' || today === 'Pazar') && todaysClasses.length === 0) {
-      return {
-        title: 'Hafta sonu — program duruyor',
-        subtitle: schedule.length ? 'Pazartesi gelince burası dolacak' : 'İstersen Cumartesi dersi de ekleyebilirsin',
-        button: schedule.length ? 'Program' : 'Program kur',
-        time: null,
-        action: () => router.navigate(hrefForSwipeTab('schedule') as never),
-      };
-    }
-    if (todaysClasses.length === 0) {
-      return {
-        title: 'Bugün ders yok',
-        subtitle: today ? `${today} için program ekle` : 'Program ekle',
-        button: 'Ders ekle',
-        time: null,
-        action: () => router.navigate(hrefForSwipeTab('schedule') as never),
-      };
-    }
-    return {
-      title: 'Bugünkü dersler bitti',
-      subtitle: 'Yarın için hazırlan',
-      button: 'Program',
-      time: null,
-      action: () => router.navigate(hrefForSwipeTab('schedule') as never),
-    };
-  }, [current, next, today, todaysClasses.length, now, router, schedule.length]);
+  const first = line.rows[0];
+  const firstStart = first?.kind === 'class' ? minutesFromClock(first.item.startTime) : null;
+  let marker: LineMarker;
+  if (line.marker === null) marker = { from: 'simdi', label: time };
+  else if (line.marker === 'before') marker = { from: 'once', label: time };
+  else if (line.marker === 'after') marker = { from: 'son', label: time };
+  else {
+    const at = line.rows.findIndex((row) => typeof line.marker === 'object' && row.key === line.marker?.row);
+    marker = { from: line.rows[at].key, to: line.rows[at + 1]?.key ?? 'son', ratio: line.marker.ratio, label: time };
+  }
+
+  const openCourse = (name: string) => router.push({ pathname: '/course', params: { name } });
+  const today = toDateInput(now);
+
+  const shown = upcoming.slice(0, SHOWN_REMINDERS);
+  const continues = shown.length > 0 || nextDay !== null;
+  const beforeNextDay = nextDay ? shown.filter((item) => new Date(item.dueAt) < nextDay.date) : [];
+  const afterNextDay = shown.filter((item) => !beforeNextDay.includes(item));
+  /** Çizgi son satırda biter; altında bir şey yokken boşa uzamaz. */
+  const lastReminder = afterNextDay[afterNextDay.length - 1];
+
+  const reminderRow = (item: Reminder, index: number) => {
+    const due = dueLabel(item.dueAt, now);
+    const key = `hatirlatma-${item.id}`;
+    return (
+      <LineRow key={key} id={key} left={due.day} node="open" height={60} index={index} line={item !== lastReminder}>
+        <LineItem
+          size="small"
+          title={item.title}
+          detail={`${item.kind === 'sinav' ? 'Sınav' : 'Ödev'}, ${due.detail}`}
+          open={openKey === key}
+          onPress={() => toggle(key)}>
+          <Actions>
+            <SoftButton
+              label="Tamamlandı"
+              onPress={() => {
+                hapticSuccess();
+                void toggleReminder(item.id);
+              }}
+            />
+            <SoftButton label="Takipte aç" onPress={() => router.navigate('/(tabs)/track')} />
+          </Actions>
+        </LineItem>
+      </LineRow>
+    );
+  };
+
+  const nextDayRow = nextDay ? (
+    <LineRow
+      key="sonraki-gun"
+      id="sonraki-gun"
+      left={dayLabel(nextDay.date, now)}
+      node="open"
+      height={60}
+      index={line.rows.length + 1}
+      line={lastReminder !== undefined}>
+      <LineItem
+        size="small"
+        title={nextDay.label === 'Yarın' ? `${nextDay.items.length} ders` : `${nextDay.label}, ${nextDay.items.length} ders`}
+        detail={`İlk ders ${nextDay.items[0].startTime}, ${nextDay.items[0].title}`}
+        onPress={() =>
+          router.navigate({
+            pathname: '/(tabs)/schedule',
+            params: { gun: nextDay.items[0].weekday, istek: String(Date.now()) },
+          })
+        }
+      />
+    </LineRow>
+  ) : null;
+
 
   return (
-    <SwipeTabShell tab="index">
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 28, gap: 18 }} showsVerticalScrollIndicator={false}>
-        <EduHomeTopBar
-          greeting={greeting}
-          name={displayName(profile)}
-          subtitle={profileSubtitle(profile)}
-          notifyCount={openReminders.length}
-          onNotify={() => router.navigate(hrefForSwipeTab('track') as never)}
-          onSettings={() => router.push('/settings' as never)}
+    <Page
+      header={
+        <PageHeader
+          title={now.toLocaleDateString('tr-TR', { weekday: 'long' })}
+          soft={now.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })}
+          note={[greeting(now.getHours()), profile?.firstName.trim()].filter(Boolean).join(', ')}
+          actions={
+            <RoundButton icon="settings-outline" label="Ayarlar" onPress={() => router.push('/settings')} />
+          }
         />
-
-        <EduJoinHero
-          title={hero.title}
-          subtitle={hero.subtitle}
-          buttonLabel={hero.button}
-          statLabel={todaysClasses.length ? 'Bugünkü ders' : undefined}
-          statValue={todaysClasses.length ? `${joinedToday}/${todaysClasses.length}` : null}
-          timeLabel={hero.time}
-          onPress={hero.action}
-        />
-
-        {schedule.length === 0 ? (
-          <View
-            style={{
-              backgroundColor: c.card,
-              borderRadius: cardRadius,
-              padding: 18,
-              borderWidth: 1,
-              borderColor: c.line,
-              gap: 12,
-              ...eduCardShadow,
-            }}>
-            <Text style={{ color: c.text, ...type.section }}>İlk adım: programını kur</Text>
-            <Text style={{ color: c.muted, ...type.body, lineHeight: 21 }}>
-              Bugünkü derslerini ekle; ana sayfa buradan dolacak.
-            </Text>
-            <PrimaryButton
-              label="Programa ilk dersi ekle"
-              onPress={() => router.navigate(hrefForSwipeTab('schedule') as never)}
-            />
-          </View>
-        ) : (
-          <View style={{ gap: 10 }}>
-            <EduSectionTitle
-              title="Günün dersleri"
-              action="Program"
-              onAction={() => router.navigate(hrefForSwipeTab('schedule') as never)}
-            />
-            {todaysClasses.length === 0 ? (
-              <View
-                style={{
-                  backgroundColor: c.card,
-                  borderRadius: cardRadius,
-                  padding: 18,
-                  borderWidth: 1,
-                  borderColor: c.line,
-                  ...eduCardShadow,
-                }}>
-                <Text style={{ color: c.text, ...type.bodyStrong }}>Bugün için kayıt yok</Text>
-                <Text style={{ color: c.muted, ...type.body, marginTop: 6, lineHeight: 20 }}>
-                  Program sekmesinden {today ?? 'bu güne'} ders ekleyebilirsin.
-                </Text>
+      }>
+      <LineBoard marker={marker} fill={line.rows.length > 0 ? { from: line.marker === 'before' ? 'once' : first.key } : undefined}>
+        {line.rows.length === 0 ? (
+          <LineRow id="simdi" left={time} height={schedule.length === 0 ? 0 : 96} line={continues}>
+            {schedule.length === 0 ? (
+              <View style={{ gap: 8, marginTop: -5, paddingBottom: 34, alignItems: 'flex-start' }}>
+                <Text style={[type.lead, { color: c.text }]}>Programın boş</Text>
+                <Text style={[type.body, { color: c.muted }]}>Derslerini ekle, bugünün bu çizgide görünsün.</Text>
+                <View style={{ marginTop: 8 }}>
+                  <PrimaryButton
+                    label="Ders ekle"
+                    onPress={() =>
+                      router.navigate({ pathname: '/(tabs)/schedule', params: { ekle: String(Date.now()) } })
+                    }
+                  />
+                </View>
               </View>
             ) : (
-              todaysClasses.map((item, index) => {
-                const isLive = current?.id === item.id;
-                const isNext = !isLive && next?.id === item.id;
-                return (
-                  <Animated.View
-                    key={item.id}
-                    entering={FadeInDown.delay(40 * index).duration(320).springify()}>
-                    <Pressable
-                      onPress={() =>
-                        router.push({
-                          pathname: '/course',
-                          params: { name: item.title },
-                        } as never)
-                      }
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        backgroundColor: c.card,
-                        borderRadius: cardRadius,
-                        borderWidth: 1,
-                        borderColor: isLive ? c.accent : c.line,
-                        overflow: 'hidden',
-                        ...eduCardShadow,
-                      }}>
-                      <View style={{ width: 4, alignSelf: 'stretch', backgroundColor: item.color || c.accent }} />
-                      <View style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 14, gap: 4 }}>
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <Text style={{ color: c.accent, ...type.bodyStrong, fontSize: 13 }}>
-                            {item.startTime} – {item.endTime}
-                          </Text>
-                          {isLive ? (
-                            <View
-                              style={{
-                                backgroundColor: `${c.accent}14`,
-                                borderRadius: 999,
-                                paddingHorizontal: 8,
-                                paddingVertical: 3,
-                              }}>
-                              <Text style={{ color: c.accent, fontSize: 10, fontWeight: '800' }}>ŞİMDİ</Text>
-                            </View>
-                          ) : null}
-                          {isNext ? (
-                            <View
-                              style={{
-                                backgroundColor: c.bg,
-                                borderRadius: 999,
-                                paddingHorizontal: 8,
-                                paddingVertical: 3,
-                                borderWidth: 1,
-                                borderColor: c.line,
-                              }}>
-                              <Text style={{ color: c.muted, fontSize: 10, fontWeight: '800' }}>SIRADA</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                        <Text style={{ color: c.text, ...type.bodyStrong }} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        <Text style={{ color: c.muted, fontSize: 12 }} numberOfLines={1}>
-                          {item.room?.trim() ? item.room : 'Sınıf belirtilmedi'}
-                        </Text>
-                      </View>
-                      <Text style={{ color: c.muted, paddingRight: 12, fontSize: 16 }}>›</Text>
-                    </Pressable>
-                  </Animated.View>
-                );
-              })
+              <LineItem size="lead" title="Bugün ders yok" />
             )}
-          </View>
-        )}
-      </ScrollView>
-    </SwipeTabShell>
+          </LineRow>
+        ) : null}
+
+        {line.marker === 'before' && firstStart !== null ? (
+          <LineRow id="once" left={time} height={64}>
+            <LineItem size="small" title={`İlk ders ${shortDuration(firstStart - minutesOfDay(now))} sonra`} />
+          </LineRow>
+        ) : null}
+
+        <DayRows line={line} scale={SCALE} openKey={openKey} onToggle={toggle} live>
+          {(item) => {
+            const row = attendance.find((other) => normalizeCourseName(other.name) === normalizeCourseName(item.title));
+            const missed = row?.missedDates.includes(today);
+            return (
+              <Actions>
+                <SoftButton
+                  label="Not yaz"
+                  onPress={() =>
+                    router.navigate({
+                      pathname: '/(tabs)/notes',
+                      params: { ders: item.title, istek: String(Date.now()) },
+                    })
+                  }
+                />
+                <SoftButton
+                  label={missed ? `Yazıldı, ${(row?.limit ?? 0) - (row?.used ?? 0)} hak kaldı` : 'Devamsızlık ekle'}
+                  disabled={missed}
+                  onPress={() => void recordAbsence(item.title, today)}
+                />
+                <SoftButton label="Dersi aç" onPress={() => openCourse(item.title)} />
+              </Actions>
+            );
+          }}
+        </DayRows>
+
+        {line.rows.length > 0 ? (
+          <LineRow id="son" left={line.endTime ?? undefined} height={line.marker === 'after' ? 84 : 60} index={line.rows.length}
+            line={continues}>
+            {line.marker === 'after' ? (
+              <LineItem title="Bugünkü dersler bitti" detail={`Son dersin bitişi ${line.endTime}`} />
+            ) : null}
+          </LineRow>
+        ) : null}
+
+        {beforeNextDay.map((item, index) => reminderRow(item, line.rows.length + 1 + index))}
+        {nextDayRow}
+        {afterNextDay.map((item, index) => reminderRow(item, line.rows.length + 2 + index))}
+      </LineBoard>
+      {upcoming.length > SHOWN_REMINDERS ? (
+        <View style={{ paddingLeft: 100, alignItems: 'flex-start' }}>
+          <TextButton
+            label={`${upcoming.length - SHOWN_REMINDERS} hatırlatma daha`}
+            onPress={() => router.navigate('/(tabs)/track')}
+          />
+        </View>
+      ) : null}
+    </Page>
   );
 }

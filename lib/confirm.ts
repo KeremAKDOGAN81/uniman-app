@@ -1,11 +1,11 @@
-import { Alert } from 'react-native';
+import { ask } from '@/lib/ask';
 
 export function confirmDelete(
   title: string,
   message: string,
   onConfirm: () => void | Promise<void>
 ): void {
-  Alert.alert(title, message, [
+  ask(title, message, [
     { text: 'Vazgeç', style: 'cancel' },
     {
       text: 'Sil',
@@ -23,7 +23,7 @@ export function confirmAction(
   onConfirm: () => void | Promise<void>,
   confirmLabel = 'Devam'
 ): void {
-  Alert.alert(title, message, [
+  ask(title, message, [
     { text: 'Vazgeç', style: 'cancel' },
     {
       text: confirmLabel,

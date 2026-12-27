@@ -2,7 +2,6 @@ import { formatCountdown, formatDateTime, isUpcoming } from '@/lib/dates';
 import { computeGpa4, formatGpa } from '@/lib/gpa';
 import type { AttendanceItem, Course, Reminder } from '@/lib/types';
 import { weeklySummaryLine } from '@/lib/copy';
-import { WEEKDAYS } from '@/lib/types';
 
 export type WeeklySummary = {
   classCount: number;
@@ -62,7 +61,7 @@ export function computeWeeklySummary(input: {
 
 export function findNextExam(reminders: Reminder[], now = new Date()): NextExamInsight | null {
   const next = reminders
-    .filter((item) => !item.done && item.kind === 'sinav' && isUpcoming(item.dueAt))
+    .filter((item) => !item.done && item.kind === 'sinav' && isUpcoming(item.dueAt, now))
     .sort((a, b) => a.dueAt.localeCompare(b.dueAt))[0];
 
   if (!next) return null;
@@ -74,8 +73,4 @@ export function findNextExam(reminders: Reminder[], now = new Date()): NextExamI
     countdown: formatCountdown(next.dueAt, now),
     dateLabel: formatDateTime(next.dueAt),
   };
-}
-
-export function weekDayLabels(): string {
-  return WEEKDAYS.join(' – ');
 }

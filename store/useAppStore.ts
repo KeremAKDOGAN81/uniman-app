@@ -33,6 +33,7 @@ import {
   insertNote,
   insertReminder,
   insertScheduleItem,
+  renameCourseRows,
   setIntroDone,
   setOnboardingDone,
   setUserProfile,
@@ -49,17 +50,20 @@ import {
   updateScheduleReminder,
   setNotePinned,
   wipeUserTables,
+  withTransaction,
 } from '@/lib/database';
 import { isProfileComplete } from '@/lib/profile';
-import { colorForCourseName } from '@/lib/courseColor';
-import { hasAttendanceForName, hasGradeForName } from '@/lib/courseCatalog';
-import { letterFromScore, type LetterScaleId } from '@/lib/gpa';
-import { buildMorningSummary } from '@/lib/morningSummary';
+import { colorForCourseName, normalizeCourseName } from '@/lib/courseColor';
+import { hasAttendanceForName } from '@/lib/courseCatalog';
+import type { LetterScaleId } from '@/lib/gpa';
+import { upcomingMorningSummaries } from '@/lib/morningSummary';
+import { deleteNoteImage, keepNoteImage, restoreNoteImage } from '@/lib/noteImages';
 import {
-  cancelMorningSummaryNotification,
+  cancelMorningSummaries,
   cancelReminderNotification,
+  MORNING_SUMMARY_DAYS,
   scheduleClassReminderNotification,
-  scheduleMorningSummaryNotification,
+  scheduleMorningSummaries,
   scheduleReminderNotification,
 } from '@/lib/notifications';
 import { WEEKDAYS } from '@/lib/types';
@@ -108,7 +112,7 @@ type AppState = {
   addCourse: (input: {
     name: string;
     ects: number;
-    letter?: LetterGrade;
+    letter: LetterGrade;
     score100?: number | null;
   }) => Promise<void>;
   updateCourse: (
@@ -116,7 +120,7 @@ type AppState = {
     input: {
       name: string;
       ects: number;
-      letter?: LetterGrade;
+      letter: LetterGrade;
       score100?: number | null;
     }
   ) => Promise<void>;
@@ -199,7 +203,7 @@ type AppState = {
   removeNote: (id: number) => Promise<void>;
   toggleNotePinned: (id: number) => Promise<void>;
   ensureAttendanceForCourse: (name: string, limit?: number) => Promise<void>;
-  ensureGradeForCourse: (name: string, ects?: number) => Promise<void>;
+  renameCourseEverywhere: (from: string, to: string) => Promise<void>;
   importBackup: (raw: string) => Promise<void>;
 };
 
@@ -209,12 +213,146 @@ async function syncMorningSummary(input: {
   enabled: boolean;
 }) {
   if (!input.enabled) {
-    await cancelMorningSummaryNotification();
+    await cancelMorningSummaries();
     return;
   }
-  const summary = buildMorningSummary(input.schedule, input.reminders);
-  await scheduleMorningSummaryNotification({ title: summary.title, body: summary.body });
+  await scheduleMorningSummaries(
+    upcomingMorningSummaries(input.schedule, input.reminders, MORNING_SUMMARY_DAYS)
+  );
 }
+
+/** Listeler yeniden eskiye sıralı; aynı sıranın korunması için eskiden başlayarak eklenir. */
+function oldestFirst<T extends { id?: number }>(items: T[]): T[] {
+  return [...items].reverse().sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+}
+
+async function replaceAllData(data: UniManBackup, images: string[]): Promise<void> {
+  await wipeUserTables();
+  await setSetting('theme', data.theme);
+
+  if (data.profile && isProfileComplete(data.profile)) {
+    await setUserProfile(data.profile);
+    await setOnboardingDone(true);
+  }
+  if (data.activeSemester?.trim()) {
+    await persistActiveSemester(data.activeSemester);
+  }
+  if (typeof data.morningSummaryEnabled === 'boolean') {
+    await persistMorningSummaryEnabled(data.morningSummaryEnabled);
+  }
+  if (data.letterScale) {
+    await persistLetterScale(data.letterScale);
+  }
+
+  for (const course of oldestFirst(data.courses)) {
+    await insertCourse({
+      name: course.name,
+      ects: course.ects,
+      letter: course.letter,
+      score100: course.score100,
+      semester: course.semester,
+    });
+  }
+  for (const item of data.schedule) {
+    if (!WEEKDAYS.includes(item.weekday)) continue;
+    await insertScheduleItem({
+      weekday: item.weekday,
+      title: item.title,
+      startTime: item.startTime,
+      endTime: item.endTime,
+      room: item.room ?? '',
+      remindHours: item.remindHours,
+      color: colorForCourseName(item.title, data.schedule),
+    });
+  }
+  for (const target of oldestFirst(data.examTargets)) {
+    await insertExamTarget({
+      name: target.name,
+      yearPoints: target.yearPoints,
+      requiredFinal: target.requiredFinal,
+      passing: target.passing,
+      midtermScore: target.midtermScore,
+      midtermWeight: target.midtermWeight,
+      extras: target.extras,
+    });
+  }
+  for (const item of oldestFirst(data.attendance)) {
+    await insertAttendanceFull({
+      name: item.name,
+      used: item.used,
+      limit: item.limit,
+      missedDates: item.missedDates,
+    });
+  }
+  const notes = data.notes.map((note, index) => ({ ...note, imageUri: images[index] }));
+  for (const note of oldestFirst(notes)) {
+    await insertNote({
+      title: note.title,
+      body: note.body,
+      courseName: note.courseName ?? '',
+      imageUri: note.imageUri,
+      pinned: note.pinned,
+      createdAt: note.createdAt,
+    });
+  }
+  for (const reminder of data.reminders) {
+    const dueAt = new Date(reminder.dueAt);
+    if (Number.isNaN(dueAt.getTime())) continue;
+    const row = await insertReminder({
+      title: reminder.title,
+      kind: reminder.kind,
+      dueAt: dueAt.toISOString(),
+      notificationId: null,
+      courseName: reminder.courseName,
+      leadHours: reminder.leadHours,
+    });
+    if (reminder.done) {
+      await setReminderDone(row.id, true);
+    }
+  }
+}
+
+async function scheduleRestoredNotifications(schedule: ScheduleItem[], reminders: Reminder[]): Promise<void> {
+  for (const item of schedule) {
+    if (item.remindHours === 0) continue;
+    const notificationId = await scheduleClassReminderNotification({
+      title: item.title,
+      weekday: item.weekday,
+      startTime: item.startTime,
+      hoursBefore: item.remindHours,
+      room: item.room,
+    });
+    await updateScheduleReminder(item.id, item.remindHours, notificationId);
+  }
+  for (const reminder of reminders) {
+    const dueAt = new Date(reminder.dueAt);
+    if (reminder.done || dueAt.getTime() <= Date.now()) continue;
+    const notificationId = await scheduleReminderNotification({
+      title: reminder.title,
+      kind: reminder.kind,
+      dueAt,
+      leadHours: reminder.leadHours,
+    });
+    await updateReminderNotification(reminder.id, notificationId);
+  }
+}
+
+/** Eski sürümde geçici klasörde bırakılan not fotoğraflarını kalıcı klasöre alır. */
+async function rescueNoteImages(notes: Note[]): Promise<Note[]> {
+  const result: Note[] = [];
+  for (const note of notes) {
+    const imageUri = keepNoteImage(note.imageUri);
+    if (imageUri && imageUri !== note.imageUri) {
+      await updateNoteRow(note.id, { ...note, imageUri });
+      result.push({ ...note, imageUri });
+    } else {
+      result.push(note);
+    }
+  }
+  return result;
+}
+
+let hydrating: Promise<void> | null = null;
 
 async function loadAll() {
   const [courses, schedule, reminders, examTargets, attendance, notes, theme, onboardingDone, introDone, profile, activeSemester, morningSummaryEnabled, letterScale] =
@@ -269,15 +407,22 @@ export const useAppStore = create<AppState>((set, get) => ({
   morningSummaryEnabled: true,
   letterScale: 'yok',
 
-  hydrate: async () => {
-    await initDb();
-    const data = await loadAll();
-    set({ ...data, ready: true });
-    await syncMorningSummary({
-      schedule: data.schedule,
-      reminders: data.reminders,
-      enabled: data.morningSummaryEnabled,
+  hydrate: () => {
+    // Açılışta iki kez çağrılıyor; tablo güncellemeleri aynı anda iki kez çalışmamalı.
+    hydrating ??= (async () => {
+      await initDb();
+      const data = await loadAll();
+      const notes = await rescueNoteImages(data.notes);
+      set({ ...data, notes, ready: true });
+      await syncMorningSummary({
+        schedule: data.schedule,
+        reminders: data.reminders,
+        enabled: data.morningSummaryEnabled,
+      });
+    })().finally(() => {
+      hydrating = null;
     });
+    return hydrating;
   },
 
   refreshMorningSummary: async () => {
@@ -341,22 +486,20 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addCourse: async (input) => {
-    const letter = input.letter ?? letterFromScore(input.score100 ?? 0, get().letterScale);
     const course = await insertCourse({
       name: input.name,
       ects: input.ects,
-      letter,
+      letter: input.letter,
       score100: input.score100 ?? null,
     });
     set({ courses: [course, ...get().courses] });
   },
 
   updateCourse: async (id, input) => {
-    const letter = input.letter ?? letterFromScore(input.score100 ?? 0, get().letterScale);
     await updateCourseRow(id, {
       name: input.name,
       ects: input.ects,
-      letter,
+      letter: input.letter,
       score100: input.score100 ?? null,
     });
     set({ courses: await getCourses() });
@@ -674,12 +817,16 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   addNote: async (input) => {
-    const note = await insertNote(input);
+    const note = await insertNote({ ...input, imageUri: keepNoteImage(input.imageUri ?? '') });
     set({ notes: [note, ...get().notes] });
   },
 
   updateNote: async (id, input) => {
-    await updateNoteRow(id, input);
+    const current = get().notes.find((note) => note.id === id);
+    if (!current) return;
+    const imageUri = input.imageUri === undefined ? current.imageUri : keepNoteImage(input.imageUri);
+    await updateNoteRow(id, { ...input, imageUri });
+    if (imageUri !== current.imageUri) deleteNoteImage(current.imageUri);
     set({
       notes: get().notes.map((note) =>
         note.id === id
@@ -688,7 +835,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               title: input.title,
               body: input.body,
               courseName: input.courseName?.trim() ?? note.courseName,
-              imageUri: input.imageUri !== undefined ? input.imageUri : note.imageUri,
+              imageUri,
             }
           : note
       ),
@@ -696,7 +843,9 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   removeNote: async (id) => {
+    const current = get().notes.find((note) => note.id === id);
     await deleteNote(id);
+    if (current) deleteNoteImage(current.imageUri);
     set({ notes: get().notes.filter((note) => note.id !== id) });
   },
 
@@ -718,128 +867,49 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().addAttendance({ name: trimmed, limit });
   },
 
-  ensureGradeForCourse: async (name, ects = 5) => {
-    const trimmed = name.trim();
-    if (!trimmed || hasGradeForName(trimmed, get().courses)) return;
-    await get().addCourse({ name: trimmed, ects });
+  renameCourseEverywhere: async (from, to) => {
+    const name = to.trim();
+    const key = normalizeCourseName(from);
+    if (!name || !key) return;
+    const renamedIds = new Set(
+      get().schedule.filter((item) => normalizeCourseName(item.title) === key).map((item) => item.id)
+    );
+    await renameCourseRows(from, name);
+    set(await loadAll());
+    // Kurulu ders hatırlatmalarının metninde eski ad yazıyor.
+    for (const item of get().schedule) {
+      if (renamedIds.has(item.id) && item.remindHours > 0) await get().setClassReminder(item.id, item.remindHours);
+    }
+    await get().refreshMorningSummary();
   },
 
   importBackup: async (raw) => {
     const data: UniManBackup = parseBackup(raw);
-    for (const reminder of get().reminders) {
-      await cancelReminderNotification(reminder.notificationId);
-    }
-    for (const item of get().schedule) {
-      await cancelReminderNotification(item.notificationId);
-    }
-    await wipeUserTables();
-    await setSetting('theme', data.theme);
+    const previous = get();
+    const previousImages = new Set(previous.notes.map((note) => note.imageUri));
+    const images: string[] = [];
 
-    if (data.profile && isProfileComplete(data.profile)) {
-      await setUserProfile(data.profile);
-      await setOnboardingDone(true);
-    }
-
-    if (data.activeSemester?.trim()) {
-      await persistActiveSemester(data.activeSemester);
-    }
-    if (typeof data.morningSummaryEnabled === 'boolean') {
-      await persistMorningSummaryEnabled(data.morningSummaryEnabled);
-    }
-    if (data.letterScale) {
-      await persistLetterScale(data.letterScale);
-    }
-
-    for (const course of data.courses) {
-      await insertCourse({
-        name: course.name,
-        ects: course.ects,
-        letter: course.letter,
-        score100: course.score100,
-        semester: course.semester,
-      });
-    }
-    for (const item of data.schedule) {
-      if (!WEEKDAYS.includes(item.weekday)) continue;
-      const hours = item.remindHours === 1 || item.remindHours === 2 || item.remindHours === 3
-        ? item.remindHours
-        : 0;
-      let notificationId: string | null = null;
-      if (hours === 1 || hours === 2 || hours === 3) {
-        notificationId = await scheduleClassReminderNotification({
-          title: item.title,
-          weekday: item.weekday,
-          startTime: item.startTime,
-          hoursBefore: hours,
-          room: item.room ?? '',
-        });
-      }
-      await insertScheduleItem({
-        weekday: item.weekday,
-        title: item.title,
-        startTime: item.startTime,
-        endTime: item.endTime,
-        room: item.room ?? '',
-        remindHours: hours,
-        notificationId,
-        color: colorForCourseName(item.title, data.schedule),
-      });
-    }
-    for (const target of data.examTargets) {
-      await insertExamTarget({
-        name: target.name,
-        yearPoints: target.yearPoints,
-        requiredFinal: target.requiredFinal,
-        passing: target.passing,
-        midtermScore: target.midtermScore,
-        midtermWeight: target.midtermWeight,
-        extras: target.extras,
-      });
-    }
-    for (const item of data.attendance) {
-      await insertAttendanceFull({
-        name: item.name,
-        used: item.used,
-        limit: item.limit,
-        missedDates: item.missedDates,
-      });
-    }
-    for (const note of data.notes) {
-      await insertNote({
-        title: note.title,
-        body: note.body,
-        courseName: note.courseName ?? '',
-        imageUri: note.imageUri,
-        pinned: note.pinned,
-      });
-    }
-    for (const reminder of data.reminders) {
-      const dueAt = new Date(reminder.dueAt);
-      if (Number.isNaN(dueAt.getTime())) continue;
-      const leadHours = reminder.leadHours === 1 || reminder.leadHours === 24 ? reminder.leadHours : 0;
-      const notificationId =
-        !reminder.done && dueAt.getTime() > Date.now()
-          ? await scheduleReminderNotification({
-              title: reminder.title,
-              kind: reminder.kind,
-              dueAt,
-              leadHours,
-            })
-          : null;
-      const row = await insertReminder({
-        title: reminder.title,
-        kind: reminder.kind,
-        dueAt: dueAt.toISOString(),
-        notificationId,
-        courseName: reminder.courseName,
-        leadHours,
-      });
-      if (reminder.done) {
-        await setReminderDone(row.id, true);
-      }
+    try {
+      for (const note of data.notes) images.push(restoreNoteImage(note));
+      await withTransaction(() => replaceAllData(data, images));
+    } catch (error) {
+      images.filter((uri) => !previousImages.has(uri)).forEach(deleteNoteImage);
+      throw error;
     }
 
     set({ ...(await loadAll()), ready: true });
-    await get().refreshMorningSummary();
+
+    // Veri artık yerinde; buradan sonraki bir aksilik geri yüklemeyi başarısız saymamalı.
+    try {
+      for (const { notificationId } of [...previous.reminders, ...previous.schedule]) {
+        await cancelReminderNotification(notificationId);
+      }
+      [...previousImages].filter((uri) => !images.includes(uri)).forEach(deleteNoteImage);
+      await scheduleRestoredNotifications(get().schedule, get().reminders);
+      set(await loadAll());
+      await get().refreshMorningSummary();
+    } catch (error) {
+      console.warn('Yedekteki bildirimler kurulamadı', error);
+    }
   },
 }));

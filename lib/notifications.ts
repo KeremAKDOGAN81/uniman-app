@@ -4,7 +4,14 @@ import * as Notifications from 'expo-notifications';
 import type { RemindHours, ReminderKind, Weekday } from '@/lib/types';
 
 const CHANNEL_ID = 'uniman-reminders';
-export const MORNING_SUMMARY_NOTIFICATION_ID = 'uniman-morning-summary';
+/** v1.2.0'daki, her gün aynı metni tekrarlayan bildirim. */
+const LEGACY_MORNING_SUMMARY_ID = 'uniman-morning-summary';
+/** Uygulama hiç açılmazsa sabah özeti bu kadar gün daha gelir; her açılışta yenilenir. */
+export const MORNING_SUMMARY_DAYS = 14;
+
+function morningSummaryId(day: number): string {
+  return `uniman-morning-summary-${day}`;
+}
 
 const EXPO_WEEKDAY: Record<Weekday, number> = {
   Pazartesi: 2,
@@ -176,36 +183,30 @@ export async function cancelReminderNotification(id: string | null): Promise<voi
   }
 }
 
-export async function cancelMorningSummaryNotification(): Promise<void> {
-  await cancelReminderNotification(MORNING_SUMMARY_NOTIFICATION_ID);
+export async function cancelMorningSummaries(): Promise<void> {
+  await cancelReminderNotification(LEGACY_MORNING_SUMMARY_ID);
+  for (let day = 0; day < MORNING_SUMMARY_DAYS; day++) {
+    await cancelReminderNotification(morningSummaryId(day));
+  }
 }
 
-export async function scheduleMorningSummaryNotification(input: {
-  title: string;
-  body: string;
-  hour?: number;
-  minute?: number;
-}): Promise<string | null> {
+export async function scheduleMorningSummaries(
+  summaries: { at: Date; title: string; body: string }[]
+): Promise<void> {
   const allowed = await ensureNotificationPermission();
-  if (!allowed) return null;
+  if (!allowed) return;
 
-  await cancelMorningSummaryNotification();
-
-  const hour = input.hour ?? 7;
-  const minute = input.minute ?? 30;
-
-  return Notifications.scheduleNotificationAsync({
-    identifier: MORNING_SUMMARY_NOTIFICATION_ID,
-    content: {
-      title: input.title,
-      body: input.body,
-      sound: 'default',
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour,
-      minute,
-      channelId: CHANNEL_ID,
-    },
-  });
+  await cancelReminderNotification(LEGACY_MORNING_SUMMARY_ID);
+  for (const [day, summary] of summaries.entries()) {
+    // Aynı kimlikle zamanlamak eskisinin yerine geçer.
+    await Notifications.scheduleNotificationAsync({
+      identifier: morningSummaryId(day),
+      content: { title: summary.title, body: summary.body, sound: 'default' },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: summary.at,
+        channelId: CHANNEL_ID,
+      },
+    });
+  }
 }

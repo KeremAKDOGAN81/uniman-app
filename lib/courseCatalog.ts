@@ -100,16 +100,17 @@ export function buildCourseCatalog(input: CatalogInput): CourseCatalogEntry[] {
   }
 
   for (const note of input.notes) {
-    const label = note.courseName.trim() || note.title.trim();
-    const entry = ensure(label);
+    const entry = ensure(note.courseName);
     if (!entry) continue;
     entry.noteCount += 1;
   }
 
   for (const reminder of input.reminders) {
     if (reminder.done || reminder.kind !== 'sinav' || !isUpcoming(reminder.dueAt)) continue;
-    const label = reminder.courseName?.trim() || reminder.title;
-    const entry = ensure(label);
+    // Eski sürüm, dersi boş bırakılan sınavın başlığını ders adı olarak yazıyordu.
+    const course = normalizeCourseName(reminder.courseName);
+    if (course === normalizeCourseName(reminder.title) && !map.has(course)) continue;
+    const entry = ensure(reminder.courseName);
     if (!entry) continue;
     entry.upcomingExams += 1;
   }
@@ -121,6 +122,19 @@ export function collectCourseNames(input: CatalogInput): string[] {
   return buildCourseCatalog(input).map((entry) => entry.name);
 }
 
+/** Bu ders adını taşıyan kayıt sayısı (program, AGNO, devamsızlık, final, not, hatırlatma). */
+export function countCourseRecords(name: string, input: CatalogInput): number {
+  const key = normalizeCourseName(name);
+  return [
+    ...input.courses.map((item) => item.name),
+    ...input.schedule.map((item) => item.title),
+    ...input.attendance.map((item) => item.name),
+    ...input.examTargets.map((item) => item.name),
+    ...input.notes.map((item) => item.courseName),
+    ...input.reminders.map((item) => item.courseName),
+  ].filter((value) => normalizeCourseName(value) === key).length;
+}
+
 export function hasAttendanceForName(name: string, attendance: AttendanceItem[]): boolean {
   const key = normalizeCourseName(name);
   return attendance.some((item) => normalizeCourseName(item.name) === key);
@@ -129,12 +143,4 @@ export function hasAttendanceForName(name: string, attendance: AttendanceItem[])
 export function hasGradeForName(name: string, courses: Course[]): boolean {
   const key = normalizeCourseName(name);
   return courses.some((item) => normalizeCourseName(item.name) === key);
-}
-
-export function findCatalogEntry(
-  name: string,
-  catalog: CourseCatalogEntry[]
-): CourseCatalogEntry | undefined {
-  const key = normalizeCourseName(name);
-  return catalog.find((entry) => entry.normalized === key);
 }
