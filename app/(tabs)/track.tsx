@@ -23,7 +23,7 @@ const PANES: { key: Pane; label: string }[] = [
 ];
 
 export default function TrackScreen() {
-  const params = useLocalSearchParams<{ ders?: string; istek?: string }>();
+  const params = useLocalSearchParams<{ bolum?: Pane; istek?: string }>();
   const [pane, setPane] = useState<Pane>('hatirlatma');
   const now = useClock(60000);
   const courses = useTermCourses();
@@ -37,13 +37,10 @@ export default function TrackScreen() {
   const reminder = useSheet<ReminderDraft>();
   const attendance = useSheet<AttendanceDraft>();
   const absence = useSheet<number>();
-  const { show: showReminder } = reminder;
 
   useEffect(() => {
-    if (!params.ders) return;
-    setPane('hatirlatma');
-    showReminder({ courseId: Number(params.ders) });
-  }, [params.ders, params.istek, showReminder]);
+    if (params.bolum) setPane(params.bolum);
+  }, [params.bolum, params.istek]);
 
   return (
     <Page

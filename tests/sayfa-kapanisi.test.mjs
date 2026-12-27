@@ -42,3 +42,17 @@ test('eski kaydın bitmesi yeni açılan formu kapatmaz', () => {
   turns.closed();
   assert.deepEqual(asked, ['ilk', 'ikinci']);
 });
+
+test('formda yazılan bir şey varsa bilinir, yeni açılan form temiz başlar', () => {
+  const turns = createSheetTurns();
+  turns.open();
+  assert.equal(turns.hasTyped(), false);
+  turns.markTyped();
+  assert.equal(turns.hasTyped(), true);
+  const turn = turns.open();
+  assert.equal(turns.hasTyped(), false);
+  // Kaydedilen form kapanırken bir daha dokunmak soru çıkarmaz.
+  turns.markTyped();
+  turns.close(turn);
+  assert.equal(turns.hasTyped(), false);
+});

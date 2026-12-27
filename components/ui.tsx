@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Platform,
   Pressable,
@@ -261,8 +261,12 @@ export function Labelled({ label, children }: { label: string; children: ReactNo
   );
 }
 
+/** Alttan açılan sayfa, içindeki formda bir şey yazıldığını buradan öğrenir. */
+export const TypedContext = createContext<() => void>(() => {});
+
 export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   const c = useColors();
+  const markTyped = useContext(TypedContext);
   const [focused, setFocused] = useState(false);
   return (
     <Labelled label={label}>
@@ -271,6 +275,10 @@ export function Field({ label, style, ...props }: TextInputProps & { label: stri
         placeholderTextColor={c.muted}
         selectionColor={c.accent}
         {...props}
+        onChangeText={(text) => {
+          markTyped();
+          props.onChangeText?.(text);
+        }}
         onFocus={(event) => {
           setFocused(true);
           props.onFocus?.(event);

@@ -41,6 +41,8 @@ export default function HomeScreen() {
   const toggleReminder = useAppStore((state) => state.toggleReminder);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const toggle = (key: string) => setOpenKey((last) => (last === key ? null : key));
+  const openReminders = () =>
+    router.navigate({ pathname: '/(tabs)/track', params: { bolum: 'hatirlatma', istek: String(Date.now()) } });
 
   const weekday = todayWeekday(now);
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -101,7 +103,7 @@ export default function HomeScreen() {
                 void toggleReminder(item.id);
               }}
             />
-            <SoftButton label="Takipte aç" onPress={() => router.navigate('/(tabs)/track')} />
+            <SoftButton label="Takipte aç" onPress={openReminders} />
           </Actions>
         </LineItem>
       </LineRow>
@@ -220,7 +222,7 @@ export default function HomeScreen() {
         <View style={{ paddingLeft: 100, alignItems: 'flex-start' }}>
           <TextButton
             label={`${upcoming.length - SHOWN_REMINDERS} hatırlatma daha`}
-            onPress={() => router.navigate('/(tabs)/track')}
+            onPress={openReminders}
           />
         </View>
       ) : null}
