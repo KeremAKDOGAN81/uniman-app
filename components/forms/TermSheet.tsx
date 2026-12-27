@@ -77,11 +77,17 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
             { text: 'Vazgeç', style: 'cancel' },
             {
               text: 'Etkin yap',
-              onPress: () =>
-                void activateTerm(same.id).then(() => {
-                  toast(`${same.name} etkin`);
-                  close();
-                }),
+              onPress: async () => {
+                await activateTerm(same.id);
+                // Boş bırakılan tarih, dönemin kayıtlı tarihini silmez.
+                await updateTerm(same.id, {
+                  name: same.name,
+                  startsOn: startsOn ?? same.startsOn,
+                  endsOn: endsOn ?? same.endsOn,
+                });
+                toast(`${same.name} etkin`);
+                close();
+              },
             },
           ]
         );

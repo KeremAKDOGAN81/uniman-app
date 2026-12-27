@@ -164,12 +164,12 @@ function CourseGrade({
   const updateCourse = useAppStore((state) => state.updateCourse);
 
   const pick = (letter: LetterGrade) => {
+    onDone();
     // AKTS'siz not ortalamaya giremez; form ikisini birlikte ister.
     if (!course.credits) {
       sheet.show({ item: course, letter });
       return;
     }
-    onDone();
     // Harf elle seçilince 100'lük not artık onu göstermez.
     if (letter !== course.letter) void updateCourse(course.id, { letter, score100: null });
   };

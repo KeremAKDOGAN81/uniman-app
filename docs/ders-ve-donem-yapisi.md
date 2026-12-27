@@ -1,6 +1,6 @@
 # Ders ve dönem yapısı
 
-27 Aralık 2026. Durum: kodu yazıldı, emülatörde denenmesi bekliyor. Yol haritasındaki 1. aşamanın parçası. Uygulama planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
+27 Aralık 2026. Durum: uygulandı. Yol haritasındaki 1. aşamanın parçası. Uygulama planı: [ders-ve-donem-plani.md](ders-ve-donem-plani.md).
 
 ## Amaç
 
@@ -222,4 +222,6 @@ Genel ortalama ve hedef ortalama, kendi harf aralıkların, tatiller, devamsızl
 
 ## Denenen
 
-Tablolar 27 Aralık 2026'da örnek verilerle geçici bir SQLite veritabanında denendi: tekrar alınan ders, tarihsiz devamsızlık, ders silme, yarıda kesilen geçiş ve bozuk yedeğin geri alınması beklendiği gibi çalıştı. Telefonda henüz denenmedi.
+Tablolar 27 Aralık 2026'da örnek verilerle geçici bir SQLite veritabanında denendi: tekrar alınan ders, tarihsiz devamsızlık, ders silme, yarıda kesilen geçiş ve bozuk yedeğin geri alınması beklendiği gibi çalıştı.
+
+Aynı gün Android emülatöründe baştan sona denendi: ders, not, sınav, devamsızlık ve harf notu ekleme, dersi yeniden adlandırma, yeni dönem başlatma, dersi tekrar alma, arşivdeki derse not girme, eski dönemi etkin yapma, ders ve dönem silme, fotoğraflı notla birlikte yedek alıp temiz uygulamaya geri yükleme, koyu tema ve animasyonlar kapalıyken kullanım. iPhone'da denenmedi.

@@ -9,7 +9,7 @@ import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/co
 import { type } from '@/constants/typography';
 import { useTermCourses } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
-import { revealed, rowEnter, rowExit, rowLayout } from '@/lib/motion';
+import { revealed, rowEnter, rowExit, useRowLayout } from '@/lib/motion';
 import type { Absence, Course } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -47,6 +47,7 @@ export function AttendancePane({
 }) {
   const c = useColors();
   const courses = useTermCourses();
+  const rowLayout = useRowLayout();
   const absences = useAppStore((state) => state.absences);
   const [openId, setOpenId] = useState<number | null>(null);
 

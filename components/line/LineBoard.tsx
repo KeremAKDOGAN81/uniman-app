@@ -14,7 +14,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { glide, rowEnter, rowExit, rowLayout, settle, type RowDirection } from '@/lib/motion';
+import { glide, rowEnter, rowExit, settle, useRowLayout, type RowDirection } from '@/lib/motion';
 
 const LINE_X = 79;
 const CONTENT_X = 100;
@@ -207,6 +207,7 @@ export function LineRow({
 }) {
   const c = useColors();
   const board = useContext(BoardContext);
+  const rowLayout = useRowLayout();
   const labelled = Boolean(left);
   const removeRow = board?.removeRow;
 

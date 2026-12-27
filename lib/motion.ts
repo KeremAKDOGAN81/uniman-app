@@ -1,4 +1,12 @@
-import { Easing, FadeIn, FadeInDown, FadeInUp, FadeOut, LinearTransition } from 'react-native-reanimated';
+import {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  FadeOut,
+  LinearTransition,
+  useReducedMotion,
+} from 'react-native-reanimated';
 
 // Reanimated, telefonda "hareketi azalt" açıksa bu geçişleri kendiliğinden atlar.
 const inOut = Easing.bezier(0.76, 0, 0.24, 1);
@@ -8,9 +16,17 @@ const out = Easing.bezier(0.22, 1, 0.36, 1);
 export const glide = { duration: 440, easing: inOut };
 export const settle = { duration: 320, easing: out };
 
-export const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
+const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
 export const rowExit = FadeOut.duration(130);
 export const revealed = FadeIn.duration(220).delay(140);
+
+/**
+ * Satırın yer ve boy değişimi. "Hareketi azalt" açıkken Reanimated 4.5 büyüyen satırın kutusunu
+ * eski boyunda bırakıyor, açılan düğmeler görünüyor ama basılamıyor; o zaman geçiş hiç verilmez.
+ */
+export function useRowLayout() {
+  return useReducedMotion() ? undefined : rowLayout;
+}
 
 export type RowDirection = 'down' | 'up';
 
