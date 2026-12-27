@@ -6,7 +6,7 @@ import { Sheet, useSaving, useSheet } from '@/components/Sheet';
 import { Field, PrimaryButton, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { BackupError, stringifyBackup } from '@/lib/backup';
-import { openBackupFile, writeBackupFile } from '@/lib/backupFile';
+import { importBackupText, openBackupFile, writeBackupFile } from '@/lib/backupFile';
 import { confirmAction } from '@/lib/confirm';
 import { formatTurkishDay } from '@/lib/dates';
 import {
@@ -25,7 +25,6 @@ export function BackupRows() {
   const c = useColors();
   const pasteSheet = useSheet();
   const [paste, setPaste] = useState('');
-  const importBackup = useAppStore((state) => state.importBackup);
   const { folder, auto, next } = useAppStore((state) => state.backupPlan);
   const setBackupPlan = useAppStore((state) => state.setBackupPlan);
   const isAuto = auto && folder !== '';
@@ -36,6 +35,7 @@ export function BackupRows() {
   };
 
   const runImport = async (work: () => Promise<void>) => {
+    useToast.getState().show('Yedek yükleniyor');
     try {
       await pasteSheet.form.whileSaving(work);
       setPaste('');
@@ -84,7 +84,7 @@ export function BackupRows() {
     }
     if (state.notes.some((note) => note.imageUri)) useToast.getState().show('Yedek hazırlanıyor');
     const file = new File(Paths.cache, backupFileName('yedek'));
-    const missing = await writeBackupFile(file, state);
+    const missing = await writeBackupFile(file);
     const share = () =>
       Sharing.shareAsync(file.uri, { mimeType: 'application/octet-stream', dialogTitle: 'UniMan yedek' });
     if (missing === 0) {
@@ -102,7 +102,7 @@ export function BackupRows() {
       ask('Metin boş', 'Yedeğin metnini alana yapıştır.');
       return;
     }
-    confirmWipeThen(() => importBackup(paste));
+    confirmWipeThen(() => importBackupText(paste));
   };
 
   const onImportFile = async () => {

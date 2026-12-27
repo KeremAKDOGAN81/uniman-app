@@ -92,6 +92,37 @@ test('klasör seçilmediyse 3 ay sonra bir kez sorulur', async () => {
   assert.deepEqual(files(), ['uniman-otomatik-2027-04-01.uniman']);
 });
 
+test('açılış ve öne gelme aynı ana denk gelirse bir kez sorulur', async () => {
+  setNow('2027-01-01T10:00:00');
+  await restart();
+  await Promise.all([runAutoBackup(), runAutoBackup()]);
+  assert.deepEqual(questions(), ['Kayıtların yedeklensin mi?']);
+});
+
+test('yazarken kapanan uygulamanın yarım dosyası sonraki yedekte silinir', async () => {
+  const photo = new File(Paths.cache, 'tahta.jpg');
+  photo.write('tahta');
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: photo.uri });
+  setPicked(BELGELER);
+  await turnOnAutoBackup();
+  await press('Klasör seç');
+
+  setNow('2026-10-02T10:00:00');
+  const saving = backUpNow();
+  for (let i = 0; i < 50 && !app().backupPlan.writing; i++) await new Promise(setImmediate);
+  const { writing } = app().backupPlan;
+  await saving;
+  assert.equal(app().backupPlan.writing, '');
+  assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-yedek-2026-10-02.uniman']);
+
+  // Uygulama yazma bitmeden kapanmış olsaydı bu adres silinmeden kalırdı.
+  await app().setBackupPlan({ writing });
+  setNow('2026-10-03T10:00:00');
+  await restart();
+  await backUpNow();
+  assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-yedek-2026-10-03.uniman']);
+});
+
 test('kapatılınca ne yedek alınır ne sorulur', async () => {
   setPicked(BELGELER);
   await turnOnAutoBackup();
@@ -147,12 +178,12 @@ test('klasör silindiyse söylenir, yenisi seçilince yedek oraya alınır', asy
   assert.deepEqual(questions(), []);
 });
 
-test('telefonun dışındaki klasöre yedek alınmaz', async () => {
+test('bulut uygulamasının klasörüne yedek alınmaz', async () => {
   const bulut = 'content://com.ornek.bulut.documents/tree/kok';
   setPicked(bulut);
   await turnOnAutoBackup();
   await press('Klasör seç');
-  assert.deepEqual(questions(), ['Bu klasör telefonda değil']);
+  assert.deepEqual(questions(), ['Bu klasör kullanılamıyor']);
   assert.deepEqual(files(bulut), []);
   assert.equal(app().backupPlan.folder, '');
 });
@@ -168,4 +199,5 @@ test('klasörün adı adresinden okunur', () => {
   assert.equal(folderName(BELGELER), 'Documents');
   assert.equal(folderName(`${BELGELER}%2FOkul%20i%C5%9Fleri/`), 'Okul işleri');
   assert.equal(folderName('content://com.android.externalstorage.documents/tree/1234-5678%3A'), 'Hafıza kartı');
+  assert.equal(folderName('content://com.android.externalstorage.documents/tree/home%3A'), 'Belgeler');
 });

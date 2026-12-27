@@ -1,6 +1,8 @@
 import { File, FileMode } from 'expo-file-system';
 
-import { BackupError, stringifyBackup, type BackupSource } from '@/lib/backup';
+import { appendBytes } from '@/lib/appendBytes';
+import { BackupError, stringifyBackup } from '@/lib/backup';
+import { createQueue } from '@/lib/taskQueue';
 import { useAppStore } from '@/store/useAppStore';
 
 /*
@@ -12,23 +14,34 @@ import { useAppStore } from '@/store/useAppStore';
 const NEWLINE = 10;
 const CHUNK = 64 * 1024;
 
-/** Okunamayan fotoğraf yedeği durdurmaz; kaç tane olduğu döner. */
-export async function writeBackupFile(file: File, data: BackupSource): Promise<number> {
-  let missing = 0;
-  file.write(`${stringifyBackup(data, { withPhotos: true })}\n`);
-  for (const { imageUri } of data.notes) {
-    if (!imageUri) continue;
-    let photo = new Uint8Array();
-    try {
-      photo = await new File(imageUri).bytes();
-    } catch (error) {
-      console.warn('Not fotoğrafı yedeğe konamadı', error);
-      missing++;
+/** Geri yükleme eski fotoğrafları siler; o sırada yazılan yedek onları okuyamazdı. İkisi birbirini bekler. */
+const inTurn = createQueue();
+
+/** Telefondaki kayıtları dosyaya yazar. Okunamayan fotoğraf yedeği durdurmaz; kaç tane olduğu döner. */
+export function writeBackupFile(file: File): Promise<number> {
+  return inTurn(async () => {
+    const data = useAppStore.getState();
+    let missing = 0;
+    file.write(`${stringifyBackup(data, { withPhotos: true })}\n`);
+    for (const { imageUri } of data.notes) {
+      if (!imageUri) continue;
+      let photo = new Uint8Array();
+      try {
+        photo = await new File(imageUri).bytes();
+      } catch (error) {
+        console.warn('Not fotoğrafı yedeğe konamadı', error);
+        missing++;
+      }
+      appendBytes(file, new TextEncoder().encode(`${photo.length}\n`));
+      if (photo.length > 0) appendBytes(file, photo);
     }
-    file.write(`${photo.length}\n`, { append: true });
-    if (photo.length > 0) file.write(photo, { append: true });
-  }
-  return missing;
+    return missing;
+  });
+}
+
+/** Yazı olarak paylaşılan yedeği yükler; hata verirse telefondaki kayıtlar olduğu gibi kalır. */
+export function importBackupText(raw: string): Promise<void> {
+  return inTurn(() => useAppStore.getState().importBackup(raw));
 }
 
 /**
@@ -72,11 +85,12 @@ export function openBackupFile(file: File): () => Promise<void> {
     return photo.length > 0 ? photo : null;
   };
 
-  return async () => {
-    try {
-      await useAppStore.getState().importBackup(readLine(), nextPhoto);
-    } finally {
-      handle.close();
-    }
-  };
+  return () =>
+    inTurn(async () => {
+      try {
+        await useAppStore.getState().importBackup(readLine(), nextPhoto);
+      } finally {
+        handle.close();
+      }
+    });
 }

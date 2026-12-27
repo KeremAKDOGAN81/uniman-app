@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { BackupError } from '@/lib/backup';
+import { importBackupText } from '@/lib/backupFile';
 import { app, exportBackup, exportBackupFile, newPhone, restart, restoreFile } from './helpers/app.mjs';
 import { clearCache, Directory, File, makeUnreadable, moveContainer, Paths } from './helpers/expo-file-system.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
@@ -77,6 +78,43 @@ test('seçilen dosyanın geçici kopyası onay beklerken silinse de yedek yükle
   await newPhone();
   await restoreFile(bytes, clearCache);
   assert.equal(read(uriOf('Tahta')), 'tahta');
+});
+
+for (const [kind, restore] of [['dosyadan', restoreFile], ['metinden', (bytes) => importBackupText(Buffer.from(bytes).toString().split('\n')[0])]]) {
+  test(`yedek yazılırken ${kind} geri yükleme başlatılırsa ikisi de eksiksiz biter`, async () => {
+    await addNote('Gelen', pickedPhoto('gelen'));
+    const incoming = (await exportBackupFile()).bytes;
+    await newPhone();
+    const titles = ['Bir', 'İki', 'Üç', 'Dört'];
+    for (const title of titles) await addNote(title, pickedPhoto(title));
+
+    const backup = exportBackupFile();
+    const loading = restore(incoming);
+    const { bytes, missing } = await backup;
+    await loading;
+    assert.deepEqual(app().notes.map((note) => note.title), ['Gelen']);
+
+    assert.equal(missing, 0);
+    await newPhone();
+    await restoreFile(bytes);
+    assert.deepEqual(titles.map((title) => read(uriOf(title))), titles);
+  });
+}
+
+test('geri yükleme sürerken alınan yedekte yeni kayıtlar bulunur', async () => {
+  await addNote('Gelen', pickedPhoto('gelen'));
+  const incoming = (await exportBackupFile()).bytes;
+  await newPhone();
+  await addNote('Eski', pickedPhoto('eski'));
+
+  const loading = restoreFile(incoming);
+  const { bytes, missing } = await exportBackupFile();
+  await loading;
+
+  assert.equal(missing, 0);
+  await newPhone();
+  await restoreFile(bytes);
+  assert.equal(read(uriOf('Gelen')), 'gelen');
 });
 
 test('okunamayan fotoğraf yedeği durdurmaz, sayısı söylenir', async () => {

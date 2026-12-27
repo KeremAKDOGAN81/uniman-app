@@ -80,6 +80,11 @@ export class Directory extends Entry {
   }
 }
 
+function takeSpace(content) {
+  if (content.length > freeBytes) throw new Error('Yer kalmadı');
+  freeBytes -= content.length;
+}
+
 const unreadable = new Set();
 /** Dosya yerinde durur ama okunmaya çalışılınca hata verir. */
 export function makeUnreadable(uri) {
@@ -100,18 +105,24 @@ export class File extends Entry {
     fs.rmSync(toPath(this.uri));
   }
   async bytes() {
+    await new Promise(setImmediate);
     if (unreadable.has(this.uri)) throw new Error('Dosya okunamadı');
     return new Uint8Array(fs.readFileSync(toPath(this.uri)));
   }
   write(content, { append = false } = {}) {
-    if (content.length > freeBytes) throw new Error('Yer kalmadı');
-    freeBytes -= content.length;
-    fs.writeFileSync(toPath(this.uri), content, { flag: append ? 'a' : 'w' });
+    // iPhone'da yer bitince hata vermek yerine uygulamayı kapatıyor.
+    if (append && this.uri.startsWith('file:')) throw new Error('Dosyaya ekleme open() ile yapılmalı');
+    takeSpace(content);
+    fs.writeFileSync(toPath(this.uri), content);
   }
-  open() {
-    const fd = fs.openSync(toPath(this.uri), 'r');
+  open(mode) {
+    const fd = fs.openSync(toPath(this.uri), mode === FileMode.Append ? 'a' : 'r');
     return {
       offset: 0,
+      writeBytes(bytes) {
+        takeSpace(bytes);
+        fs.writeSync(fd, bytes);
+      },
       readBytes(length) {
         const buffer = new Uint8Array(length);
         const read = fs.readSync(fd, buffer, 0, length, this.offset);
@@ -123,7 +134,7 @@ export class File extends Entry {
   }
 }
 
-export const FileMode = { ReadOnly: 'r' };
+export const FileMode = { ReadOnly: 'r', Append: 'wa' };
 
 export const Paths = {
   get document() {

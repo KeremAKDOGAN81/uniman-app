@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
+import { appendBytes } from '@/lib/appendBytes';
 import type { Note } from '@/lib/types';
 
 const FOLDER = 'note-images';
@@ -75,6 +76,7 @@ export function sweepNoteImages(notes: Note[]): void {
 /** Yedekten gelen fotoğrafı kalıcı klasöre yazar. */
 export function saveNoteImage(photo: Uint8Array, extension: string): string {
   const file = newImageFile(/^\.\w+$/.test(extension) ? extension : '');
-  file.write(photo);
+  file.create();
+  appendBytes(file, photo);
   return file.uri;
 }

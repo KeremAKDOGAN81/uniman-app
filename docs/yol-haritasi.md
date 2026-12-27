@@ -60,7 +60,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
 - [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
 - [ ] **Bildirim saati:** Android'de bildirimlerin birkaç dakika kayması kabul edilebilir mi, telefonda denenir. Tam saat gerekiyorsa ayrı bir izin eklenir.
-- [x] **Bildirim izni:** ilk açılışta değil, ilk hatırlatma kurulurken istenir.
+- [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
 - [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
 - [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
 - [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.

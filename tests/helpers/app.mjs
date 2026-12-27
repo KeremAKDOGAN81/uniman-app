@@ -44,7 +44,7 @@ export function exportBackup() {
 /** Fotoğraflı yedek dosyasının baytları ve okunamayan fotoğraf sayısı. */
 export async function exportBackupFile() {
   const file = new File(Paths.cache, 'alinan-yedek');
-  const missing = await writeBackupFile(file, app());
+  const missing = await writeBackupFile(file);
   return { bytes: await file.bytes(), missing };
 }
 

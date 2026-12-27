@@ -118,6 +118,8 @@ export type BackupPlan = {
   next: string;
   /** Duran otomatik yedeklerin adresleri, eskiden yeniye. */
   files: string[];
+  /** Şu an yazılan dosya. Uygulama yazarken kapandıysa dolu kalır, sonraki yedekte silinir. */
+  writing: string;
 };
 
 export type UserProfile = {

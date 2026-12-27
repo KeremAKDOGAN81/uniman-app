@@ -45,6 +45,7 @@ import {
   unpackNotificationIds,
 } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
+import { createQueue } from '@/lib/taskQueue';
 import { suggestTermName, termPosition } from '@/lib/terms';
 import { scheduleOf } from '@/lib/termScope';
 import type {
@@ -130,7 +131,7 @@ type AppState = AppData & {
   toggleNotePinned: (id: number) => Promise<void>;
   /**
    * `nextPhoto` fotoğraflı notların fotoğraflarını sırayla verir, yazı olarak gelen yedekte yoktur.
-   * Hata verirse telefondaki kayıtlar olduğu gibi kalır.
+   * Hata verirse telefondaki kayıtlar olduğu gibi kalır. Ekranlar `lib/backupFile` üzerinden çağırır.
    */
   importBackup: (raw: string, nextPhoto?: () => Uint8Array | null) => Promise<void>;
 };
@@ -145,14 +146,8 @@ const NO_DATA: AppData = {
   notes: [],
 };
 
-let queue: Promise<unknown> = Promise.resolve();
-
 /** Yazma işleri sırayla çalışır: hızlı iki basış iki ders açmaz, veritabanı işlemleri birbirine karışmaz. */
-function inOrder<T>(task: () => Promise<T>): Promise<T> {
-  const result = queue.then(task);
-  queue = result.catch(() => undefined);
-  return result;
-}
+const inOrder = createQueue();
 
 const sameName = (a: string, b: string) => normalizeCourseName(a) === normalizeCourseName(b);
 
@@ -173,7 +168,7 @@ async function ensureActiveTerm(): Promise<number> {
 async function ensureBackupPlan(): Promise<BackupPlan> {
   const saved = await getBackupPlan();
   if (saved) return saved;
-  const plan = { folder: '', auto: true, next: dayFromNow({ months: 3 }), files: [] };
+  const plan = { folder: '', auto: true, next: dayFromNow({ months: 3 }), files: [], writing: '' };
   await persistBackupPlan(plan);
   return plan;
 }
@@ -391,7 +386,7 @@ export const useAppStore = create<AppState>((set, get) => {
     activeTermId: 0,
     morningSummaryEnabled: true,
     letterScale: 'yok',
-    backupPlan: { folder: '', auto: false, next: '', files: [] },
+    backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
 
     hydrate: () => {
       // Açılışta iki kez çağrılıyor; tablo güncellemeleri aynı anda iki kez çalışmamalı.

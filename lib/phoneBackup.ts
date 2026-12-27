@@ -22,6 +22,8 @@ const KEPT = 3;
 const PHONE_STORAGE = 'content://com.android.externalstorage.documents/';
 const START_FOLDER = `${PHONE_STORAGE}document/primary%3ADocuments`;
 
+const VOLUMES: Record<string, string> = { primary: 'Telefon belleği', home: 'Belgeler' };
+
 export function backupFileName(kind: 'yedek' | 'otomatik'): string {
   return `uniman-${kind}-${toDateInput()}.uniman`;
 }
@@ -29,7 +31,7 @@ export function backupFileName(kind: 'yedek' | 'otomatik'): string {
 /** ".../tree/primary%3ADocuments%2FOkul" → "Okul" */
 export function folderName(uri: string): string {
   const [volume, path = ''] = decodeURIComponent(uri).split('/tree/').pop()!.split(':');
-  return path.split('/').filter(Boolean).pop() ?? (volume === 'primary' ? 'Telefon belleği' : 'Hafıza kartı');
+  return path.split('/').filter(Boolean).pop() ?? VOLUMES[volume] ?? 'Hafıza kartı';
 }
 
 const getPlan = () => useAppStore.getState().backupPlan;
@@ -61,7 +63,7 @@ async function chooseFolder(): Promise<boolean> {
     return false;
   }
   if (!folder.startsWith(PHONE_STORAGE)) {
-    ask('Bu klasör telefonda değil', 'Yedekler yalnızca telefonda durur. Telefonun belleğinden bir klasör seç.');
+    ask('Bu klasör kullanılamıyor', 'Telefonun belleğinden başka bir klasör seç.');
     return false;
   }
   await setPlan({ folder });
@@ -94,12 +96,17 @@ function removeFile(file: File): void {
 }
 
 async function writeToFolder(kind: 'yedek' | 'otomatik'): Promise<{ uri: string; missing: number }> {
-  const file = new Directory(getPlan().folder).createFile(backupFileName(kind), 'application/octet-stream');
+  const { folder, writing } = getPlan();
+  if (writing) removeFile(new File(writing));
+  const file = new Directory(folder).createFile(backupFileName(kind), 'application/octet-stream');
+  await setPlan({ writing: file.uri });
   try {
-    return { uri: file.uri, missing: await writeBackupFile(file, useAppStore.getState()) };
+    return { uri: file.uri, missing: await writeBackupFile(file) };
   } catch (error) {
     removeFile(file);
     throw error;
+  } finally {
+    await setPlan({ writing: '' });
   }
 }
 
@@ -168,14 +175,16 @@ export async function runAutoBackup(): Promise<void> {
     await alone(writeAuto);
     return;
   }
-  if (busy || courses.length + reminders.length + notes.length === 0) return;
-  await setPlan({ next: afterMonths() });
-  ask(
-    'Kayıtların yedeklensin mi?',
-    'Uygulamayı silersen kayıtların da gider. Açılan ekranda "Bu klasörü kullan"a dokunursan 3 ayda bir telefona yedeklenir.',
-    [
-      { text: 'Şimdi değil', style: 'cancel' },
-      { text: 'Klasör seç', onPress: chooseFolderThen(writeAuto) },
-    ]
-  );
+  if (courses.length + reminders.length + notes.length === 0) return;
+  await alone(async () => {
+    await setPlan({ next: afterMonths() });
+    ask(
+      'Kayıtların yedeklensin mi?',
+      'Uygulamayı silersen kayıtların da gider. Açılan ekranda "Bu klasörü kullan"a dokunursan 3 ayda bir telefona yedeklenir.',
+      [
+        { text: 'Şimdi değil', style: 'cancel' },
+        { text: 'Klasör seç', onPress: chooseFolderThen(writeAuto) },
+      ]
+    );
+  });
 }
