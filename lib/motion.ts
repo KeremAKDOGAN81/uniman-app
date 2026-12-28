@@ -19,6 +19,8 @@ export const settle = { duration: 320, easing: out };
 const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
 export const rowExit = FadeOut.duration(130);
 export const revealed = FadeIn.duration(220).delay(140);
+/** İşaretin varmasını beklemiş yazı; yeri hazır olduğu için gecikmeden belirir. */
+export const revealedOnArrival = FadeIn.duration(220);
 
 /**
  * Satırın yer ve boy değişimi. "Hareketi azalt" açıkken Reanimated 4.5 büyüyen satırın kutusunu

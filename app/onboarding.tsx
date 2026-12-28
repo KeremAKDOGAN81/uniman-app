@@ -11,46 +11,42 @@ import { LineBoard, LineRow } from '@/components/line/LineBoard';
 import { PAGE_PADDING, PrimaryButton, TextButton, useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { cleanProfile } from '@/lib/cleanProfile';
-import { revealed } from '@/lib/motion';
+import { arriveAt, firstStop, headFor, isLit, isOpen } from '@/lib/introStops';
+import { revealedOnArrival } from '@/lib/motion';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { emptyProfile } from '@/lib/profile';
 import { useAppStore } from '@/store/useAppStore';
 
-const STEPS: { id: string; icon: IconName; title: string; body: string; button: string }[] = [
+const STEPS: { id: string; icon: IconName; title: string; body: string }[] = [
   {
     id: 'gun',
     icon: 'home-outline',
     title: 'Günün tek çizgide',
     body: 'Hangi derstesin, kaç dakika kaldı, sırada ne var: uygulamayı açınca görürsün.',
-    button: 'Devam',
   },
   {
     id: 'program',
     icon: 'calendar-outline',
     title: 'Haftalık program',
     body: 'Derslerini saatleri ve sınıflarıyla ekle. İstersen dersten 1, 2 ya da 3 saat önce haber verelim.',
-    button: 'Devam',
   },
   {
     id: 'hesap',
     icon: 'calculator-outline',
     title: 'Ortalama ve final',
     body: 'Harf notlarından dönem ortalamanı, vizenden finalde alman gereken notu hesapla.',
-    button: 'Devam',
   },
   {
     id: 'notlar',
     icon: 'document-text-outline',
     title: 'Ders notları',
     body: 'Notunu dersine bağla, tahtanın fotoğrafını ekle, sonra ara ve bul.',
-    button: 'Devam',
   },
   {
     id: 'takip',
     icon: 'checkmark-circle-outline',
     title: 'Sınav, ödev, devamsızlık',
     body: 'Tarihi gelen sınavı ve ödevi haber veririz. Bunun için bildirim izni gerekiyor.',
-    button: 'Bildirimlere izin ver',
   },
 ];
 
@@ -65,15 +61,17 @@ export default function OnboardingScreen() {
   return phase === 'intro' ? <Intro onDone={() => void finishIntro()} /> : <Profile />;
 }
 
-/** Tanıtım adımları çizginin durakları; işaret bulunulan adımda durur. */
+/** Tanıtım adımları çizginin durakları; önce işaret gider, durak işaret varınca açılır. */
 function Intro({ onDone }: { onDone: () => void }) {
   const c = useColors();
-  const [step, setStep] = useState(0);
-  const last = step === STEPS.length - 1;
+  const [at, setAt] = useState(firstStop);
+  // Yoldayken son durağın düğmesi çıkmaz; art arda dokunan kişiye okumadan izin sorulmasın.
+  const last = isOpen(at, STEPS.length - 1);
 
+  const go = (stop: number) => setAt((now) => headFor(now, stop));
   const next = async () => {
     if (!last) {
-      setStep(step + 1);
+      go(Math.min(at.stop + 1, STEPS.length - 1));
       return;
     }
     await ensureNotificationPermission();
@@ -89,28 +87,33 @@ function Intro({ onDone }: { onDone: () => void }) {
           </Text>
           <TextButton label="Tanıtımı atla" onPress={onDone} />
         </View>
-        <LineBoard marker={{ from: STEPS[step].id }} fill={{ from: STEPS[0].id }}>
+        <LineBoard
+          marker={{ from: STEPS[at.stop].id }}
+          fill={{ from: STEPS[0].id }}
+          onArrive={(id) => setAt((now) => arriveAt(now, STEPS.findIndex((item) => item.id === id)))}>
           {STEPS.map((item, index) => {
-            const active = index === step;
+            const open = isOpen(at, index);
+            const lit = isLit(at, index);
             return (
               <LineRow
                 key={item.id}
                 id={item.id}
-                node={index < step ? 'filled' : 'open'}
-                height={active ? 150 : 64}
+                node={lit && index !== at.stop ? 'filled' : 'open'}
+                // Yazının yeri yoldayken ayrılır; varınca alttaki satırlar oynamaz.
+                height={index === at.stop ? 150 : 64}
                 line={index < STEPS.length - 1}
                 index={index}>
                 <View style={styles.icon}>
-                  <Ionicons name={item.icon} size={24} color={index <= step ? c.accent : c.muted} />
+                  <Ionicons name={item.icon} size={24} color={lit ? c.accent : c.muted} />
                 </View>
                 <LineItem
                   title={item.title}
-                  size={active ? 'lead' : 'item'}
-                  faded={!active}
-                  onPress={() => setStep(index)}
+                  size={open ? 'lead' : 'item'}
+                  faded={!open}
+                  onPress={() => go(index)}
                 />
-                {active ? (
-                  <Animated.View entering={revealed} style={{ paddingBottom: 30, marginTop: -4 }}>
+                {open ? (
+                  <Animated.View entering={revealedOnArrival} style={{ paddingBottom: 30, marginTop: -4 }}>
                     <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
                   </Animated.View>
                 ) : null}
@@ -120,7 +123,7 @@ function Intro({ onDone }: { onDone: () => void }) {
         </LineBoard>
       </ScrollView>
       <View style={{ paddingHorizontal: PAGE_PADDING, paddingBottom: 12, gap: 4 }}>
-        <PrimaryButton label={STEPS[step].button} onPress={() => void next()} />
+        <PrimaryButton label={last ? 'Bildirimlere izin ver' : 'Devam'} onPress={() => void next()} />
         {last ? (
           <View style={{ alignItems: 'center' }}>
             <TextButton label="Şimdi değil" onPress={onDone} />

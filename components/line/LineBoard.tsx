@@ -11,6 +11,7 @@ import {
 import { StyleSheet, Text, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
@@ -41,19 +42,22 @@ let lastScreenY: number | null = null;
 export function LineBoard({
   marker,
   fill,
+  onArrive,
   children,
   style,
 }: {
   marker?: LineMarker | null;
   /** Dolu kısım: `from` satırından işarete ya da işaretten `to` satırına kadar. */
   fill?: { from: string } | { to: string };
+  /** İşaret durunca, durduğu satırla çağrılır; yolda başka yere yönelirse çağrılmaz. */
+  onArrive?: (id: string) => void;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
   const boardRef = useRef<ViewInstance>(null);
   const rows = useRef(new Map<string, Row>());
-  const latest = useRef({ marker, fill });
+  const latest = useRef({ marker, fill, onArrive });
   const boardTop = useRef<number | null>(null);
   const arriving = useRef(true);
   const frame = useRef<number | null>(null);
@@ -63,7 +67,7 @@ export function LineBoard({
   const shown = useSharedValue(0);
 
   const place = useCallback(() => {
-    const { marker: m, fill: f } = latest.current;
+    const { marker: m, fill: f, onArrive: arrive } = latest.current;
     const from = m ? rows.current.get(m.from) : undefined;
     const to = m?.to ? rows.current.get(m.to) : from;
     if (!m || !from || !to) {
@@ -85,8 +89,14 @@ export function LineBoard({
     }
     setCovered(near);
 
+    const id = m.from;
+    const slide = () =>
+      withTiming(target, glide, (finished) => {
+        if (finished && arrive) scheduleOnRN(arrive, id);
+      });
+
     if (!arriving.current) {
-      y.value = withTiming(target, glide);
+      y.value = slide();
       edge.value = withTiming(edgeY, glide);
       shown.value = withTiming(1, settle);
       if (boardTop.current !== null) lastScreenY = boardTop.current + target;
@@ -97,7 +107,7 @@ export function LineBoard({
       boardTop.current = top;
       edge.value = edgeY;
       y.value = lastScreenY === null ? target : lastScreenY - top;
-      y.value = withTiming(target, glide);
+      y.value = slide();
       shown.value = lastScreenY === null ? withTiming(1, settle) : 1;
       lastScreenY = top + target;
     });
@@ -112,7 +122,7 @@ export function LineBoard({
   }, [place]);
 
   useEffect(() => {
-    latest.current = { marker, fill };
+    latest.current = { marker, fill, onArrive };
     schedule();
   });
 
