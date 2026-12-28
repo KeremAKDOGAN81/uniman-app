@@ -72,6 +72,20 @@ test('tarihi öğrenilemeyen dosya silinmez', async () => {
   assert.equal(file.exists, true);
 });
 
+test('silinemeyen dosya ötekilerin silinmesini durdurmaz', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  const stuck = temporary(backupFileName('yedek'), 48);
+  const others = [temporary('foto.jpg', 48, 'ImagePicker'), temporary('gelen.uniman', 48, 'DocumentPicker')];
+  const remove = File.prototype.delete;
+  t.mock.method(File.prototype, 'delete', function () {
+    if (this.uri === stuck.uri) throw new Error('Silinemedi');
+    remove.call(this);
+  });
+  await restart();
+  assert.equal(stuck.exists, true);
+  assert.deepEqual(names(others), []);
+});
+
 test('geçici dosya silinemese de uygulama açılır', async (t) => {
   const warn = t.mock.method(console, 'warn', () => {});
   const file = temporary(backupFileName('yedek'), 48);
