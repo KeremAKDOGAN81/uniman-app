@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Uygulama simgesi | Google | 512×512 PNG, en çok 1024 KB | Hazır: `gorseller/play-simge-512.png` |
 | Uygulama simgesi | Apple | 1024×1024, saydamsız | Hazır: `assets/images/icon.png`, derlemeyle gider |
-| Öne çıkan görsel | Google, zorunlu | 1024×500 PNG ya da JPEG, saydamsız | Tasarımı seçilecek |
+| Öne çıkan görsel | Google, zorunlu | 1024×500 PNG ya da JPEG, saydamsız | Hazır: `gorseller/play-kapak-1024x500.png` (28 Aralık 2026'da üç örnekten seçildi) |
 | Telefon görüntüleri | Google | 2–8 tane, kenarlar 320–3840 piksel, uzun kenar kısanın en çok 2,3 katı | 2. aşama birleşince alınacak |
 | iPhone görüntüleri | Apple | 1179×2556 ya da 1206×2622, 1–10 tane, saydamsız | iPhone denemesinde alınacak |
 

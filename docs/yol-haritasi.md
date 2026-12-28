@@ -68,7 +68,7 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 - [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Bakılacaklar: [magaza/iphone-denemesi.md](magaza/iphone-denemesi.md).
 - [ ] **iPhone'da otomatik yedek:** iPhone, seçilen klasörün iznini uygulama kapanınca bitiriyor; şimdilik yalnızca paylaşarak yedek alınıyor. iPhone denemesinde karar verilir.
 - [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Kodu yazıldı (`modules/no-cloud-backup`), henüz iPhone için derlenmedi ve denenmedi. Android'de `allowBackup` ile kapalı.
-- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Kapak görseli seçilecek, ekran görüntüleri 2. aşamadan sonra alınacak.
+- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Google Play kapağı da hazır. Ekran görüntüleri 2. aşamadan sonra alınacak.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
 
