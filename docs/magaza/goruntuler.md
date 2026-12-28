@@ -26,4 +26,4 @@ iPhone görüntüsü gerçek iPhone'dan alınır, Android görüntüsü konmaz. 
 | 6 | Takip, devamsızlık | Kaç hakkın kaldı? |
 | 7 | Notlar, fotoğraflı bir not | Tahtanın fotoğrafı dersinin yanında |
 
-Görüntülerdeki kayıtlar uydurma: gerçek ad, okul ya da not görünmez. Ekranlar uygulamanın kendisinden alındı, yalnızca üstteki saat ve pil satırı kırpıldı. Bu ekranlardan biri değişirse görüntüsü yayından önce yeniden alınır.
+Görüntülerdeki kayıtlar uydurma: gerçek ad, okul ya da not görünmez. Ekranlar uygulamanın kendisinden alındı, yalnızca üstteki saat ve pil satırı kırpıldı. Bu ekranlardan biri değişirse görüntüsü yayından önce yeniden alınır. Yeniden alınırsa bu dönem harf notu girilen dersler, finali bekleyen derslerden farklı seçilir; ilk çekimde Fizik II ve Veri Yapıları ikisinde de var.

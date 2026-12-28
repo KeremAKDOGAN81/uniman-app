@@ -55,11 +55,13 @@ PROGRAM
 • Derslerini günü, saati ve sınıfıyla ekle.
 • Günü ya da bütün haftayı gör.
 • Dersten 1, 2 veya 3 saat önce haber al.
+• İstersen her sabah 07.30'da günün derslerini bildirim olarak al.
 • Haftalık programını arkadaşına yazı olarak gönder.
 
 ORTALAMA VE FİNAL
 • Dönem ortalamanı ve genel ortalamanı (AGNO) 4'lük sistemde hesapla.
 • Hedeflediğin genel ortalama için bu dönem kaç gerektiğini gör.
+• Eski dönemlerini tek tek girmek istemezsen genel ortalamanı ve toplam AKTS'ni yazarak başla.
 • Vize ve ödev notlarını gir, finalden kaç alman gerektiğini öğren.
 • Okulunun harf notu sınırlarını kendin gir.
 • Tekrar aldığın derste son notun mu, yüksek notun mu sayılacağını seç.
@@ -87,5 +89,5 @@ UniMan bağımsız bir uygulamadır, hiçbir üniversiteyle ya da OBS sistemiyle
 ### İlk sürümün notu (en çok 500 karakter)
 
 ```
-İlk sürüm. Programını, notlarını ve devamsızlığını eklemeye başlayabilirsin. Bir sorun görürsen destek bağlantısından yaz.
+İlk sürüm. Programını, notlarını ve devamsızlığını eklemeye başlayabilirsin. Bir sorun görürsen mağaza sayfasındaki destek adresinden yaz.
 ```

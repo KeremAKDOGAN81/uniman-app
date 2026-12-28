@@ -61,7 +61,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "UniMan notlarına fotoğraf eklemek için galeri erişimi gerekir.",
+          "photosPermission": "UniMan galerini görmez, yalnızca nota eklemek için seçtiğin fotoğrafı alır.",
           "cameraPermission": "UniMan fotoğraf çekmez, yalnızca galeriden seçtiğin fotoğrafı nota ekler.",
           "microphonePermission": false
         }

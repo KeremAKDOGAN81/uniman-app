@@ -12,7 +12,7 @@ const SECTIONS = [
   },
   {
     title: 'Bildirimler',
-    body: 'Ders ve sınav hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
+    body: 'Ders, sınav ve ödev hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
   },
   {
     title: 'Fotoğraflar',
@@ -20,7 +20,7 @@ const SECTIONS = [
   },
   {
     title: 'Yedek',
-    body: 'Yedek dosyası senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
+    body: 'Yedek dosyasında bütün kayıtların, profilin ve not fotoğrafların bulunur. Senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
   },
   {
     title: 'Silme',

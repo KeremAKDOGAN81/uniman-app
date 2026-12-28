@@ -18,13 +18,19 @@ Ders programı, dönemler ve tatiller, notlar, ortalama ve final hesapları, hat
 
 ## Bildirimler
 
-Ders ve sınav hatırlatmaları ile isteğe bağlı sabah özeti, cihazınızda yerel olarak zamanlanır. Bildirim içeriği bir sunucuya gönderilmez. Android’de bildirimlerin tam saatinde gelmesi için ayrı bir izin istenir; vermezseniz bildirimler gecikebilir, uygulama çalışmaya devam eder.
+Ders, sınav ve ödev hatırlatmaları ile isteğe bağlı sabah özeti, cihazınızda yerel olarak zamanlanır. Bildirim içeriği bir sunucuya gönderilmez. Android’de bildirimlerin tam saatinde gelmesi için ayrı bir izin istenir; vermezseniz bildirimler gecikebilir, uygulama çalışmaya devam eder.
 
 ## Fotoğraflar
 
-Nota fotoğraf eklerken cihazınızın kendi fotoğraf seçicisi açılır. Uygulama galerinizi görmez, yalnızca seçtiğiniz fotoğrafın bir kopyasını saklar. Bu kopya cihazınızda kalır.
+Nota fotoğraf eklerken cihazınızın kendi fotoğraf seçicisi açılır. Uygulama galerinizi görmez, yalnızca seçtiğiniz fotoğrafın bir kopyasını saklar. Bu kopya, siz yedeğinizi paylaşmadıkça cihazınızda kalır.
+
+## Program paylaşma
+
+Haftalık programınızı paylaşırsanız dersleriniz, günleri, saatleri ve sınıfları yazı olarak sizin seçtiğiniz uygulamaya gider.
 
 ## Yedekleme
+
+Yedek dosyasında bütün kayıtlarınız, profil bilgileriniz ve not fotoğraflarınız bulunur.
 
 Android’de yedek dosyası, cihazınızda sizin seçtiğiniz klasöre kaydedilir. Otomatik yedek açıksa uygulama üç ayda bir aynı klasöre yeni bir dosya yazar ve kendi yazdığı otomatik yedeklerden son üçünü saklar. iPhone’da dosyanın nereye gideceğini paylaşma ekranında siz seçersiniz. Yedek hiçbir sunucuya gönderilmez; dosyayı yalnızca siz paylaşırsınız.
 
@@ -34,11 +40,11 @@ Uygulama verileri cihazınızın bulut yedeğine (Android’de Google hesabı, i
 
 ## Verileri silme
 
-Kayıtlarınız siz silene kadar cihazınızda kalır. Kayıtlarınızı uygulamanın içinden silebilirsiniz; uygulamayı kaldırınca hepsi silinir. Seçtiğiniz klasördeki yedek dosyaları kalır, istemiyorsanız onları kendiniz silebilirsiniz.
+Kayıtlarınız siz silene kadar cihazınızda kalır. Derslerinizi, notlarınızı ve öteki kayıtlarınızı uygulamanın içinden silebilirsiniz. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Uygulamayı kaldırınca hepsi silinir. Seçtiğiniz klasördeki yedek dosyaları kalır, istemiyorsanız onları kendiniz silebilirsiniz.
 
 ## Çocuklar
 
-UniMan 13 yaş ve üzeri kullanıcılar içindir. Çocuklardan bilinçli olarak veri toplanmaz.
+UniMan üniversite öğrencileri içindir, 16 yaşından küçüklere yönelik değildir. Uygulama kimseden veri toplamaz.
 
 ## İletişim
 
