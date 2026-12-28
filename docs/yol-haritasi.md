@@ -64,11 +64,11 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 - [x] **Bildirim saati:** Android izin olmadan bildirimi bir saate kadar, güç tasarrufunda daha da çok geciktirebiliyor. İlk hatırlatmada bir kez "Bildirimler tam saatinde gelsin mi?" diye sorulur, izin sonradan Ayarlar'dan da açılır (28 Aralık 2026'da üç örnekten seçildi). Kullanılan izin `SCHEDULE_EXACT_ALARM`; kendiliğinden açık gelen `USE_EXACT_ALARM` seçilmedi, çünkü Google onu yalnızca alarm ve takvim uygulamalarına veriyor.
 - [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
 - [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
-- [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
-- [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.
+- [x] **Tanıtım formu:** örnek yazılarda gerçek ad, bölüm ya da okul yok.
+- [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Bakılacaklar: [magaza/iphone-denemesi.md](magaza/iphone-denemesi.md).
 - [ ] **iPhone'da otomatik yedek:** iPhone, seçilen klasörün iznini uygulama kapanınca bitiriyor; şimdilik yalnızca paylaşarak yedek alınıyor. iPhone denemesinde karar verilir.
-- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Android'de `allowBackup` ile kapatıldı; iPhone'da ek kod gerekiyor ve uygulamadaki gizlilik metni bunu şimdiden söylüyor.
-- [ ] **Mağaza sayfaları:** açıklama, ekran görüntüleri, gizlilik formları ve gizlilik politikası bağlantısı hazırlanır.
+- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Kodu yazıldı (`modules/no-cloud-backup`), henüz iPhone için derlenmedi ve denenmedi. Android'de `allowBackup` ile kapalı.
+- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Kapak görseli seçilecek, ekran görüntüleri 2. aşamadan sonra alınacak.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
 

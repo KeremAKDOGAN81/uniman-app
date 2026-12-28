@@ -59,14 +59,15 @@ PROGRAM
 
 ORTALAMA VE FİNAL
 • Dönem ortalamanı ve genel ortalamanı 4'lük sistemde hesapla.
-• Hedeflediğin ortalama için bu dönem kaç gerektiğini gör.
+• Hedeflediğin genel ortalama için bu dönem kaç gerektiğini gör.
 • Vize ve ödev notlarını gir, finalden kaç alman gerektiğini öğren.
-• Okulunun harf notu aralıklarını kendin gir.
+• Okulunun harf notu sınırlarını kendin gir.
+• Tekrar aldığın derste son notun mu, yüksek notun mu sayılacağını seç.
 
 SINAV, ÖDEV VE DEVAMSIZLIK
 • Sınav ve ödevlerin için 1 saat ya da 1 gün önce hatırlatma kur.
 • Her derste kaç devamsızlık hakkın kaldığını gör.
-• Tatilleri ekle, o günlerde ders bildirimi gelmesin.
+• Resmî tatillerde ders bildirimi gelmez, okulunun tatillerini de ekleyebilirsin.
 
 DERS NOTLARI
 • Notunu dersine bağla, tahtanın fotoğrafını ekle.
