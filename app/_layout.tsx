@@ -3,6 +3,7 @@ import { HankenGrotesk_400Regular } from '@expo-google-fonts/hanken-grotesk/400R
 import { HankenGrotesk_500Medium } from '@expo-google-fonts/hanken-grotesk/500Medium';
 import { HankenGrotesk_600SemiBold } from '@expo-google-fonts/hanken-grotesk/600SemiBold';
 import { HankenGrotesk_700Bold } from '@expo-google-fonts/hanken-grotesk/700Bold';
+import { reloadAppAsync } from 'expo';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -13,6 +14,7 @@ import 'react-native-reanimated';
 import { palettes } from '@/constants/theme';
 import { configureNotifications } from '@/lib/notifications';
 import { runAutoBackup } from '@/lib/phoneBackup';
+import { timeZoneChanged } from '@/lib/timeZone';
 import { useAppStore } from '@/store/useAppStore';
 import { AskHost } from '@/components/AskHost';
 import { ToastHost } from '@/components/ToastHost';
@@ -77,6 +79,11 @@ export default function RootLayout() {
   useEffect(() => {
     const listener = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
+      // Başka ülkede öne gelince saatler ve bildirimler eski dilime göre kalmasın.
+      if (timeZoneChanged()) {
+        void reloadAppAsync('Saat dilimi değişti');
+        return;
+      }
       void refreshOnFocus();
       void runAutoBackup();
     });
