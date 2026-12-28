@@ -19,12 +19,16 @@ const SECTIONS = [
     body: 'Uygulama galerini görmez. Yalnızca nota eklemek için seçtiğin fotoğrafın bir kopyasını saklar.',
   },
   {
+    title: 'Program paylaşma',
+    body: 'Haftalık programını paylaşırsan derslerin, günleri, saatleri ve sınıfları yazı olarak seçtiğin uygulamaya gider.',
+  },
+  {
     title: 'Yedek',
     body: 'Yedek dosyasında bütün kayıtların, profilin ve not fotoğrafların bulunur. Senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
   },
   {
     title: 'Silme',
-    body: 'Uygulamayı kaldırınca bütün kayıtların silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
+    body: 'Derslerini, notlarını ve öteki kayıtlarını uygulamanın içinden silebilirsin. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Uygulamayı kaldırınca hepsi silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
   },
   {
     title: 'İletişim',
