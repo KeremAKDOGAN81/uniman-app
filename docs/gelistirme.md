@@ -1,0 +1,92 @@
+# Geliştirme notları
+
+[English](gelistirme.en.md)
+
+**Paket:** `com.uniman.app` · **Sürüm:** 1.2.0
+
+## Bilgisayarda çalıştırma
+
+JDK 17, Android SDK ve bir cihaz veya emülatör gerekir.
+
+**İlk kurulumda veya yeni bir native modül ekledikten sonra:**
+
+```bash
+npm install
+npx expo run:android
+```
+
+**Günlük geliştirmede** (dev client cihazda veya emülatörde yüklüyse):
+
+```bash
+npm start
+```
+
+Yenilemek için Metro terminalinde `r` tuşuna bas veya emülatörde **Ctrl+M → Reload** seç.
+
+**Testler:**
+
+```bash
+npm test
+npx tsc --noEmit
+```
+
+## Telefona APK kurma (Android)
+
+```bash
+npx eas-cli build --platform android --profile preview
+```
+
+APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinmeyen kaynaklardan yüklemeye izin ver.
+
+## Sekmeler
+
+| Sekme | Ne işe yarar? |
+|-------|----------------|
+| **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. |
+| **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. |
+| **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **Ortalama:** etkin dönemin bütün dersleri ve dönem ortalaması (4,00'lük ve 100'lük), altında genel ortalama ve hedefin durumu; notu girilmeyen ders ortalamaya girmez. |
+| **Notlar** | Etkin dönemin notları: ders seçimi, markdown önizleme, isteğe bağlı fotoğraf, sabitleme. Arama bütün dönemlere bakar. |
+| **Takip** | Sınav ve ödev hatırlatmaları (isteğe bağlı erken uyarı) ile devamsızlık hakkı. Hak; hafta sayısı, haftalık saat ve devam yüzdesinden hesaplanır, elle de yazılabilir. |
+
+### Diğer ekranlar
+
+| Ekran | Ne işe yarar? |
+|-------|----------------|
+| **Ders sayfası** | Dersin bütün kayıtları ve işlemleri: not, devamsızlık, hatırlatma, harf notu, final hesabı, düzenleme, silme. |
+| **Dönemler** | Etkin dönem ve arşiv: yeni dönem başlatma, geçmiş dönem ekleme, düzenleme, silme. Ayarlar'dan ve Hesap'taki dönem adından açılır. |
+| **Genel ortalama** | Bütün dönemlerin ortalaması, uygulamadan önceki ortalaman, hedefin ve tekrar alınan derste hangi notun sayılacağı. Hesap'tan açılır. |
+| **Tatiller** | Bir yıl içindeki resmî tatiller ve kendi eklediklerin. Ayarlar'dan açılır. |
+| **Ayarlar** | Profil, dönemler, tatiller, harf notu sınırları, tema, bildirimler, sabah özeti, yedek. |
+
+## Dersler ve dönemler
+
+Her dersin tek bir kaydı vardır ve bir döneme aittir. Program saatleri, notlar, devamsızlık, sınav ve ödevler, final hesabı o kayda bağlanır; ada göre eşleştirme yapılmaz. Bir şey eklerken ders listeden seçilir ya da adı yazılır, etkin dönemde yoksa açılır.
+
+Her zaman tek bir etkin dönem vardır, diğerleri arşivdedir. Arşivdeki derslerin haftalık bildirimi gelmez, zamanı gelmemiş sınav ve ödevlerin hatırlatması gelir. Kurallar ve tablolar [ders-ve-donem-yapisi.md](ders-ve-donem-yapisi.md) dosyasında, ortalama, tatil ve devamsızlık hesapları [hesap-kurallari.md](hesap-kurallari.md) dosyasında.
+
+## Mimari
+
+```
+Expo Router ekranları
+  → Zustand (useAppStore)
+  → expo-sqlite (uniman.db)
+  → expo-notifications (yalnızca yerel)
+```
+
+Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (genel ortalama ve hedef), `lib/calendar.ts` (tatiller ve ders günleri), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (hangi bildirim ne zaman gelecek), `lib/notifications.ts` (telefondakileri plana eşitler), `components/InkTabBar.tsx`.
+
+## Yedek
+
+Yedek dosyası (`.uniman`) Ayarlar'dan alınır. İçinde bütün dönemler ve dersler, tatiller, program, hatırlatmalar, notlar ve fotoğrafları, final hesapları, devamsızlık, profil, tema, sabah özeti ve hesap ayarları bulunur.
+
+- **Yedek al (Android):** dosyayı telefonda seçtiğin klasöre kaydeder. Klasör ilk seferde sorulur. Bu yedekleri uygulama silmez.
+- **Otomatik yedek (Android):** aynı klasöre 3 ayda bir, uygulama açıkken kendiliğinden kaydeder. Son üç otomatik yedek kalır. Klasör seçilmediyse üç ayda bir sorulur.
+- **Yedeği paylaş:** dosyayı başka telefona ya da bilgisayara gönderir. iPhone'da tek yol budur, oradan Dosyalar'a da kaydedilir.
+
+Geri yükleyince, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuk ya da eksikse telefondaki veriler değişmez. Kayıtlar telefonun bulut yedeğine (Android'de Google, iPhone'da iCloud) girmez; telefon değiştirirken yedek dosyası elle taşınır.
+
+Dosyanın ilk satırı kayıtların JSON'u, devamı fotoğraflardır (`lib/backupFile.ts`). Biçimi sürüm 3'tür. Sürüm 2 dosyaları da açılır, onlarda tatiller ve hesap ayarları yoktur; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
+
+## Belgeler
+
+Expo SDK belgeleri (İngilizce): [docs.expo.dev v58](https://docs.expo.dev/versions/v58.0.0/)
