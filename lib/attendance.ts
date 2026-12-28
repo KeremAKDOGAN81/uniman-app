@@ -1,14 +1,6 @@
 import { minutesFromClock } from '@/lib/dates';
 import { parseNumber, parseScore } from '@/lib/parseNumber';
-import type { Absence, ClassSlot, Course } from '@/lib/types';
-
-/** Hakkının dörtte üçünü kullanmış dersler; hakkı girilmeyen ders sayılmaz. */
-export function nearAbsenceLimit(courses: Course[], absences: Absence[]): Course[] {
-  return courses.filter(({ id, absenceLimit }) => {
-    if (!absenceLimit) return false;
-    return absences.filter((item) => item.courseId === id).length / absenceLimit >= 0.75;
-  });
-}
+import type { ClassSlot } from '@/lib/types';
 
 /** Kalan devamsızlık hakkı; hak girilmediyse limit null. */
 export function absenceStatus(limit: number | null, used: number): string {

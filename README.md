@@ -41,7 +41,6 @@ Ders programını, dönem ve genel ortalamanı, final hedefini, notlarını ve h
 | **Genel ortalama** | Bütün dönemlerin ortalaması, uygulamadan önceki ortalaman, hedefin ve tekrar alınan derste hangi notun sayılacağı. Hesap'tan açılır. |
 | **Tatiller** | Bir yıl içindeki resmî tatiller ve kendi eklediklerin. Ayarlar'dan açılır. |
 | **Ayarlar** | Profil, dönemler, tatiller, harf notu sınırları, tema, bildirimler, sabah özeti, yedek. |
-| **Haftalık rapor** | İsteğe bağlı özet ekranı (ana sayfada bağlantısı yok). |
 
 ## Dersler ve dönemler
 

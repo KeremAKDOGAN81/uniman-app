@@ -26,14 +26,6 @@ export function todayWeekday(now = new Date()): Weekday | null {
   return WEEKDAYS.includes(name as Weekday) ? (name as Weekday) : null;
 }
 
-export function formatLongDate(date = new Date()): string {
-  return date.toLocaleDateString('tr-TR', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
 export function padTime(value: string): string {
   const normalized = value.trim().replace(/[.,]/g, ':');
   const [h = '00', m = '00'] = normalized.split(':');

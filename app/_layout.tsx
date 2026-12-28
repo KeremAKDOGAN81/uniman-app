@@ -147,7 +147,6 @@ export default function RootLayout() {
               name="holidays"
               options={{ presentation: 'modal', animation: 'slide_from_right', gestureEnabled: true }}
             />
-            <Stack.Screen name="weekly-report" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
             <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
           </Stack>
           <ToastHost />
