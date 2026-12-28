@@ -6,7 +6,7 @@ Cevapların hepsi tek bir gerçeğe dayanıyor: uygulama telefondan dışarı hi
 
 | Alan | Not |
 | --- | --- |
-| Destek e-postası | Google'da zorunlu ve mağaza sayfasında herkese görünür. Kişisel adres yerine uygulamaya özel bir adres açmak daha rahat olur. |
+| Destek e-postası | `akdogankerem81@gmail.com`. Google'da zorunlu ve mağaza sayfasında herkese görünür. |
 | Destek adresi (Apple) | Zorunlu. Açılan sayfada sana ulaşılacak gerçek bir iletişim bilgisi bulunmalı. |
 | Telif satırı (Apple) | `2027 Kerem Akdoğan` |
 | Satıcı bildirimi (Apple, AB) | Bütün geliştiricilerden isteniyor. Uygulama ücretsiz ve bir iş için değilse "This is not a trader account" seçilir. Yeri: Business > Agreements > Compliance. |
