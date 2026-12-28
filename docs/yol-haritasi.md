@@ -2,6 +2,8 @@
 
 27 Aralık 2026'da yazıldı. Uygulama henüz hiçbir mağazada yayında değil. Hedef: Google Play ve App Store.
 
+**28 Aralık 2026 kararı:** önce Google Play. iPhone yayını sonraya kaldı; kod iPhone'a uyumlu tutulur. Aşağıdaki iPhone denemesi, TestFlight, Apple üyeliği ve App Store kaydı o zaman yapılır, Google Play yayını bunları beklemez.
+
 ## Ana fikir
 
 Yayından önce temel değişir, sonra özellik eklenir. Şu an kimsenin telefonunda korunması gereken eski veri yok. Yayından sonra aynı değişiklik, her kullanıcının verisini bozmadan dönüştürmeyi gerektirir. Bazı şeyler ise hiç değiştirilemez.
