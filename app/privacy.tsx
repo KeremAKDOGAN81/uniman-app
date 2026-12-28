@@ -28,7 +28,7 @@ const SECTIONS = [
   },
   {
     title: 'Silme',
-    body: 'Derslerini, notlarını ve öteki kayıtlarını uygulamanın içinden silebilirsin. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Uygulamayı kaldırınca hepsi silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
+    body: 'Derslerini, notlarını ve öteki kayıtlarını uygulamanın içinden silebilirsin. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Yedek paylaşırken, geri yüklerken ve fotoğraf eklerken oluşan geçici kopyalar, bir gün geçtikten sonra uygulamanın ilk açılışında silinir. Uygulamayı kaldırınca hepsi silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
   },
   {
     title: 'İletişim',
