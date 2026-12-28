@@ -1,6 +1,52 @@
+Telif hakkı (c) 2026 Kerem Akdoğan. Tüm hakları saklıdır.
+
+Bu depodaki kod, metinler, görseller ve UniMan adı ile logosu yalnızca
+incelenmesi için herkese açıktır. Kerem Akdoğan'ın yazılı izni olmadan:
+
+- kopyalanamaz, değiştirilemez ve başka bir projede kullanılamaz,
+- dağıtılamaz, satılamaz ve alt lisansla verilemez,
+- kendisi ya da değiştirilmiş hali hiçbir uygulama mağazasında, sitede ya da
+  başka bir yerde yayımlanamaz.
+
+Mağazadan ya da geliştiriciden aldığınız uygulamayı kendiniz için
+kullanabilirsiniz. GitHub'ın hizmet şartlarının kullanıcılara tanıdığı haklar
+ve yasadan doğan haklar saklıdır.
+
+Yazılım olduğu gibi sunulur, hiçbir garanti verilmez.
+
+-------------------------------------------------------------------------------
+
+Copyright (c) 2026 Kerem Akdoğan. All rights reserved.
+
+The code, texts and images in this repository, and the UniMan name and logo,
+are public for viewing only. Without prior written permission from Kerem
+Akdoğan you may not:
+
+- copy, modify or use them in another project,
+- distribute, sell or sublicense them,
+- publish them, or a modified version of them, in any app store, on any website
+  or anywhere else.
+
+You may use the app for yourself if you got it from an app store or from the
+developer. Rights that GitHub's Terms of Service grant to its users, and rights
+you have by law, are not affected.
+
+The software is provided "as is", without warranty of any kind.
+
+-------------------------------------------------------------------------------
+
+Üçüncü taraf bildirimi / Third-party notice
+
+Projenin başlangıç iskeleti Expo şablonundan gelir. O parçalar için aşağıdaki
+lisans geçerlidir. Uygulamanın kullandığı paketler kendi lisanslarına tabidir.
+
+The starting skeleton of this project comes from the Expo template. The license
+below applies to those parts. The packages the app uses are covered by their own
+licenses.
+
 The MIT License (MIT)
 
-Copyright (c) 2026 Kerem Akdoğan
+Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

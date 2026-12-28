@@ -102,6 +102,10 @@ APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinme
 
 Google Play için yayımlanan gizlilik politikası: [PRIVACY.md](PRIVACY.md)
 
+## Lisans
+
+Tüm hakları saklıdır. Kod yalnızca incelenmesi için açıktır; izinsiz kopyalanamaz, değiştirilemez ve yayımlanamaz. Ayrıntılar: [LICENSE](LICENSE)
+
 ## Belgeler
 
 Expo SDK belgeleri (İngilizce): [docs.expo.dev v58](https://docs.expo.dev/versions/v58.0.0/)

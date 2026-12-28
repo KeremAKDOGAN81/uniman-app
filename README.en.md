@@ -95,6 +95,10 @@ Download the APK from the Expo build page, install on the phone (allow unknown s
 
 Public policy (Google Play): [PRIVACY.md](PRIVACY.md)
 
+## License
+
+All rights reserved. The code is public for viewing only; you may not copy, modify or publish it without permission. Details: [LICENSE](LICENSE)
+
 ## Docs
 
 Expo SDK reference: [docs.expo.dev v58](https://docs.expo.dev/versions/v58.0.0/)

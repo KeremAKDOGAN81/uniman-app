@@ -39,5 +39,6 @@
     "ios": "expo run:ios",
     "test": "node --no-warnings --import ./tests/helpers/register.mjs --test \"tests/*.test.mjs\""
   },
+  "license": "UNLICENSED",
   "private": true
 }
