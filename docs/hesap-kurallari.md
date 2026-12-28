@@ -19,10 +19,12 @@ Kod: `lib/overallGpa.ts`. Testler: `genel-ortalama.test.mjs`.
 ## Hedef ortalama
 
 - Etkin dönemin notu girilmemiş derslerinden gereken ortalama yazılır. Notu girilenler ve önceki dönemler sabittir.
-- Beklenen notların hepsi 0,00'dan başlayıp 0,01 artırılarak denenir. Genel ortalamayı ekranda hedefe ulaştıran ilk sayı yazılır. Bu yüzden 3,00 hedefinde 3,50 yerine 3,49 çıkabilir: ortalama 2,995 olur, o da 3,00'a yuvarlanır.
-- Notu beklenen dersin eski notu "son not" seçiliyse hesaptan düşer. "Yüksek not" seçiliyse yenisi daha düşük gelirse eskisi sayılmayı sürdürür.
+- Genel ortalamayı ekranda hedefe ulaştıran en küçük ortalama yazılır. Bu yüzden 3,00 hedefinde 3,50 yerine 3,49 çıkabilir: ortalama 2,995 olur, o da 3,00'a yuvarlanır.
+- Notu beklenen dersin eski notu "son not" seçiliyse hesaptan düşer. "Yüksek not" seçiliyse yalnızca şuna bakılır: kalan derslerin hepsi FF gelse de eski notlarla hedef tutuyor mu? Tutmuyorsa eski not yine düşülür; o nota güvenip öteki derslerden düşük almak hedefi kaçırabilir.
 - Hepsi AA olsa da yetmiyorsa ulaşılabilecek en yüksek genel ortalama yazılır.
 - AKTS'si yazılmamış ders hesaba giremez, sayısı ayrıca söylenir.
+
+**Bilinen sınır:** "yüksek not" seçiliyken tekrarın AKTS'si eskisinden farklıysa sayılan notla birlikte sayılan AKTS de değişir. Çok nadir durumda "ne alırsan al tutuyor" yazdığı hâlde hedef küçük farkla kaçabilir.
 
 ## Harf notu sınırları
 

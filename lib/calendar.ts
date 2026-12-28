@@ -1,4 +1,4 @@
-import { calendarDays, minutesFromClock, toDateInput, todayWeekday } from '@/lib/dates';
+import { calendarDays, minutesFromClock, minutesOfDay, toDateInput, todayWeekday } from '@/lib/dates';
 import type { Holiday, ScheduleItem, Term } from '@/lib/types';
 
 /** Derslerin yapıldığı günler: dönemin tarihleri ve kullanıcının tatilleri. Resmî tatiller her zaman içindedir. */
@@ -109,6 +109,12 @@ export function classesOn(date: Date, schedule: ScheduleItem[], calendar: Calend
   const note = dayNote(date, calendar);
   if (!note) return items;
   return note.kind === 'half' ? items.filter((item) => (minutesFromClock(item.startTime) ?? 0) < EVE_STARTS) : [];
+}
+
+/** Şu an programda işaretlenir mi? Tatilde ve dönem dışında hayır; yarım günde yapılan son ders bitene kadar. */
+export function isClassTime(now: Date, schedule: ScheduleItem[], calendar: Calendar): boolean {
+  if (!dayNote(now, calendar)) return true;
+  return classesOn(now, schedule, calendar).some((item) => (minutesFromClock(item.endTime) ?? 0) > minutesOfDay(now));
 }
 
 /** Verilen günden başlayarak ders yapılabilecek ilk `count` gün; tatiller ve dönem dışı atlanır. */

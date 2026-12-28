@@ -130,26 +130,39 @@ export function targetPlan(
   const groups = attempts(courses, terms)
     .map((group) => group.filter((course) => open.has(course) || isGraded(course)))
     .filter((group) => group.length > 0);
-  // Son not sayılıyorsa daha yeni bir notu olan dersin eski dönemdeki notu beklenmez.
-  const count = groups.filter((group) => (repeats === 'best' ? group.some((course) => open.has(course)) : open.has(group[0]))).length;
+  /** Dersin beklenen notu. Son not sayılıyorsa daha yeni bir notu olan dersin eski dönemdeki notu beklenmez. */
+  const awaited = (group: Course[]) =>
+    repeats === 'best' ? group.find((course) => open.has(course)) : open.has(group[0]) ? group[0] : undefined;
+  const count = groups.filter(awaited).length;
   /** Beklenen bütün notlar `points` olursa çıkacak genel ortalama. */
-  const averageWith = (points: number) =>
+  const averageWith = (points: number, keepOld = false) =>
     average(
-      groups.map((group) =>
-        group.flatMap((course) =>
-          open.has(course) ? [{ course, points, credits: course.credits ?? 0 }] : resultsOf([course])
-        )
-      ),
+      groups.map((group) => {
+        const course = awaited(group);
+        const old = resultsOf(group);
+        if (!course) return old;
+        return [{ course, points, credits: course.credits ?? 0 }, ...(keepOld ? old : [])];
+      }),
       calc
     )?.gpa ?? 0;
   // Ekranda görünen iki basamakla karşılaştırılır; 3.00 yazarken hedef tutmamış görünmesin.
-  const reaches = (points: number) => roundTo(averageWith(points), 2) >= roundTo(target, 2);
+  const isEnough = (gpa: number) => roundTo(gpa, 2) >= roundTo(target, 2);
 
   if (count === 0) {
-    return missing > 0 || here.length === 0 ? { kind: 'empty', missing } : { kind: 'done', reached: reaches(0) };
+    return missing > 0 || here.length === 0 ? { kind: 'empty', missing } : { kind: 'done', reached: isEnough(averageWith(0)) };
   }
-  const step = Array.from({ length: 401 }, (_, index) => index).find((index) => reaches(index / 100));
-  return { kind: 'needed', needed: step === undefined ? null : step / 100, best: averageWith(4), count, missing };
+  const plan = { kind: 'needed' as const, best: averageWith(4), count, missing };
+  if (isEnough(averageWith(0, true))) return { ...plan, needed: 0 };
+  if (!isEnough(plan.best)) return { ...plan, needed: null };
+  // Tekrarın yüksek eski notu burada sayılmaz: o derse güvenip ötekinden düşük almak hedefi kaçırabilir.
+  let low = 0;
+  let high = 400;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (isEnough(averageWith(middle / 100))) high = middle;
+    else low = middle + 1;
+  }
+  return { ...plan, needed: low / 100 };
 }
 
 /** Hedefin durumu, ekranda yazdığı gibi. */

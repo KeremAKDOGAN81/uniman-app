@@ -7,7 +7,7 @@ import { Field, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
-import { readAbsenceRight, weeklyLoad } from '@/lib/attendance';
+import { changeAbsenceForm, readAbsenceForm, weeklyLoad, type AbsenceForm } from '@/lib/attendance';
 import { chosenCourse, NO_COURSE, offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { parseNumber } from '@/lib/parseNumber';
 import { useToast } from '@/lib/toast';
@@ -37,25 +37,17 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
   const setCalc = useAppStore((state) => state.setCalc);
   const toast = useToast((state) => state.show);
   const [choice, setChoice] = useState<CourseChoice>(course ? { courseId: course.id, name: course.name } : NO_COURSE);
-  const [weeks, setWeeks] = useState(String(calc.weeks));
-  const [attendance, setAttendance] = useState(String(calc.attendance));
-  // Elle yazılmadıysa null; o zaman saat programdan, hak hesaptan gelir ve ders değişince değişir.
-  const [ownHours, setOwnHours] = useState<string | null>(null);
-  const [ownLimit, setOwnLimit] = useState(course?.absenceLimit ? String(course.absenceLimit) : null);
+  const [form, setForm] = useState<AbsenceForm>({
+    weeks: String(calc.weeks),
+    attendance: String(calc.attendance),
+    ownHours: null,
+    ownLimit: course?.absenceLimit ? String(course.absenceLimit) : null,
+  });
   const [tracked] = useState(course !== undefined && course.absenceLimit !== null);
 
   const load = loadOf(chosenCourse(choice)?.id);
-  const hours = ownHours ?? String(load?.hours ?? '');
-  const right = readAbsenceRight({ weeks, hours, attendance }, load);
-  const limit = ownLimit ?? String(right?.days ?? 4);
-
-  /** Hesabın sayılarından biri değişince hak yeniden hesaplanır; sayı yarım yazılmışken eskisi durur. */
-  const change = (part: Partial<{ weeks: string; hours: string; attendance: string }>) => {
-    if (part.weeks !== undefined) setWeeks(part.weeks);
-    if (part.hours !== undefined) setOwnHours(part.hours);
-    if (part.attendance !== undefined) setAttendance(part.attendance);
-    setOwnLimit(readAbsenceRight({ weeks, hours, attendance, ...part }, load) ? null : limit);
-  };
+  const { hours, right, limit } = readAbsenceForm(form, load);
+  const change = (part: Partial<AbsenceForm>) => setForm((current) => changeAbsenceForm(current, part, load));
 
   const save = async () => {
     const max = parseNumber(limit);
@@ -83,7 +75,7 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
         <View style={{ flex: 1 }}>
           <Field
             label="Hafta"
-            value={weeks}
+            value={form.weeks}
             onChangeText={(text) => change({ weeks: text })}
             keyboardType="number-pad"
             placeholder="14"
@@ -93,7 +85,7 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
           <Field
             label="Haftada saat"
             value={hours}
-            onChangeText={(text) => change({ hours: text })}
+            onChangeText={(text) => change({ ownHours: text })}
             keyboardType="number-pad"
             placeholder="3"
           />
@@ -102,7 +94,7 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
           <Field
             label="Devam %"
             accessibilityLabel="Devam zorunluluğu yüzdesi"
-            value={attendance}
+            value={form.attendance}
             onChangeText={(text) => change({ attendance: text })}
             keyboardType="number-pad"
             placeholder="70"
@@ -117,7 +109,7 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
       <Field
         label="Devamsızlık hakkı (gün)"
         value={limit}
-        onChangeText={setOwnLimit}
+        onChangeText={(text) => setForm((current) => ({ ...current, ownLimit: text }))}
         keyboardType="number-pad"
         placeholder="4"
       />

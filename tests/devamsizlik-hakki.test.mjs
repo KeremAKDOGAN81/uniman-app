@@ -2,7 +2,7 @@ import './helpers/app.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { absenceRight, readAbsenceRight, weeklyLoad } from '@/lib/attendance';
+import { absenceRight, readAbsenceRight, weeklyLoad, changeAbsenceForm, readAbsenceForm } from '@/lib/attendance';
 
 const saat = (weekday, startTime, endTime) => ({ id: 1, courseId: 1, weekday, startTime, endTime, room: '', remindHours: 0 });
 const hak = (part) => absenceRight({ weeks: 14, attendance: 70, hours: 3, longestDay: 3, ...part });
@@ -52,4 +52,39 @@ test('formda yazılan sayılardan hak bulunur, programda olmayan ders haftada bi
   for (const eksik of [['', '3', '70'], ['14', '', '70'], ['14', '3', ''], ['0', '3', '70'], ['60', '3', '70'], ['14', '0', '70'], ['14', '3', '170']]) {
     assert.equal(oku(...eksik), null, eksik.join(' '));
   }
+});
+
+const FIZIK = { hours: 3, longestDay: 3 };
+const HAFTADA_IKI = { hours: 4, longestDay: 2 };
+const form = (part = {}) => ({ weeks: '14', attendance: '70', ownHours: null, ownLimit: null, ...part });
+const gorunen = (state, load) => {
+  const { hours, limit } = readAbsenceForm(state, load);
+  return [hours, limit];
+};
+
+test('formda saat ve hak seçilen dersin programından gelir, ders değişince değişir', () => {
+  assert.deepEqual(gorunen(form(), null), ['', '4']);
+  assert.deepEqual(gorunen(form(), HAFTADA_IKI), ['4', '8']);
+  // "Fizik" yazılıp "Fizik Lab" diye sürdürülünce Fizik'in sayıları kalmaz.
+  assert.deepEqual(gorunen(form(), null), ['', '4']);
+});
+
+test('formda ders seçilmeden değiştirilen yüzde, ders seçilince hesaba girer', () => {
+  const state = changeAbsenceForm(form(), { attendance: '80' }, null);
+  assert.deepEqual(gorunen(state, FIZIK), ['3', '2']);
+});
+
+test('formda sayı yarım yazılmışken hak yerinde durur, tamamlanınca yeniden hesaplanır', () => {
+  const silinmis = changeAbsenceForm(form(), { attendance: '' }, FIZIK);
+  assert.deepEqual(gorunen(silinmis, FIZIK), ['3', '4']);
+  const yarim = changeAbsenceForm(form({ ownLimit: '6' }), { weeks: '' }, FIZIK);
+  assert.deepEqual(gorunen(yarim, FIZIK), ['3', '6']);
+  assert.deepEqual(gorunen(changeAbsenceForm(silinmis, { attendance: '80' }, FIZIK), FIZIK), ['3', '2']);
+});
+
+test('formda elle yazılan saat ve hak ders değişse de korunur', () => {
+  const saat = changeAbsenceForm(form(), { ownHours: '2' }, null);
+  assert.deepEqual(gorunen(saat, null), ['2', '4']);
+  assert.deepEqual(gorunen(form({ ownLimit: '5' }), FIZIK), ['3', '5']);
+  assert.deepEqual(gorunen(form({ ownLimit: '5' }), null), ['', '5']);
 });

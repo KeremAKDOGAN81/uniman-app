@@ -71,3 +71,23 @@ export function readAbsenceRight(
   const longestDay = load ? (hours * load.longestDay) / load.hours : hours;
   return { weeks, attendance, ...absenceRight({ weeks, hours, attendance, longestDay }) };
 }
+
+/** Formun durumu. Elle yazılmayan saat ve hak null'dur: programdan ve hesaptan gelir, ders değişince değişir. */
+export type AbsenceForm = { weeks: string; attendance: string; ownHours: string | null; ownLimit: string | null };
+
+const DEFAULT_LIMIT = 4;
+
+/** Formda görünen saat ve hak, hesaplanabiliyorsa hesabın kendisi. */
+export function readAbsenceForm({ weeks, attendance, ownHours, ownLimit }: AbsenceForm, load: WeeklyLoad | null) {
+  const hours = ownHours ?? String(load?.hours ?? '');
+  const right = readAbsenceRight({ weeks, hours, attendance }, load);
+  return { hours, right, limit: ownLimit ?? String(right?.days ?? DEFAULT_LIMIT) };
+}
+
+/** Hesabın sayılarından biri değişince hak yeniden hesaplanır; sayı yarım yazılmışken ekrandaki durur. */
+export function changeAbsenceForm(form: AbsenceForm, part: Partial<AbsenceForm>, load: WeeklyLoad | null): AbsenceForm {
+  const next = { ...form, ...part };
+  const before = readAbsenceForm(form, load);
+  if (readAbsenceForm(next, load).right) return { ...next, ownLimit: null };
+  return before.right ? { ...next, ownLimit: before.limit } : next;
+}

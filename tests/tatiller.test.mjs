@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { classesOn, dayNote, holidayDetail, holidayList, officialHolidays } from '@/lib/calendar';
+import { classesOn, dayNote, holidayDetail, holidayList, isClassTime, officialHolidays } from '@/lib/calendar';
 import { nextClassDay } from '@/lib/dayLine';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduled, scheduledBodies } from './helpers/expo-notifications.mjs';
@@ -24,6 +24,15 @@ test('resmî tatilde ders yok, öncesindeki yarım günde öğleden sonraki ders
   assert.deepEqual(adlar('2026-10-29', hafta), []);
   assert.deepEqual(adlar('2026-10-28', hafta), ['Kimya', 'Denklemler']);
   assert.deepEqual(adlar('2026-10-22', hafta), ['Fizik']);
+});
+
+test('yarım günde son yapılan ders bitince, tatilde hiç, şu an programda işaretlenmez', () => {
+  const an = (time, day = '2026-10-28') => isClassTime(new Date(`${day}T${time}:00`), hafta, takvim());
+  assert.deepEqual([an('08:00'), an('12:30'), an('13:30')], [true, true, true]);
+  // 13.00'te başlayan ders yapılmıyor, 12.00'de başlayan 13.50'de bitti.
+  assert.deepEqual([an('13:50'), an('14:30')], [false, false]);
+  assert.equal(an('09:30', '2026-10-29'), false);
+  assert.equal(an('20:00', '2026-10-21'), true);
 });
 
 test('sabit tarihli resmî tatiller her yıl, bayramlar kendi gününde gelir', () => {

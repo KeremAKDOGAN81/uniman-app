@@ -97,8 +97,7 @@ type AppState = AppData & {
   completeOnboarding: () => Promise<void>;
   /** Ekler ve etkin yapar; önceki dönem arşivde kalır. */
   startTerm: (input: TermInput) => Promise<'ok' | 'duplicate'>;
-  /** Arşive ekler. */
-  /** `yearless`: arşivde yılı yazmayan bir dönem daha var, ikisinin sırası bilinemez. */
+  /** Arşive ekler. `yearless`: arşivde yılı yazmayan bir dönem daha var, ikisinin sırası bilinemez. */
   addPastTerm: (input: TermInput) => Promise<'ok' | 'duplicate' | 'yearless'>;
   updateTerm: (id: number, input: TermInput) => Promise<'ok' | 'duplicate'>;
   activateTerm: (id: number) => Promise<void>;

@@ -22,7 +22,7 @@ import { CLASS_REMINDERS } from '@/constants/options';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
 import { useCalendar, useSchedule } from '@/hooks/useTermData';
-import { dayNote } from '@/lib/calendar';
+import { dayNote, isClassTime } from '@/lib/calendar';
 import { confirmDelete } from '@/lib/confirm';
 import { comingWeek, todayWeekday } from '@/lib/dates';
 import { buildDayLine, type DayLine } from '@/lib/dayLine';
@@ -64,8 +64,8 @@ export default function ScheduleScreen() {
     const note = dayNote(date, calendar);
     return note !== null && note.kind !== 'half';
   };
-  // Tatilde ders sürüyormuş gibi görünmesin; işaret de konmaz.
-  const running = isOff(now) ? null : now;
+  // Yapılmayan ders sürüyormuş gibi görünmesin; işaret de konmaz.
+  const running = isClassTime(now, schedule, calendar) ? now : null;
   const lines = useMemo(
     () =>
       Object.fromEntries(

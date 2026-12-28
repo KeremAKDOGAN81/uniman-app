@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { DEFAULT_CALC } from '@/lib/calcSettings';
-import { formatGpa } from '@/lib/gpa';
+import { formatGpa, pointsFromLetter } from '@/lib/gpa';
 import { overallGpa, repeatedCourses, targetBrief, targetMessage, targetPlan } from '@/lib/overallGpa';
 import { app, newPhone, setNow } from './helpers/app.mjs';
 
@@ -122,6 +122,24 @@ test('yüksek not sayılıyorsa tekrarın eski notu gerekeni düşürür', () =>
   assert.equal(hedef(courses, { target: 2.5, repeats: 'best' }).needed, 0);
   assert.equal(hedef(courses, { target: 3.25, repeats: 'best' }).needed, 3.49);
   assert.equal(hedef(courses, { target: 2.5, repeats: 'last' }).needed, 1.99);
+});
+
+test('yüksek not sayılırken yazılan ortalama hangi notlarla alınırsa alınsın hedef tutar', () => {
+  const eskiler = [ders(1, GUZ, 'Fizik', 6, 'BB'), ders(2, GUZ, 'Kimya', 6, 'BB')];
+  const bahar = (fizik, mat) => [...eskiler, ders(3, BAHAR, 'Fizik', 6, fizik, { repeatsId: 1 }), ders(4, BAHAR, 'Mat', 6, mat)];
+  const harfler = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF'];
+  for (const target of [2, 2.33, 2.67, 3, 3.5, 4]) {
+    const { needed } = hedef(bahar(null, null), { target, repeats: 'best' });
+    for (const fizik of harfler) {
+      for (const mat of harfler) {
+        const alinan = (pointsFromLetter(fizik) + pointsFromLetter(mat)) / 2;
+        const tuttu = hedef(bahar(fizik, mat), { target, repeats: 'best' }).reached;
+        const durum = `hedef ${target}, gereken ${needed}, ${fizik} ve ${mat}`;
+        if (needed === null) assert.ok(!tuttu, durum);
+        else if (alinan >= needed) assert.ok(tuttu, durum);
+      }
+    }
+  }
 });
 
 test('kalan dersin daha yeni bir notu varsa beklenecek not yoktur', () => {
