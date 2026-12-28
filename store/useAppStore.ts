@@ -35,7 +35,7 @@ import {
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
-import { dayFromNow } from '@/lib/dates';
+import { dayFromNow, toLocalDateTime } from '@/lib/dates';
 import { planNotifications } from '@/lib/notificationPlan';
 import { relinkRepeats } from '@/lib/overallGpa';
 import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
@@ -572,12 +572,12 @@ export const useAppStore = create<AppState>((set, get) => {
 
     addReminder: ({ dueAt, ...input }) =>
       inOrder(async () =>
-        afterReminderSaved(await insertRow('reminders', { ...input, dueAt: dueAt.toISOString(), done: false }))
+        afterReminderSaved(await insertRow('reminders', { ...input, dueAt: toLocalDateTime(dueAt), done: false }))
       ),
 
     updateReminder: (id, { dueAt, ...input }) =>
       inOrder(async () => {
-        await updateRow('reminders', id, { ...input, dueAt: dueAt.toISOString() });
+        await updateRow('reminders', id, { ...input, dueAt: toLocalDateTime(dueAt) });
         return afterReminderSaved(id);
       }),
 

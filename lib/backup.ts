@@ -1,6 +1,7 @@
 import { readCalc, type CalcSettings } from '@/lib/calcSettings';
+import { withoutTimeZone } from '@/lib/dates';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
-import { WEEKDAYS, type AppData, type Note, type ThemeName, type UserProfile } from '@/lib/types';
+import { WEEKDAYS, type AppData, type Note, type Reminder, type ThemeName, type UserProfile } from '@/lib/types';
 
 export const BACKUP_VERSION = 3;
 
@@ -109,7 +110,7 @@ export function parseBackup(raw: string): BackupData {
     slots: parsed.slots.map((slot: { weekday: number }) => ({ ...slot, weekday: WEEKDAYS[slot.weekday - 1] })),
     absences: parsed.absences,
     finalPlans: parsed.finalPlans,
-    reminders: parsed.reminders,
+    reminders: parsed.reminders.map((item: Reminder) => ({ ...item, dueAt: withoutTimeZone(item.dueAt) })),
     notes: parsed.notes,
   };
 }

@@ -151,7 +151,7 @@ CREATE TABLE tasks (
   course_id INTEGER REFERENCES courses(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   kind TEXT NOT NULL,             -- sinav | odev
-  due_at TEXT NOT NULL,
+  due_at TEXT NOT NULL,           -- YYYY-MM-DDTHH:MM:SS, dilimsiz (sürüm 4)
   lead_hours INTEGER NOT NULL DEFAULT 0,
   done INTEGER NOT NULL DEFAULT 0
 );
@@ -207,7 +207,7 @@ Telefonda korunacak gerçek veri olmadığı için (27 Aralık 2026) eski veri d
 
 ## Bu işe girmeyenler
 
-Genel ortalama ve hedef ortalama, kendi harf aralıkların, tatiller, devamsızlık hakkının hesaplanması ve bildirimlerin tek yerden kurulması. Hepsi bu yapının üstüne eklenir; ekledikleri sütunlar mevcut veriyi bozmaz. 28 Aralık 2026'da hepsi yapıldı: tatiller `holidays` tablosunda (sürüm 3), hesap ayarları `settings` tablosunda durur, yedek sürüm 3 oldu. Kuralları [hesap-kurallari.md](hesap-kurallari.md) dosyasında.
+Genel ortalama ve hedef ortalama, kendi harf aralıkların, tatiller, devamsızlık hakkının hesaplanması ve bildirimlerin tek yerden kurulması. Hepsi bu yapının üstüne eklenir; ekledikleri sütunlar mevcut veriyi bozmaz. 28 Aralık 2026'da hepsi yapıldı: tatiller `holidays` tablosunda (sürüm 3), hesap ayarları `settings` tablosunda durur, yedek sürüm 3 oldu. Aynı gün sınav ve ödevin zamanı da ders saatleri gibi dilimsiz saklanmaya başladı (sürüm 4): başka ülkede yazıldığı saatte kalır. Eski kayıtlardaki ve yedeklerdeki UTC zamanı, telefonun o anki saatine çevrilir. Kuralları [hesap-kurallari.md](hesap-kurallari.md) dosyasında.
 
 ## Bitti sayılması için
 

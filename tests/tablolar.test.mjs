@@ -4,7 +4,12 @@ import { beforeEach, test } from 'node:test';
 import { deleteRow, getSetting, initDb, insertRow, readData, updateRow } from '@/lib/database';
 import { rawAll, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
 
-beforeEach(resetDatabase);
+beforeEach(() => {
+  process.env.TZ = 'Europe/Istanbul';
+  resetDatabase();
+});
+
+const dueAts = async () => (await readData()).reminders.map((item) => item.dueAt);
 
 test('eski deneme sürümünün tabloları kalkar, ayarlar kalır', async () => {
   rawExec(`CREATE TABLE courses (id INTEGER PRIMARY KEY, name TEXT, semester TEXT);
@@ -31,7 +36,7 @@ test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları
   await initDb();
   const { slots, reminders } = await readData();
   assert.deepEqual(slots, [{ id: 1, courseId: 1, weekday: 'Çarşamba', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2 }]);
-  assert.deepEqual(reminders, [{ id: 1, courseId: 1, title: 'Vize', kind: 'sinav', dueAt: '2027-01-25T07:00:00.000Z', leadHours: 24, done: false }]);
+  assert.deepEqual(reminders, [{ id: 1, courseId: 1, title: 'Vize', kind: 'sinav', dueAt: '2027-01-25T10:00:00', leadHours: 24, done: false }]);
   for (const table of ['class_slots', 'tasks']) {
     assert.ok(!rawAll(`PRAGMA table_info(${table})`).some(({ name }) => name === 'notification_id'), table);
   }
@@ -43,6 +48,7 @@ test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () =
            INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, '2026-09-21', NULL);
            INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
            INSERT INTO class_slots VALUES (1, 1, 3, '09:00', '10:00', 'B-1', 2);
+           INSERT INTO tasks VALUES (1, 1, 'Vize', 'sinav', '2026-07-25T07:00:00.000Z', 24, 0);
            PRAGMA user_version = 2;`);
   await initDb();
   const { terms, slots, holidays } = await readData();
@@ -50,6 +56,49 @@ test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () =
   const holiday = { name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' };
   const id = await insertRow('holidays', holiday);
   assert.deepEqual((await readData()).holidays, [{ id, ...holiday }]);
+  assert.deepEqual(await dueAts(), ['2026-07-25T10:00:00']);
+});
+
+const VERSION_3_ROWS = `
+  INSERT INTO tasks VALUES (1, NULL, 'Vize', 'sinav', '2027-01-25T07:00:00.000Z', 24, 0), (2, NULL, 'Ödev', 'odev', '2027-01-26T20:59:00.000Z', 0, 1);
+  INSERT INTO notes VALUES (1, NULL, 'Özet', '', '2027-01-25T07:00:00.000Z', 0, '');
+  PRAGMA user_version = 3;`;
+
+test('sürüm 3 kayıtlarında sınav ve ödev telefonun saatine çevrilir, not anı kalır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+  assert.equal((await readData()).notes[0].createdAt, '2027-01-25T07:00:00.000Z');
+});
+
+test('çevrilmiş zaman ikinci kez çevrilmez', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  process.env.TZ = 'Europe/Warsaw';
+  await initDb();
+  rawExec('PRAGMA user_version = 3');
+  await initDb();
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+});
+
+test('yarıda kesilen geçiş kayıtları eski haliyle bırakır, sonraki açılış tamamlar', async () => {
+  await initDb();
+  rawExec(`${VERSION_3_ROWS}
+    CREATE TRIGGER kesinti BEFORE UPDATE ON tasks WHEN old.id = 2 BEGIN SELECT RAISE(ABORT, 'kesildi'); END;`);
+  await assert.rejects(initDb(), /kesildi/);
+  assert.deepEqual(await dueAts(), ['2027-01-25T07:00:00.000Z', '2027-01-26T20:59:00.000Z']);
+  assert.equal(rawAll('PRAGMA user_version')[0].user_version, 3);
+  rawExec('DROP TRIGGER kesinti');
+  await initDb();
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+});
+
+test('boş kurulum son sürümle açılır', async () => {
+  await initDb();
+  assert.equal(rawAll('PRAGMA user_version')[0].user_version, 4);
+  assert.deepEqual(await dueAts(), []);
 });
 
 test('yazılan kayıt aynen okunur', async () => {

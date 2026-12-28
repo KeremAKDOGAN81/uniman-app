@@ -66,6 +66,20 @@ export function toDateInput(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Sınav ve ödevin saklanan zamanı, ders saatleri gibi dilimsiz: "2027-01-14T10:00:00".
+ * Başka ülkede de yazıldığı saatte kalır. Hep aynı uzunluktadır, yazı sırası zaman sırasıdır.
+ */
+export function toLocalDateTime(date: Date): string {
+  const clock = [date.getHours(), date.getMinutes(), date.getSeconds()];
+  return `${toDateInput(date)}T${clock.map((part) => String(part).padStart(2, '0')).join(':')}`;
+}
+
+/** Eski kayıtlardaki UTC anını telefonun şu anki saatine çevirir; dilimsiz yazılmış zaman olduğu gibi kalır. */
+export function withoutTimeZone(value: string): string {
+  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(value) ? value : toLocalDateTime(new Date(value));
+}
+
 /** İki günün arasındaki gün sayısı; saatlerine bakılmaz. */
 export function calendarDays(from: Date, to: Date): number {
   const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());

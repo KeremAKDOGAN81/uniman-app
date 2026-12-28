@@ -91,6 +91,7 @@ export type Reminder = {
   courseId: number | null;
   title: string;
   kind: ReminderKind;
+  /** YYYY-MM-DDTHH:MM:SS; dilimi yoktur, telefonun saatiyle okunur. */
   dueAt: string;
   leadHours: ReminderLeadHours;
   done: boolean;
