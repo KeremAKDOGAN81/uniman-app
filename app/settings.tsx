@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Switch, Text, View } from 'react-native';
+import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { ProfileFields } from '@/components/forms/ProfileFields';
@@ -15,6 +15,7 @@ import { cleanProfile } from '@/lib/cleanProfile';
 import { LETTER_SCALE_PRESETS } from '@/lib/gpa';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
+import { openExactTime } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import type { ThemeName } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -37,6 +38,7 @@ export default function SettingsScreen() {
   const setLetterScale = useAppStore((state) => state.setLetterScale);
   const morningSummary = useAppStore((state) => state.morningSummaryEnabled);
   const setMorningSummary = useAppStore((state) => state.setMorningSummaryEnabled);
+  const exactTime = useAppStore((state) => state.exactTime);
   const resetIntro = useAppStore((state) => state.resetIntro);
   const profileSheet = useSheet();
 
@@ -95,6 +97,13 @@ export default function SettingsScreen() {
             }
           />
           <SettingsRow title="Bildirim izni" detail="Açık mı diye bak" onPress={() => void checkNotifications()} />
+          {Platform.OS === 'android' ? (
+            <SettingsRow
+              title="Tam saatinde bildirim"
+              detail={exactTime ? 'Açık' : 'Kapalı, bir saate kadar gecikebilir'}
+              onPress={() => void openExactTime()}
+            />
+          ) : null}
         </SettingsSection>
 
         <SettingsSection title="Yedek">

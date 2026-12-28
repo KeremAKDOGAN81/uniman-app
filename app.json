@@ -19,6 +19,9 @@
       "package": "com.uniman.app",
       "versionCode": 2,
       "allowBackup": false,
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM"
+      ],
       "userInterfaceStyle": "automatic",
       "adaptiveIcon": {
         "backgroundColor": "#F4F1EC",

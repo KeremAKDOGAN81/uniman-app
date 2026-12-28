@@ -6,6 +6,7 @@ import {
   deleteRow,
   getActiveTermId,
   getBackupPlan,
+  getExactTimeAsked,
   getIntroDone,
   getLetterScale,
   getMorningSummaryEnabled,
@@ -18,6 +19,7 @@ import {
   replaceData,
   setActiveTermId,
   setBackupPlan as persistBackupPlan,
+  setExactTimeAsked,
   setIntroDone,
   setLetterScale as persistLetterScale,
   setMorningSummaryEnabled as persistMorningSummaryEnabled,
@@ -31,7 +33,7 @@ import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import { dayFromNow } from '@/lib/dates';
 import { planNotifications } from '@/lib/notificationPlan';
-import { syncNotifications } from '@/lib/notifications';
+import { hasExactTime, syncNotifications } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
 import { suggestTermName, termPosition } from '@/lib/terms';
@@ -66,12 +68,16 @@ type AppState = AppData & {
   profileComplete: boolean;
   activeTermId: number;
   morningSummaryEnabled: boolean;
+  /** Telefon bildirimleri tam saatinde göstermeye izin veriyor. */
+  exactTime: boolean;
   letterScale: LetterScaleId;
   backupPlan: BackupPlan;
   hydrate: () => Promise<void>;
   /** Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar, listeyi ileri günlere uzatır. */
   refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
+  /** Tam saat izni şimdi sorulmalı mı; izin yoksa ve daha önce sorulmadıysa bir kez `true`. */
+  claimExactTimeQuestion: () => Promise<boolean>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
@@ -239,12 +245,14 @@ export const useAppStore = create<AppState>((set, get) => {
   const refreshNotifications = async ({ mayAsk }: { mayAsk: boolean }): Promise<boolean> => {
     const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
     try {
+      const exact = await hasExactTime();
+      if (exact !== get().exactTime) set({ exactTime: exact });
       const plan = planNotifications({
         schedule: scheduleOf(slots, courses, activeTermId),
         reminders,
         morningSummary: morningSummaryEnabled,
       });
-      return await syncNotifications(plan, mayAsk);
+      return await syncNotifications(plan, { exact, mayAsk });
     } catch (error) {
       console.warn('Bildirimler kurulamadı', error);
       return false;
@@ -293,6 +301,7 @@ export const useAppStore = create<AppState>((set, get) => {
     profileComplete: false,
     activeTermId: 0,
     morningSummaryEnabled: true,
+    exactTime: true,
     letterScale: 'yok',
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
 
@@ -322,6 +331,13 @@ export const useAppStore = create<AppState>((set, get) => {
         await persistMorningSummaryEnabled(enabled);
         set({ morningSummaryEnabled: enabled });
         await refreshNotifications({ mayAsk: enabled });
+      }),
+
+    claimExactTimeQuestion: () =>
+      inOrder(async () => {
+        if (get().exactTime || (await getExactTimeAsked())) return false;
+        await setExactTimeAsked();
+        return true;
       }),
 
     setLetterScale: (scale) =>

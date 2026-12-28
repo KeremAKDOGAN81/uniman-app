@@ -26,7 +26,7 @@ import { confirmDelete } from '@/lib/confirm';
 import { comingWeek, todayWeekday } from '@/lib/dates';
 import { buildDayLine, type DayLine } from '@/lib/dayLine';
 import type { RowDirection } from '@/lib/motion';
-import { warnNotificationsOff } from '@/lib/notifyWarning';
+import { followUpReminder } from '@/lib/reminderFollowUp';
 import { shareSchedule } from '@/lib/shareSchedule';
 import { WEEKDAYS, type RemindHours, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -95,7 +95,7 @@ export default function ScheduleScreen() {
 
   const changeReminder = async (item: ScheduleItem, hours: RemindHours) => {
     const { notified } = await setClassReminder(item.id, hours);
-    if (!notified) warnNotificationsOff();
+    if (hours > 0) void followUpReminder(notified);
   };
 
   const rows = (name: Weekday, scale: number, startIndex: number) => (

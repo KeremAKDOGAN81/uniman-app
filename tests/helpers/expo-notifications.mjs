@@ -22,6 +22,24 @@ export async function requestPermissionsAsync() {
   asked++;
   return { status: permission };
 }
+let exact = false;
+let exactAnswer = false;
+/** Android'in tam saat izni; kullanıcı onu yalnızca telefonun kendi sayfasından değiştirir. */
+export function setExactTime(granted) {
+  exact = granted;
+}
+/** Kullanıcı açılan izin sayfasında anahtarı açacak mı? */
+export function setExactAnswer(granted) {
+  exactAnswer = granted;
+}
+export async function getExactAlarmPermissionsAsync() {
+  return { granted: exact };
+}
+export async function requestExactAlarmPermissionsAsync() {
+  exact ||= exactAnswer;
+  return { granted: exact };
+}
+
 let refused;
 /** Metni uyan bildirimi telefon kabul etmez; boş bırakılırsa hepsini kabul eder. */
 export function refuse(body) {

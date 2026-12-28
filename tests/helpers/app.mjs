@@ -4,7 +4,7 @@ import { stringifyBackup } from '@/lib/backup';
 import { openBackupFile, writeBackupFile } from '@/lib/backupFile';
 import { useAppStore } from '@/store/useAppStore';
 import { File, Paths, resetFiles } from './expo-file-system.mjs';
-import { refuse, scheduled, setPermission } from './expo-notifications.mjs';
+import { refuse, scheduled, setExactTime, setPermission } from './expo-notifications.mjs';
 import { resetDatabase } from './expo-sqlite.mjs';
 
 const initialState = useAppStore.getState();
@@ -23,6 +23,7 @@ export async function newPhone() {
   resetFiles();
   scheduled.clear();
   setPermission('granted');
+  setExactTime(false);
   refuse(undefined);
   await restart();
 }

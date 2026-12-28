@@ -59,7 +59,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [ ] **Mikrofon izni:** kaldırılır. Fotoğraf seçme paketi bunu kendiliğinden ekliyor, uygulama kullanmıyor. Gizlilik vurgusu yapan bir uygulamada kötü görünür.
 - [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
 - [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
-- [ ] **Bildirim saati:** Android'de bildirimlerin birkaç dakika kayması kabul edilebilir mi, telefonda denenir. Tam saat gerekiyorsa ayrı bir izin eklenir.
+- [x] **Bildirim saati:** Android izin olmadan bildirimi bir saate kadar geciktirebiliyor. İlk hatırlatmada bir kez "Bildirimler tam saatinde gelsin mi?" diye sorulur, izin sonradan Ayarlar'dan da açılır (28 Aralık 2026'da üç örnekten seçildi). Kullanılan izin `SCHEDULE_EXACT_ALARM`; kendiliğinden açık gelen `USE_EXACT_ALARM` seçilmedi, çünkü Google onu yalnızca alarm ve takvim uygulamalarına veriyor.
 - [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
 - [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
 - [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.

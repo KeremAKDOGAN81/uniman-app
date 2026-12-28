@@ -10,7 +10,7 @@ import { ask } from '@/lib/ask';
 import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { comingDateInputs, formatDay, padTime, parseLocalDateTime, toDateInput } from '@/lib/dates';
 import { hapticSuccess } from '@/lib/haptics';
-import { warnNotificationsOff } from '@/lib/notifyWarning';
+import { followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import type { Reminder, ReminderKind, ReminderLeadHours } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -72,7 +72,7 @@ function ReminderForm({
     toast(item ? 'Hatırlatma güncellendi' : 'Hatırlatma eklendi');
     close(() => {
       offerRepeat(courseId, repeats);
-      if (future && !notified) warnNotificationsOff();
+      if (future) void followUpReminder(notified);
     });
   };
 

@@ -35,18 +35,41 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).status === 'granted';
 }
 
+/**
+ * Bildirimler tam saatinde gelebiliyor mu. Android'de ayrı bir izindir ve yeni telefonlarda kapalı gelir;
+ * kapalıyken bildirim bir saate kadar gecikebilir. iPhone'da hep `true`.
+ */
+export async function hasExactTime(): Promise<boolean> {
+  return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+}
+
+/** Telefonun izin sayfasını açar, kullanıcı uygulamaya dönünce sonucu verir. */
+export async function requestExactTime(): Promise<boolean> {
+  return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+}
+
 /** Bildirimin içinde durur; saati ya da metni değiştiyse eskisi bununla anlaşılır. */
 const keyOf = ({ at, title, body }: PlannedNotification) => JSON.stringify([at.toISOString(), title, body]);
 
 /**
  * Telefondaki bildirimleri plana eşitler: plandan çıkanı ve değişeni kaldırır, eksiği kurar.
  * Yarıda kalırsa bir sonraki çağrı tamamlar. `false`: telefon bildirime izin vermiyor.
+ *
+ * Tam saat izni (`exact`) değiştiyse hepsi yeniden kurulur: izin verilince eskiler kendiliğinden
+ * tam saatli olmaz, geri alınınca da Android onları siler.
  */
-export async function syncNotifications(plan: PlannedNotification[], mayAsk: boolean): Promise<boolean> {
+export async function syncNotifications(
+  plan: PlannedNotification[],
+  { exact, mayAsk }: { exact: boolean; mayAsk: boolean }
+): Promise<boolean> {
+  const isPast = ({ at }: PlannedNotification) => at.getTime() <= Date.now();
   const missing = new Map(plan.map((item) => [item.id, item]));
   for (const { identifier, content } of await Notifications.getAllScheduledNotificationsAsync()) {
     const wanted = missing.get(identifier);
-    if (wanted && content.data?.key === keyOf(wanted)) missing.delete(identifier);
+    // Zamanı geçmiş olan yeniden kurulamaz; geciktiyse olduğu gibi beklemeli.
+    const isCurrent =
+      wanted && content.data?.key === keyOf(wanted) && (content.data?.exact === exact || isPast(wanted));
+    if (isCurrent) missing.delete(identifier);
     else await Notifications.cancelScheduledNotificationAsync(identifier);
   }
 
@@ -54,11 +77,11 @@ export async function syncNotifications(plan: PlannedNotification[], mayAsk: boo
   if (!allowed) return false;
 
   for (const item of missing.values()) {
-    if (item.at.getTime() <= Date.now()) continue;
+    if (isPast(item)) continue;
     try {
       await Notifications.scheduleNotificationAsync({
         identifier: item.id,
-        content: { title: item.title, body: item.body, sound: 'default', data: { key: keyOf(item) } },
+        content: { title: item.title, body: item.body, sound: 'default', data: { key: keyOf(item), exact } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: CHANNEL_ID },
       });
     } catch (error) {
