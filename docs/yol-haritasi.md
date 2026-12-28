@@ -85,7 +85,7 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 2. Programı fotoğraftan ekleme
 3. Telefon takvimine aktarma
 4. Sınava çalışma planı
-5. Saat dilimi sınırları. Sınav, ödev ve ders saatleri başka ülkede de yazıldığı gibi kalır, ama ülke değişince kurulu bildirimler uygulama açılana kadar eski ülkenin saatine göre gelir; uygulama açılmadan düzeltmek Android'e özel kod ister. Uygulama arka planda açıkken dilim değişirse, kapatılana kadar eski dilimi kullanabilir (React Native 0.88.2 kaynağından okundu, telefonda denenmedi).
+5. Saat dilimi sınırları. Sınav, ödev ve ders saatleri başka ülkede de yazıldığı gibi kalır, ama ülke değişince kurulu bildirimler uygulama açılana kadar eski ülkenin saatine göre gelir; uygulama açılmadan düzeltmek Android'e özel kod ister. Uygulama arka planda açıkken dilim değişirse, kapatılana kadar eski dilimi kullanır (28 Aralık 2026'da emülatörde görüldü); kapatılıp açılınca saat de bildirimler de düzelir.
 
 Bu sıra kullanıcı geri bildirimine göre değişebilir.
 
