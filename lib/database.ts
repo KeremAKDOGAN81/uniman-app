@@ -67,7 +67,6 @@ const TABLES: { [K in keyof AppData]: Table<AppData[K][number]> } = {
       endTime: { column: 'end_time' },
       room: { column: 'room' },
       remindHours: { column: 'remind_hours' },
-      notificationId: { column: 'notification_id' },
     },
   },
   absences: {
@@ -108,7 +107,6 @@ const TABLES: { [K in keyof AppData]: Table<AppData[K][number]> } = {
       dueAt: { column: 'due_at' },
       leadHours: { column: 'lead_hours' },
       done: flag('done'),
-      notificationId: { column: 'notification_id' },
     },
   },
   notes: {

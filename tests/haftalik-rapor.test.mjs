@@ -10,7 +10,7 @@ const ders = (id, name, extra = {}) => ({
 });
 const gun = (id, courseId) => ({ id, courseId, missedOn: null });
 const sinav = (id, day) => ({
-  id, courseId: null, title: `Sınav ${id}`, kind: 'sinav', dueAt: new Date(`${day}T10:00:00`).toISOString(), leadHours: 0, done: false, notificationId: null,
+  id, courseId: null, title: `Sınav ${id}`, kind: 'sinav', dueAt: new Date(`${day}T10:00:00`).toISOString(), leadHours: 0, done: false,
 });
 const report = (part = {}) =>
   buildWeeklyReport({ schedule: [], reminders: [], courses: [], absences: [], notes: [], termName: '2026-2027 Bahar', now, ...part });

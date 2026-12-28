@@ -30,14 +30,11 @@ test('gece açılınca o sabahın özeti de kurulur', async () => {
   assert.deepEqual(morning('2026-12-22'), ['Günaydın — 1 ders | Bugün 1 dersin var. İlk ders: Tarih saat 10:00.']);
 });
 
-test('hiç kapatılmayan uygulamada özet, öne gelince günde bir kez yenilenir', async () => {
+test('hiç kapatılmayan uygulamada özet, öne gelince ileri günlere uzar', async () => {
   assert.deepEqual(morning('2027-01-11'), []);
   setNow('2026-12-30T10:00:00');
   await app().refreshOnFocus();
   assert.deepEqual(morning('2027-01-11'), ['Günaydın — 2 ders | Bugün 2 dersin var. İlk ders: Fizik saat 09:00.']);
-  scheduled.clear();
-  await app().refreshOnFocus();
-  assert.equal(scheduled.size, 0);
   setNow('2026-12-31T00:30:00');
   await app().refreshOnFocus();
   assert.equal(morning('2026-12-31').length, 1);

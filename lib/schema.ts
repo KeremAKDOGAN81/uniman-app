@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 /** Tablolar değişince bir artar; `migrate` içine o sürümün adımı eklenir. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** Yayından önceki deneme sürümünün tabloları. Korunacak veri olmadığı için taşınmaz. */
 const TRIAL_TABLES = ['courses', 'schedule', 'reminders', 'exam_targets', 'attendance', 'notes'];
@@ -79,18 +79,28 @@ const VERSION_1 = `
   CREATE INDEX notes_course ON notes(course_id);
 `;
 
+/** Bildirimler kayıtlardan hesaplanıyor, telefondaki numaralarını saklamak gerekmiyor. */
+const VERSION_2 = `
+  ALTER TABLE class_slots DROP COLUMN notification_id;
+  ALTER TABLE tasks DROP COLUMN notification_id;
+`;
+
 export async function migrate(database: SQLiteDatabase): Promise<void> {
   // İkisi de işlem (transaction) içinde etkisizdir, bu yüzden en başta çalışır.
   await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
 
   const row = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  if ((row?.user_version ?? 0) >= SCHEMA_VERSION) return;
+  const version = row?.user_version ?? 0;
+  if (version >= SCHEMA_VERSION) return;
 
   await database.withTransactionAsync(async () => {
-    for (const table of TRIAL_TABLES) {
-      await database.execAsync(`DROP TABLE IF EXISTS ${table}`);
+    if (version < 1) {
+      for (const table of TRIAL_TABLES) {
+        await database.execAsync(`DROP TABLE IF EXISTS ${table}`);
+      }
+      await database.execAsync(VERSION_1);
     }
-    await database.execAsync(VERSION_1);
+    await database.execAsync(VERSION_2);
     await database.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

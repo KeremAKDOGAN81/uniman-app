@@ -54,7 +54,7 @@ Expo Router ekranları
   → expo-notifications (yalnızca yerel)
 ```
 
-Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
+Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (hangi bildirim ne zaman gelecek), `lib/notifications.ts` (telefondakileri plana eşitler), `components/InkTabBar.tsx`.
 
 ## Yedek
 

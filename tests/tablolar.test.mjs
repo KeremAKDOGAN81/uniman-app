@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { deleteRow, getSetting, initDb, insertRow, readData, updateRow } from '@/lib/database';
-import { rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
+import { rawAll, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
 
 beforeEach(resetDatabase);
 
@@ -18,12 +18,30 @@ test('eski deneme sürümünün tabloları kalkar, ayarlar kalır', async () => 
   assert.equal(await getSetting('active_semester'), null);
 });
 
+test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları kalkar', async () => {
+  await initDb();
+  rawExec(`ALTER TABLE class_slots ADD COLUMN notification_id TEXT;
+           ALTER TABLE tasks ADD COLUMN notification_id TEXT;
+           INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, NULL, NULL);
+           INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
+           INSERT INTO class_slots VALUES (1, 1, 3, '09:00', '10:00', 'B-1', 2, 'eski-numara');
+           INSERT INTO tasks VALUES (1, 1, 'Vize', 'sinav', '2027-01-25T07:00:00.000Z', 24, 0, 'eski-numara');
+           PRAGMA user_version = 1;`);
+  await initDb();
+  const { slots, reminders } = await readData();
+  assert.deepEqual(slots, [{ id: 1, courseId: 1, weekday: 'Çarşamba', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2 }]);
+  assert.deepEqual(reminders, [{ id: 1, courseId: 1, title: 'Vize', kind: 'sinav', dueAt: '2027-01-25T07:00:00.000Z', leadHours: 24, done: false }]);
+  for (const table of ['class_slots', 'tasks']) {
+    assert.ok(!rawAll(`PRAGMA table_info(${table})`).some(({ name }) => name === 'notification_id'), table);
+  }
+});
+
 test('yazılan kayıt aynen okunur', async () => {
   await initDb();
   const termId = await insertRow('terms', { name: '2026-2027 Güz', position: 20261, startsOn: null, endsOn: null });
   const course = { termId, name: 'Fizik', credits: 5, letter: null, score100: null, absenceLimit: 4, repeatsId: null };
   const courseId = await insertRow('courses', course);
-  const slot = { courseId, weekday: 'Pazar', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2, notificationId: null };
+  const slot = { courseId, weekday: 'Pazar', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2 };
   const slotId = await insertRow('slots', slot);
   const plan = { courseId, passing: 60, midtermScore: 70, midtermWeight: 40, extras: [{ score: 80, weight: 10 }] };
   await insertRow('finalPlans', plan);

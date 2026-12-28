@@ -20,13 +20,13 @@ const ders = (id, termId, name, extra = {}) => ({
 const courses = [ders(1, GUZ, 'Fizik'), ders(2, BAHAR, 'FİZİK'), ders(3, BAHAR, 'Kimya')];
 const now = new Date('2027-02-10T12:00:00');
 const is = (id, courseId, day, done = false) => ({
-  id, courseId, title: `is-${id}`, kind: 'sinav', dueAt: new Date(`${day}T10:00:00`).toISOString(), leadHours: 0, done, notificationId: null,
+  id, courseId, title: `is-${id}`, kind: 'sinav', dueAt: new Date(`${day}T10:00:00`).toISOString(), leadHours: 0, done,
 });
 const not = (id, courseId, title, body = '') => ({ id, courseId, title, body, createdAt: '', pinned: false, imageUri: '' });
 const ids = (rows) => rows.map((row) => row.id);
 
 test('programda yalnızca o dönemin dersleri kendi adıyla görünür', () => {
-  const slot = (id, courseId) => ({ id, courseId, weekday: 'Pazartesi', startTime: '09:00', endTime: '10:00', room: '', remindHours: 0, notificationId: null });
+  const slot = (id, courseId) => ({ id, courseId, weekday: 'Pazartesi', startTime: '09:00', endTime: '10:00', room: '', remindHours: 0 });
   assert.deepEqual(scheduleOf([slot(1, 1), slot(2, 2)], courses, BAHAR).map((item) => [item.id, item.title]), [[2, 'FİZİK']]);
 });
 

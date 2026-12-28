@@ -21,11 +21,6 @@ export type BackupData = Omit<BackupSource, 'notes'> & { notes: BackupNote[] };
 
 const LISTS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
 
-/** Bildirim numaraları telefona özgüdür, dosyaya yazılmaz. */
-function withoutNotification<T extends { notificationId: string | null }>({ notificationId, ...row }: T) {
-  return row;
-}
-
 /** Tek satır döner. Fazla alanları olan bir nesne de verilebilir; yalnızca BackupSource alanları yazılır. */
 export function stringifyBackup(data: BackupSource, { withPhotos = false } = {}): string {
   return JSON.stringify({
@@ -38,13 +33,10 @@ export function stringifyBackup(data: BackupSource, { withPhotos = false } = {})
     activeTermId: data.activeTermId,
     terms: data.terms,
     courses: data.courses,
-    slots: data.slots.map((slot) => ({
-      ...withoutNotification(slot),
-      weekday: WEEKDAYS.indexOf(slot.weekday) + 1,
-    })),
+    slots: data.slots.map((slot) => ({ ...slot, weekday: WEEKDAYS.indexOf(slot.weekday) + 1 })),
     absences: data.absences,
     finalPlans: data.finalPlans,
-    reminders: data.reminders.map(withoutNotification),
+    reminders: data.reminders,
     notes: data.notes.map(({ imageUri, ...note }): BackupNote =>
       withPhotos && imageUri ? { ...note, photo: /\.\w+$/.exec(imageUri)?.[0] ?? '.jpg' } : note
     ),
@@ -83,14 +75,10 @@ export function parseBackup(raw: string): BackupData {
     activeTermId: parsed.activeTermId,
     terms: parsed.terms,
     courses: parsed.courses,
-    slots: parsed.slots.map((slot: { weekday: number }) => ({
-      ...slot,
-      weekday: WEEKDAYS[slot.weekday - 1],
-      notificationId: null,
-    })),
+    slots: parsed.slots.map((slot: { weekday: number }) => ({ ...slot, weekday: WEEKDAYS[slot.weekday - 1] })),
     absences: parsed.absences,
     finalPlans: parsed.finalPlans,
-    reminders: parsed.reminders.map((reminder: object) => ({ ...reminder, notificationId: null })),
+    reminders: parsed.reminders,
     notes: parsed.notes,
   };
 }

@@ -49,7 +49,6 @@ export type ClassSlot = {
   endTime: string;
   room: string;
   remindHours: RemindHours;
-  notificationId: string | null;
 };
 
 /** Ekranda görünen program satırı: adı dersten gelir. */
@@ -86,7 +85,6 @@ export type Reminder = {
   dueAt: string;
   leadHours: ReminderLeadHours;
   done: boolean;
-  notificationId: string | null;
 };
 
 export type Note = {

@@ -54,7 +54,7 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notifications.ts`, `components/InkTabBar.tsx`.
+Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (which notification fires when), `lib/notifications.ts` (syncs the phone to that plan), `components/InkTabBar.tsx`.
 
 ## Backup
 

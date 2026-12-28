@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { addClass, app, exportBackup, newPhone, restart, setNow } from './helpers/app.mjs';
-import { deliveredAt, scheduled } from './helpers/expo-notifications.mjs';
+import { deliveredAt, scheduledBodies } from './helpers/expo-notifications.mjs';
 
 const KEYS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes', 'activeTermId'];
-/** Bildirim numaraları telefona özgüdür, karşılaştırılmaz. */
-const veri = () => JSON.parse(JSON.stringify(KEYS.map((key) => app()[key]), (key, value) => (key === 'notificationId' ? undefined : value)));
+const veri = () => JSON.parse(JSON.stringify(KEYS.map((key) => app()[key])));
 
 async function doluTelefon() {
   await addClass('Pazar', 'Fizik', '09:00', '10:00', { remindHours: 1 });
@@ -39,8 +38,7 @@ test('yedek boş telefona aynen döner, bildirimler yeniden kurulur', async () =
   await restart();
 
   assert.deepEqual(veri(), before);
-  const weekly = [...scheduled.values()].filter(({ trigger }) => trigger.type === 'weekly').map(({ content }) => content.body);
-  assert.deepEqual(weekly, ['Fizik saat 11:00']);
+  assert.deepEqual([...new Set(scheduledBodies(/sonra ders$/))], ['Fizik saat 11:00']);
   assert.equal(deliveredAt('2026-11-01T10:00:00').length, 1);
 });
 
@@ -65,6 +63,6 @@ for (const [name, spoil, message] of [
     assert.deepEqual(veri(), before);
     await restart();
     assert.deepEqual(veri(), before);
-    assert.ok(scheduled.has(app().slots[0].notificationId), 'ders hatırlatması kurulu kalmalı');
+    assert.deepEqual([...new Set(scheduledBodies(/sonra ders$/))], ['Bugünkü saat 09:00']);
   });
 }

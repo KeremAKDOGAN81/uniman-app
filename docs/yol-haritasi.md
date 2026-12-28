@@ -38,7 +38,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
 - [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
 - [x] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
-- [ ] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam 60'ı geçmeden, uygulama her açıldığında yenilenerek.
+- [x] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam 60'ı geçmeden, uygulama her açıldığında yenilenerek. Sınav ve ödevler önce yer alır (en çok 40), çünkü kaçırılması en pahalı olan onlar; kalan yer en yakın derslere ve sabah özetlerine gider. Uygulama hiç açılmazsa ders hatırlatmaları en çok 28, sabah özeti 14 gün daha gelir; program yoğunsa ikisi de daha erken biter.
 
 **Bitti sayılır:** Bahar başlatılınca güzün hiçbir kaydı kaybolmuyor. Aynı adlı iki ders karışmıyor. Bir dersin adı tek yerden değişiyor. 60'tan fazla bildirim gereken durum testle deneniyor.
 

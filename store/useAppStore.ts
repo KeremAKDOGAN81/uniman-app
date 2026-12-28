@@ -28,22 +28,10 @@ import {
   withTransaction,
 } from '@/lib/database';
 import type { LetterScaleId } from '@/lib/gpa';
-import { upcomingMorningSummaries } from '@/lib/morningSummary';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
-import { dayFromNow, toDateInput } from '@/lib/dates';
-import {
-  cancelMorningSummaries,
-  cancelReminderNotification,
-  classKey,
-  hasNotificationPermission,
-  MORNING_SUMMARY_DAYS,
-  reminderKey,
-  scheduleClassReminderNotification,
-  scheduledKeys,
-  scheduleMorningSummaries,
-  scheduleReminderNotification,
-  unpackNotificationIds,
-} from '@/lib/notifications';
+import { dayFromNow } from '@/lib/dates';
+import { planNotifications } from '@/lib/notificationPlan';
+import { syncNotifications } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
 import { suggestTermName, termPosition } from '@/lib/terms';
@@ -63,10 +51,10 @@ import type {
 } from '@/lib/types';
 
 export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
-export type SlotInput = Omit<ClassSlot, 'id' | 'notificationId'>;
+export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
 export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
-/** `notified`: istenen hatırlatma kuruldu; istenmediyse de true. */
+/** `notified`: istenen hatırlatma gelecek; istenmediyse de true. */
 type Notified = { notified: boolean };
 
 type AppState = AppData & {
@@ -81,12 +69,7 @@ type AppState = AppData & {
   letterScale: LetterScaleId;
   backupPlan: BackupPlan;
   hydrate: () => Promise<void>;
-  /** `mayAsk` false ise izin yokken pencere açılmaz, özet kurulmadan geçilir. */
-  refreshMorningSummary: (mayAsk?: boolean) => Promise<void>;
-  /**
-   * Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar,
-   * özeti günde bir kez ileri günlere uzatır.
-   */
+  /** Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar, listeyi ileri günlere uzatır. */
   refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
@@ -222,8 +205,6 @@ async function restoreBackup(data: BackupData, images: string[]): Promise<void> 
 }
 
 let hydrating: Promise<void> | null = null;
-/** Sabah özetinin en son kurulduğu gün. */
-let summaryDay = '';
 
 export const useAppStore = create<AppState>((set, get) => {
   const reload = async () => set(await readData());
@@ -251,128 +232,55 @@ export const useAppStore = create<AppState>((set, get) => {
   const isArchived = (courseId: number) =>
     get().courses.find((course) => course.id === courseId)?.termId !== get().activeTermId;
 
-  /** Ders saatinin kurulması gereken bildirimi; hatırlatması istenmiyorsa ya da ders arşivdeyse null. */
-  const classNotification = ({ courseId, weekday, startTime, remindHours, room }: ClassSlot) => {
-    const course = get().courses.find((item) => item.id === courseId);
-    if (!course || remindHours === 0 || isArchived(courseId)) return null;
-    return { title: course.name, weekday, startTime, hoursBefore: remindHours, room };
-  };
-
-  /** Sınav ya da ödevin kurulması gereken bildirimi; tamamlandıysa ya da zamanı geçtiyse null. */
-  const reminderNotification = ({ title, kind, leadHours, done, dueAt }: Reminder) => {
-    const due = new Date(dueAt);
-    return done || due.getTime() <= Date.now() ? null : { title, kind, leadHours, dueAt: due };
-  };
-
-  const rescheduleClasses = async (slots: ClassSlot[]) => {
-    for (const slot of slots) {
-      const wanted = classNotification(slot);
-      if (!wanted && !slot.notificationId) continue;
-      await cancelReminderNotification(slot.notificationId);
-      let notificationId: string | null = null;
-      try {
-        if (wanted) notificationId = await scheduleClassReminderNotification(wanted);
-      } catch (error) {
-        console.warn('Ders hatırlatması kurulamadı', error);
-      }
-      if (notificationId !== slot.notificationId) await updateRow('slots', slot.id, { notificationId });
+  /**
+   * Telefondaki bildirimleri kayıtlara göre yeniler; yarıda kalmış bir değişiklik de burada tamamlanır.
+   * `mayAsk` ise ve izin yoksa telefonun izin penceresi çıkar. `false`: bildirimler gelmeyecek.
+   */
+  const refreshNotifications = async ({ mayAsk }: { mayAsk: boolean }): Promise<boolean> => {
+    const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
+    try {
+      const plan = planNotifications({
+        schedule: scheduleOf(slots, courses, activeTermId),
+        reminders,
+        morningSummary: morningSummaryEnabled,
+      });
+      return await syncNotifications(plan, mayAsk);
+    } catch (error) {
+      console.warn('Bildirimler kurulamadı', error);
+      return false;
     }
-    await reload();
   };
 
   const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
 
-  /** Yazılan ders saatinin bildirimini ve sabah özetini günceller. */
   const afterSlotSaved = async (id: number): Promise<Notified> => {
     await reload();
-    await rescheduleClasses(get().slots.filter((slot) => slot.id === id));
-    await get().refreshMorningSummary();
+    const allowed = await refreshNotifications({ mayAsk: true });
     const slot = slotById(id);
-    return { notified: !slot || slot.remindHours === 0 || isArchived(slot.courseId) || Boolean(slot.notificationId) };
-  };
-
-  const rescheduleReminder = async (reminder: Reminder): Promise<string | null> => {
-    await cancelReminderNotification(reminder.notificationId);
-    const wanted = reminderNotification(reminder);
-    let notificationId: string | null = null;
-    try {
-      if (wanted) notificationId = await scheduleReminderNotification(wanted);
-    } catch (error) {
-      console.warn('Hatırlatma kurulamadı', error);
-    }
-    if (notificationId !== reminder.notificationId) await updateRow('reminders', reminder.id, { notificationId });
-    return notificationId;
+    return { notified: allowed || !slot || slot.remindHours === 0 || isArchived(slot.courseId) };
   };
 
   const afterReminderSaved = async (id: number): Promise<Notified> => {
     await reload();
+    const allowed = await refreshNotifications({ mayAsk: true });
     const reminder = get().reminders.find((item) => item.id === id);
-    if (!reminder) return { notified: true };
-    const notificationId = await rescheduleReminder(reminder);
-    await reload();
-    await get().refreshMorningSummary();
-    return { notified: Boolean(notificationId) || reminder.done };
+    return { notified: allowed || !reminder || reminder.done };
   };
-
-  /**
-   * Telefondaki bildirimleri kayıtlarla eşitler. Yarıda kalan silme, değişiklik, dönem geçişi
-   * ya da yedek yükleme burada tamamlanır; izin sonradan açıldıysa eksikler kurulur.
-   */
-  const syncNotifications = async () => {
-    const onPhone = await scheduledKeys();
-    const { slots, reminders } = get();
-    const known = new Set([...slots, ...reminders].flatMap((row) => unpackNotificationIds(row.notificationId)));
-    for (const id of onPhone.keys()) {
-      if (!known.has(id)) await cancelReminderNotification(id);
-    }
-    // Burada izin penceresi çıkmasın; izin verilince eksikler `refreshOnFocus` ile kurulur.
-    if (!(await hasNotificationPermission())) return;
-    // Erken haber verilmiş olabilir; kaydın son bildirimi asıl saatindekidir.
-    const isCurrent = (notificationId: string | null, key: string | null) =>
-      (onPhone.get(unpackNotificationIds(notificationId).at(-1) ?? '') ?? null) === key;
-    await rescheduleClasses(
-      slots.filter((slot) => {
-        const wanted = classNotification(slot);
-        return !isCurrent(slot.notificationId, wanted && classKey(wanted));
-      })
-    );
-    for (const reminder of reminders) {
-      const wanted = reminderNotification(reminder);
-      if (!isCurrent(reminder.notificationId, wanted && reminderKey(wanted))) await rescheduleReminder(reminder);
-    }
-    await reload();
-  };
-
-  const trySync = async () => {
-    try {
-      await syncNotifications();
-    } catch (error) {
-      console.warn('Bildirimler eşitlenemedi', error);
-    }
-  };
-
-  /** Bildirimi olması gereken ama kurulamamış kayıt var mı; izin kapalıyken eklenenler böyledir. */
-  const hasUnscheduled = () =>
-    get().slots.some((slot) => !slot.notificationId && classNotification(slot)) ||
-    get().reminders.some((reminder) => !reminder.notificationId && reminderNotification(reminder));
 
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
-    await rescheduleClasses(get().slots);
-    await get().refreshMorningSummary();
+    await refreshNotifications({ mayAsk: true });
   };
 
-  /** Dersi ya da dönemi siler; bağlı kayıtlar kendiliğinden, bildirim ve fotoğrafları burada silinir. */
+  /** Dersi ya da dönemi siler; bağlı kayıtlar kendiliğinden, fotoğrafları burada silinir. */
   const removeWithCourses = async (table: 'courses' | 'terms', id: number, courseIds: number[]) => {
-    const { slots, reminders, notes } = get();
-    const isBound = (row: { courseId: number | null }) => row.courseId !== null && courseIds.includes(row.courseId);
+    const { notes } = get();
     await deleteRow(table, id);
     await reload();
-    for (const { notificationId } of [...slots.filter(isBound), ...reminders.filter(isBound)]) {
-      await cancelReminderNotification(notificationId);
-    }
-    notes.filter(isBound).forEach((note) => deleteNoteImage(note.imageUri));
-    await get().refreshMorningSummary();
+    notes
+      .filter(({ courseId }) => courseId !== null && courseIds.includes(courseId))
+      .forEach((note) => deleteNoteImage(note.imageUri));
+    await refreshNotifications({ mayAsk: false });
   };
 
   return {
@@ -395,45 +303,25 @@ export const useAppStore = create<AppState>((set, get) => {
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
         sweepNoteImages(get().notes);
-        await trySync();
-        await get().refreshMorningSummary(false);
+        await refreshNotifications({ mayAsk: false });
       }).finally(() => {
         hydrating = null;
       });
       return hydrating;
     },
 
-    refreshMorningSummary: async (mayAsk = true) => {
-      const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
-      try {
-        if (!morningSummaryEnabled) {
-          await cancelMorningSummaries();
-          return;
-        }
-        const isSet = await scheduleMorningSummaries(
-          upcomingMorningSummaries(scheduleOf(slots, courses, activeTermId), reminders, MORNING_SUMMARY_DAYS),
-          mayAsk
-        );
-        if (isSet) summaryDay = toDateInput();
-      } catch (error) {
-        console.warn('Sabah özeti kurulamadı', error);
-      }
-    },
-
     refreshOnFocus: () =>
       inOrder(async () => {
-        const { activeTermId, morningSummaryEnabled } = get();
-        // Kayıtlar okunmadıysa liste boştur; onunla kurulan özet doğru olanları silerdi.
-        if (activeTermId === 0) return;
-        if (hasUnscheduled()) await trySync();
-        if (morningSummaryEnabled && summaryDay !== toDateInput()) await get().refreshMorningSummary(false);
+        // Kayıtlar okunmadıysa liste boştur; ona eşitlemek kurulu bildirimleri silerdi.
+        if (get().activeTermId === 0) return;
+        await refreshNotifications({ mayAsk: false });
       }),
 
     setMorningSummaryEnabled: (enabled) =>
       inOrder(async () => {
         await persistMorningSummaryEnabled(enabled);
         set({ morningSummaryEnabled: enabled });
-        await get().refreshMorningSummary();
+        await refreshNotifications({ mayAsk: enabled });
       }),
 
     setLetterScale: (scale) =>
@@ -553,17 +441,14 @@ export const useAppStore = create<AppState>((set, get) => {
         if (courseNamed(current.termId, name, id)) return 'duplicate';
         await updateRow('courses', id, { ...patch, name });
         await reload();
-        if (name !== current.name) {
-          await rescheduleClasses(get().slots.filter((slot) => slot.courseId === id));
-          await get().refreshMorningSummary();
-        }
+        if (name !== current.name) await refreshNotifications({ mayAsk: false });
         return 'ok';
       }),
 
     removeCourse: (id) => inOrder(() => removeWithCourses('courses', id, [id])),
 
     addScheduleItem: (input) =>
-      inOrder(async () => afterSlotSaved(await insertRow('slots', { ...input, notificationId: null }))),
+      inOrder(async () => afterSlotSaved(await insertRow('slots', input))),
 
     updateScheduleItem: (id, input) =>
       inOrder(async () => {
@@ -573,11 +458,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
     removeScheduleItem: (id) =>
       inOrder(async () => {
-        const current = slotById(id);
         await deleteRow('slots', id);
         await reload();
-        await cancelReminderNotification(current?.notificationId ?? null);
-        await get().refreshMorningSummary();
+        await refreshNotifications({ mayAsk: false });
       }),
 
     setClassReminder: (id, hours) =>
@@ -617,9 +500,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
     addReminder: ({ dueAt, ...input }) =>
       inOrder(async () =>
-        afterReminderSaved(
-          await insertRow('reminders', { ...input, dueAt: dueAt.toISOString(), done: false, notificationId: null })
-        )
+        afterReminderSaved(await insertRow('reminders', { ...input, dueAt: dueAt.toISOString(), done: false }))
       ),
 
     updateReminder: (id, { dueAt, ...input }) =>
@@ -638,11 +519,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
     removeReminder: (id) =>
       inOrder(async () => {
-        const current = get().reminders.find((item) => item.id === id);
         await deleteRow('reminders', id);
         await reload();
-        await cancelReminderNotification(current?.notificationId ?? null);
-        await get().refreshMorningSummary();
+        await refreshNotifications({ mayAsk: false });
       }),
 
     addNote: (input) =>
@@ -685,8 +564,7 @@ export const useAppStore = create<AppState>((set, get) => {
     importBackup: (raw, nextPhoto) =>
       inOrder(async () => {
         const data = parseBackup(raw);
-        const previous = get();
-        const previousImages = new Set(previous.notes.map((note) => note.imageUri));
+        const previousImages = new Set(get().notes.map((note) => note.imageUri));
         const images: string[] = [];
 
         try {
@@ -702,18 +580,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
         set({ ...(await loadAll()), ready: true });
 
-        // Veri artık yerinde; buradan sonraki bir aksilik geri yüklemeyi başarısız saymamalı.
-        try {
-          for (const { notificationId } of [...previous.reminders, ...previous.slots]) {
-            await cancelReminderNotification(notificationId);
-          }
-          [...previousImages].filter((uri) => !images.includes(uri)).forEach(deleteNoteImage);
-          for (const reminder of get().reminders) await rescheduleReminder(reminder);
-          await rescheduleClasses(get().slots);
-          await get().refreshMorningSummary();
-        } catch (error) {
-          console.warn('Yedekteki bildirimler kurulamadı', error);
-        }
+        // Veri artık yerinde; buradan sonraki bir aksilik geri yüklemeyi başarısız saymaz.
+        [...previousImages].filter((uri) => !images.includes(uri)).forEach(deleteNoteImage);
+        await refreshNotifications({ mayAsk: true });
       }),
   };
 });

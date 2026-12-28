@@ -22,7 +22,13 @@ export async function requestPermissionsAsync() {
   asked++;
   return { status: permission };
 }
+let refused;
+/** Metni uyan bildirimi telefon kabul etmez; boş bırakılırsa hepsini kabul eder. */
+export function refuse(body) {
+  refused = body;
+}
 export async function scheduleNotificationAsync(request) {
+  if (refused?.test(request.content.body)) throw new Error('Bildirim kabul edilmedi');
   const identifier = request.identifier ?? `bildirim-${++nextId}`;
   scheduled.set(identifier, { ...request, identifier });
   return identifier;
@@ -33,6 +39,10 @@ export async function getAllScheduledNotificationsAsync() {
 export async function cancelScheduledNotificationAsync(identifier) {
   scheduled.delete(identifier);
 }
+
+/** Başlığı uyan kurulu bildirimlerin metinleri. */
+export const scheduledBodies = (title) =>
+  [...scheduled.values()].filter(({ content }) => title.test(content.title)).map(({ content }) => content.body);
 
 /** Verilen anda (yerel saat) telefona düşecek bildirimlerin içerikleri. */
 export function deliveredAt(when) {

@@ -131,8 +131,7 @@ CREATE TABLE class_slots (
   start_time TEXT NOT NULL,
   end_time TEXT NOT NULL,
   room TEXT NOT NULL DEFAULT '',
-  remind_hours INTEGER NOT NULL DEFAULT 0,
-  notification_id TEXT
+  remind_hours INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE absences (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -154,8 +153,7 @@ CREATE TABLE tasks (
   kind TEXT NOT NULL,             -- sinav | odev
   due_at TEXT NOT NULL,
   lead_hours INTEGER NOT NULL DEFAULT 0,
-  done INTEGER NOT NULL DEFAULT 0,
-  notification_id TEXT
+  done INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -205,7 +203,7 @@ Telefonda korunacak gerçek veri olmadığı için (27 Aralık 2026) eski veri d
 | `app/course.tsx` | Adresi ad yerine numara alır; "Dersi düzenle" ve "Dersi sil" eklenir |
 | `components/GradesPane.tsx`, `AttendancePane`, `FinalPane`, Ana sayfa, Program, Notlar | Etkin dönemin dersleri |
 | `app/terms.tsx` | Yeni: Dönemler ekranı |
-| `lib/notifications.ts`, `lib/morningSummary.ts` | Yalnızca etkin dönemin dersleri. Açılışta telefondaki bildirimler kayıtlarla eşitlenir; yarıda kalan iş orada tamamlanır. Bildirimlerin tek yerden kurulması ayrı iştir |
+| `lib/notifications.ts`, `lib/morningSummary.ts` | Yalnızca etkin dönemin dersleri. Açılışta telefondaki bildirimler kayıtlarla eşitlenir; yarıda kalan iş orada tamamlanır. Bildirimlerin tek yerden kurulması ayrı işti: 28 Aralık 2026'da `lib/notificationPlan.ts` ile yapıldı, tablolardaki `notification_id` sütunları kalktı (sürüm 2) |
 
 ## Bu işe girmeyenler
 

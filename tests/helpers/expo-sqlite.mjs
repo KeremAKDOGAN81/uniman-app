@@ -11,6 +11,8 @@ export function rawExec(sql) {
   connection.exec(sql);
 }
 
+export const rawAll = (sql) => connection.prepare(sql).all();
+
 const bind = (params) => params.map((value) => (value === undefined ? null : value));
 
 const database = {

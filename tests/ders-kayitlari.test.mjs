@@ -3,11 +3,11 @@ import { beforeEach, test } from 'node:test';
 
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { File, Paths } from './helpers/expo-file-system.mjs';
-import { deliveredAt, scheduled, setPermission } from './helpers/expo-notifications.mjs';
+import { deliveredAt, scheduledBodies, setPermission } from './helpers/expo-notifications.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
 const BAHAR = { name: '2026-2027 Bahar', startsOn: null, endsOn: null };
-const haftalik = () => [...scheduled.values()].filter(({ trigger }) => trigger.type === 'weekly').map(({ content }) => content.body);
+const dersler = () => [...new Set(scheduledBodies(/sonra ders$/))];
 let fizik;
 
 // 20 Ocak 2027 Çarşamba
@@ -21,13 +21,13 @@ beforeEach(async () => {
 
 test('bahar başlayınca güzün dersleri susar, bütünleme hatırlatması kalır', async () => {
   await app().startTerm(BAHAR);
-  assert.deepEqual(haftalik(), []);
+  assert.deepEqual(dersler(), []);
   assert.equal(deliveredAt('2027-02-02T10:00:00')[0].title, 'Sınav yarın');
   assert.equal(deliveredAt('2027-02-03T10:00:00').length, 1);
   assert.equal(deliveredAt('2027-01-25T07:30:00')[0].title, 'Bugün ders yok');
 
   await app().activateTerm(fizik.termId);
-  assert.deepEqual(haftalik(), ['Fizik saat 09:00']);
+  assert.deepEqual(dersler(), ['Fizik saat 09:00']);
   assert.match(deliveredAt('2027-01-25T07:30:00')[0].body, /İlk ders: Fizik/);
 });
 
@@ -37,7 +37,7 @@ test('bildirimler kurulmadan kapanan dönem geçişi açılışta tamamlanır', 
   for (const [termId, expected] of [[other, []], [fizik.termId, ['Fizik saat 09:00']]]) {
     rawExec(`UPDATE settings SET value = '${termId}' WHERE key = 'active_term_id'`);
     await restart();
-    assert.deepEqual(haftalik(), expected);
+    assert.deepEqual(dersler(), expected);
   }
 });
 
@@ -45,7 +45,7 @@ test('arşivdeki derse eklenen saat bildirim kurmaz, uyarı da çıkarmaz', asyn
   await app().startTerm(BAHAR);
   const result = await app().addScheduleItem({ courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindHours: 1 });
   assert.deepEqual(result, { notified: true });
-  assert.deepEqual(haftalik(), []);
+  assert.deepEqual(dersler(), []);
 });
 
 test('bildirim izni kapalıyken de dönem değişir', async () => {
@@ -55,13 +55,11 @@ test('bildirim izni kapalıyken de dönem değişir', async () => {
   await restart();
   assert.equal(app().activeTermId, fizik.termId);
   assert.equal(app().slots[0].remindHours, 1);
-  assert.equal(app().slots[0].notificationId, null);
 });
 
 test('ders adı değişince kurulu bildirim yeni adla gelir', async () => {
   await app().updateCourse(fizik.id, { name: 'Fizik I' });
-  assert.deepEqual(haftalik(), ['Fizik I saat 09:00']);
-  assert.ok(scheduled.has(app().slots[0].notificationId));
+  assert.deepEqual(dersler(), ['Fizik I saat 09:00']);
 });
 
 test('hak dolsa da devamsızlık yazılır, aynı gün iki kez yazılmaz', async () => {
@@ -94,7 +92,7 @@ for (const [name, remove] of [
     const { imageUri } = app().notes[0];
     await remove();
     assert.deepEqual([app().slots, app().reminders, app().notes], [[], [], []]);
-    assert.deepEqual(haftalik(), []);
+    assert.deepEqual(dersler(), []);
     assert.deepEqual(deliveredAt('2027-02-03T10:00:00'), []);
     assert.equal(new File(imageUri).exists, false);
   });
