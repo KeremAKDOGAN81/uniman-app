@@ -43,6 +43,11 @@ export function clearCache() {
   fs.rmSync(path.join(root, 'cache'), { recursive: true });
   fs.mkdirSync(path.join(root, 'cache'));
 }
+/** Dosya bu kadar saat önce yazılmış gibi olur. */
+export function setAge(uri, hours) {
+  const time = new Date(Date.now() - hours * 60 * 60 * 1000);
+  fs.utimesSync(toPath(uri), time, time);
+}
 resetFiles();
 process.on('exit', () => fs.rmSync(root, { recursive: true }));
 
@@ -82,7 +87,9 @@ export class Directory extends Entry {
   }
   list() {
     const folder = toPath(this.uri);
-    return fs.readdirSync(folder).map((name) => new File(path.join(folder, name)));
+    return fs
+      .readdirSync(folder, { withFileTypes: true })
+      .map((entry) => new (entry.isDirectory() ? Directory : File)(path.join(folder, entry.name)));
   }
 }
 
@@ -92,7 +99,7 @@ function takeSpace(content) {
 }
 
 const unreadable = new Set();
-/** Dosya yerinde durur ama okunmaya çalışılınca hata verir. */
+/** Dosya yerinde durur ama okunmaya çalışılınca hata verir; tarihi de öğrenilemez. */
 export function makeUnreadable(uri) {
   unreadable.add(uri);
 }
@@ -101,10 +108,14 @@ export class File extends Entry {
   get extension() {
     return path.extname(toPath(this.uri));
   }
+  get lastModified() {
+    return unreadable.has(this.uri) ? null : fs.statSync(toPath(this.uri)).mtimeMs;
+  }
   create() {
     fs.writeFileSync(toPath(this.uri), '', { flag: 'wx' });
   }
   copySync(destination) {
+    takeSpace(fs.readFileSync(toPath(this.uri)));
     fs.copyFileSync(toPath(this.uri), toPath(destination.uri), fs.constants.COPYFILE_EXCL);
   }
   delete() {

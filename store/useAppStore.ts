@@ -41,6 +41,7 @@ import { relinkRepeats } from '@/lib/overallGpa';
 import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
+import { sweepTemporaryFiles } from '@/lib/temporaryFiles';
 import { suggestTermName, termPosition } from '@/lib/terms';
 import { scheduleOf } from '@/lib/termScope';
 import type {
@@ -340,6 +341,7 @@ export const useAppStore = create<AppState>((set, get) => {
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
         sweepNoteImages(get().notes);
+        sweepTemporaryFiles(get().notes);
         await refreshNotifications({ mayAsk: false, renew: true });
       }).finally(() => {
         hydrating = null;
