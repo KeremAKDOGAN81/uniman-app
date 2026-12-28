@@ -15,8 +15,16 @@ const SECTIONS = [
     body: 'Ders ve sınav hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
   },
   {
+    title: 'Fotoğraflar',
+    body: 'Uygulama galerini görmez. Yalnızca nota eklemek için seçtiğin fotoğrafın bir kopyasını saklar.',
+  },
+  {
     title: 'Yedek',
     body: 'Yedek dosyası senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
+  },
+  {
+    title: 'Silme',
+    body: 'Uygulamayı kaldırınca bütün kayıtların silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
   },
   {
     title: 'İletişim',
@@ -31,7 +39,7 @@ export default function PrivacyScreen() {
     <Page
       header={
         <PageHeader
-          title="Gizlilik"
+          title="Gizlilik politikası"
           actions={<RoundButton icon="close" label="Kapat" onPress={() => router.back()} />}
         />
       }>

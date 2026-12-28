@@ -33,7 +33,7 @@
       ],
       "userInterfaceStyle": "automatic",
       "adaptiveIcon": {
-        "backgroundColor": "#F4F1EC",
+        "backgroundColor": "#3C3BDC",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false

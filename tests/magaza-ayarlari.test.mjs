@@ -103,3 +103,15 @@ test('kayıtlar ve fotoğraflar iCloud yedeğine girmez', () => {
   const [, database] = read('node_modules/expo-sqlite/ios/SQLiteModule.swift').toString().match(/documentDirectory\?\.appendingPathComponent\("(\w+)"\)/);
   assert.ok(kept.includes(database), database);
 });
+
+test('uygulama simgesi Android maskesinde kesilmez', () => {
+  const icon = pixels(read(config.android.adaptiveIcon.foregroundImage));
+  // Telefon simgeyi daire ya da yuvarlak kare keser; 108 birimin ortadaki 66 birimi her biçimde görünür.
+  const safe = (icon.width * 66) / 108 / 2;
+  const middle = icon.width / 2;
+  const cut = icon.list.filter(
+    ([, , , alpha], i) => alpha > 0 && Math.hypot((i % icon.width) + 0.5 - middle, Math.floor(i / icon.width) + 0.5 - middle) > safe
+  );
+  assert.equal(cut.length, 0);
+  assert.ok(icon.list.some(([, , , alpha]) => alpha === 255));
+});
