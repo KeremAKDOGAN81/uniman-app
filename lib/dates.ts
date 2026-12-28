@@ -85,11 +85,12 @@ export function parseDateInput(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-/** "8.2.2027" → "2027-02-08"; ayraç nokta, eğik çizgi ya da tire. Takvimde yoksa null. */
+/** "8.2.2027" → "2027-02-08"; ayraç nokta, eğik çizgi ya da tire. Takvimde yoksa ya da yılı 2000'den küçükse null. */
 export function parseTurkishDay(value: string): string | null {
   const match = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(value.trim());
   if (!match) return null;
   const [day, month, year] = match.slice(1).map(Number);
+  if (year < 2000) return null;
   const date = new Date(year, month - 1, day);
   return date.getMonth() === month - 1 && date.getDate() === day ? toDateInput(date) : null;
 }

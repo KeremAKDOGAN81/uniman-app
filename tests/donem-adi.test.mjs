@@ -50,6 +50,8 @@ test('tarih gün, ay, yıl sırasıyla yazılır', () => {
   assert.equal(parseTurkishDay(' 08/02/2027 '), '2027-02-08');
   assert.equal(parseTurkishDay('31.02.2027'), null);
   assert.equal(parseTurkishDay('2027'), null);
+  // Yanlış yazılan yıl; kaydedilirse yedeği sonradan yüklenemez.
+  assert.equal(parseTurkishDay('16.11.0226'), null);
   assert.equal(formatTurkishDay('2027-02-08'), '08.02.2027');
 });
 

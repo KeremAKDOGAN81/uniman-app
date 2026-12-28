@@ -54,7 +54,9 @@ export default function ScheduleScreen() {
   const { show } = sheet;
 
   const today = todayWeekday(now) ?? 'Pazartesi';
-  const [day, setDay] = useState<Weekday>(today);
+  /** Boşken bugün gösterilir; açık bırakılan ekran gün değişince yeni güne geçer. */
+  const [picked, setPicked] = useState<Weekday | null>(null);
+  const day = picked ?? today;
   const [direction, setDirection] = useState<RowDirection>('down');
   const [week, setWeek] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -86,14 +88,14 @@ export default function ScheduleScreen() {
   const selectDay = (next: Weekday) => {
     const order = strip.map((item) => item.key);
     setDirection(order.indexOf(next) >= order.indexOf(day) ? 'down' : 'up');
-    setDay(next);
+    setPicked(next === today ? null : next);
     setWeek(false);
     setOpenKey(null);
   };
 
   useEffect(() => {
     if (params.gun && WEEKDAYS.includes(params.gun)) {
-      setDay(params.gun);
+      setPicked(params.gun === (todayWeekday() ?? 'Pazartesi') ? null : params.gun);
       setWeek(false);
       setOpenKey(null);
     }

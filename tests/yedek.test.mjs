@@ -64,6 +64,8 @@ for (const [name, spoil, message] of [
   ['bilinmeyen harf notu', (data) => { data.courses[0].letter = 'ZZ'; }, /courses.*letter/],
   ['bozuk hatırlatma süresi', (data) => { data.slots[0].remindHours = 'bir'; }, /slots.*remindHours/],
   ['yazıyla vize notu', (data) => { data.finalPlans[0].midtermScore = 'elli'; }, /finalPlans.*midtermScore/],
+  ['boş ara sınav', (data) => { data.finalPlans[0].extras = [null]; }, /finalPlans.*extras/],
+  ['yazıyla ara sınav notu', (data) => { data.finalPlans[0].extras[0].score = 'elli'; }, /finalPlans.*extras/],
   ['bozuk tatil günü', (data) => { data.holidays[0].startsOn = '16.11.2026'; }, /holidays.*startsOn/],
   ['bozuk dönem tarihi', (data) => { data.terms[0].endsOn = 'haziran'; }, /terms.*endsOn/],
   ['olmayan etkin dönem', (data) => { data.activeTermId = 999; }, /./],

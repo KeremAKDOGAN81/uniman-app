@@ -27,6 +27,8 @@ type Check = (value: unknown) => boolean;
 const isNumber: Check = (value) => typeof value === 'number';
 const isDay: Check = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const orEmpty = (check: Check): Check => (value) => value == null || check(value);
+const areExtras: Check = (value) =>
+  Array.isArray(value) && value.every((extra) => isNumber(extra?.score) && isNumber(extra?.weight));
 
 /** Tabloların bozuk haliyle kabul edeceği, hesapları ya da bildirimleri bozan alanlar. */
 const FIELDS: Partial<Record<(typeof LISTS)[number], Record<string, Check>>> = {
@@ -39,7 +41,7 @@ const FIELDS: Partial<Record<(typeof LISTS)[number], Record<string, Check>>> = {
     absenceLimit: orEmpty(isNumber),
   },
   slots: { remindHours: isNumber },
-  finalPlans: { passing: isNumber, midtermScore: isNumber, midtermWeight: isNumber, extras: Array.isArray },
+  finalPlans: { passing: isNumber, midtermScore: isNumber, midtermWeight: isNumber, extras: areExtras },
   reminders: { dueAt: (value) => !Number.isNaN(Date.parse(String(value))), leadHours: isNumber },
 };
 
