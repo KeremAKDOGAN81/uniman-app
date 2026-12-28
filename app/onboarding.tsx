@@ -7,7 +7,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { ProfileFields } from '@/components/forms/ProfileFields';
 import { LineItem } from '@/components/line/DayRows';
-import { LineBoard, LineRow } from '@/components/line/LineBoard';
+import { CONTENT_X, LineBoard, LineRow } from '@/components/line/LineBoard';
 import { PAGE_PADDING, PrimaryButton, TextButton, useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { cleanProfile } from '@/lib/cleanProfile';
@@ -70,7 +70,8 @@ function Intro({ onDone }: { onDone: () => void }) {
   const last = isOpen(at, STEPS.length - 1);
   const list = useRef<ScrollViewInstance>(null);
   const reduced = useReducedMotion();
-  // Küçük ekranda ya da büyük yazıda son durağın yazısı düğmelerin altında kalıyor.
+  // Küçük ekranda ya da büyük yazıda son durağın yazısı düğmelerin altında kalıyor. "Şimdi değil"
+  // çıkınca liste kısalır, kaydırma ondan sonra yapılır.
   const showLast = () => {
     if (last) list.current?.scrollToEnd({ animated: !reduced });
   };
@@ -90,7 +91,6 @@ function Intro({ onDone }: { onDone: () => void }) {
       <ScrollView
         ref={list}
         onLayout={showLast}
-        onContentSizeChange={showLast}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={styles.head}>
@@ -106,31 +106,40 @@ function Intro({ onDone }: { onDone: () => void }) {
           {STEPS.map((item, index) => {
             const open = isOpen(at, index);
             const lit = isLit(at, index);
+            const here = index === at.stop;
+            const going = here && !open;
             return (
               <LineRow
                 key={item.id}
                 id={item.id}
-                node={lit && index !== at.stop ? 'filled' : 'open'}
-                height={index === at.stop ? 150 : 64}
+                node={lit && !here ? 'filled' : 'open'}
+                height={here ? 150 : 64}
                 line={index < STEPS.length - 1}
                 index={index}>
                 <View style={styles.icon}>
                   <Ionicons name={item.icon} size={24} color={lit ? c.accent : c.muted} />
                 </View>
-                <LineItem
-                  title={item.title}
-                  size={open ? 'lead' : 'item'}
-                  faded={!open}
-                  onPress={() => go(index)}
-                />
-                {index === at.stop ? (
-                  // Yoldayken saydam durur: yeri ayrılır, varınca alttaki satırlar yazının üstünden kaymaz.
-                  <Animated.View
-                    key={open ? 'acik' : 'yolda'}
-                    entering={open ? play(revealedOnArrival) : undefined}
-                    style={{ paddingBottom: 30, marginTop: -4, opacity: open ? 1 : 0 }}>
-                    <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
-                  </Animated.View>
+                {/* Yoldayken açık hâli saydam durur: yeri tam ayrılır, varınca alttaki satırlar kaymaz. */}
+                <View collapsable={false} style={{ opacity: going ? 0 : 1 }}>
+                  <LineItem
+                    title={item.title}
+                    size={here ? 'lead' : 'item'}
+                    faded={!open}
+                    onPress={() => go(index)}
+                  />
+                  {here ? (
+                    <Animated.View
+                      key={open ? 'acik' : 'yolda'}
+                      entering={open ? play(revealedOnArrival) : undefined}
+                      style={{ paddingBottom: 30, marginTop: -4 }}>
+                      <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
+                    </Animated.View>
+                  ) : null}
+                </View>
+                {going ? (
+                  <View pointerEvents="none" style={styles.going}>
+                    <LineItem title={item.title} faded />
+                  </View>
                 ) : null}
               </LineRow>
             );
@@ -191,4 +200,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: 12, paddingBottom: 34 },
   // Satırın solunda, çizgiyle kenar arasında durur.
   icon: { position: 'absolute', left: 30, top: -1 },
+  going: { position: 'absolute', left: CONTENT_X, right: PAGE_PADDING, top: 0 },
 });

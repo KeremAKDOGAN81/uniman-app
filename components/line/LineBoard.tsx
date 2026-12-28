@@ -18,7 +18,7 @@ import { type } from '@/constants/typography';
 import { glide, rowEnter, rowExit, rowLayout, settle, usePlay, type RowDirection } from '@/lib/motion';
 
 const LINE_X = 79;
-const CONTENT_X = 100;
+export const CONTENT_X = 100;
 /** Çizgi, satırın ilk yazı satırının ortasından geçer. */
 const LINE_TOP = 11;
 /** İşaretin yazısı bu kadar yakındaki satırın sol yazısını gizler. */
