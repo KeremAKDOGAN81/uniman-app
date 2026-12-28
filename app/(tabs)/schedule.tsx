@@ -94,8 +94,8 @@ export default function ScheduleScreen() {
   }, [params.ekle, show]);
 
   const changeReminder = async (item: ScheduleItem, hours: RemindHours) => {
-    const { notified } = await setClassReminder(item.id, hours);
-    if (hours > 0) void followUpReminder(notified);
+    const { notifications } = await setClassReminder(item.id, hours);
+    if (hours > 0) void followUpReminder(notifications);
   };
 
   const rows = (name: Weekday, scale: number, startIndex: number) => (

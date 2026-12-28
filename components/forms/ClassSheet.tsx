@@ -94,12 +94,12 @@ function ClassForm({
       room: room.trim(),
       remindHours,
     };
-    const { notified } = item ? await updateScheduleItem(item.id, input) : await addScheduleItem(input);
+    const { notifications } = item ? await updateScheduleItem(item.id, input) : await addScheduleItem(input);
     toast(item ? 'Ders saati güncellendi' : 'Ders eklendi');
     onSaved(day);
     close(() => {
       offerRepeat(courseId, repeats);
-      if (remindHours > 0) void followUpReminder(notified);
+      if (remindHours > 0) void followUpReminder(notifications);
     });
   };
 

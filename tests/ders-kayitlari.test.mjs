@@ -44,7 +44,7 @@ test('bildirimler kurulmadan kapanan dönem geçişi açılışta tamamlanır', 
 test('arşivdeki derse eklenen saat bildirim kurmaz, uyarı da çıkarmaz', async () => {
   await app().startTerm(BAHAR);
   const result = await app().addScheduleItem({ courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindHours: 1 });
-  assert.deepEqual(result, { notified: true });
+  assert.deepEqual(result, { notifications: 'ok' });
   assert.deepEqual(dersler(), []);
 });
 

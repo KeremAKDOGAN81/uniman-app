@@ -5,7 +5,7 @@ import { answer, useAsk } from '@/lib/ask';
 import { followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
-import { deliveredAt, scheduled, setExactAnswer, setExactTime, setPermission } from './helpers/expo-notifications.mjs';
+import { deliveredAt, loseAlarms, refuse, scheduled, setExactAnswer, setExactTime, setPermission } from './helpers/expo-notifications.mjs';
 
 const SORU = 'Bildirimler tam saatinde gelsin mi?';
 const sorular = () => useAsk.getState().queue.map(({ title }) => title);
@@ -17,8 +17,8 @@ async function cevapla(metin) {
   await app().refreshOnFocus();
 }
 async function hatirlatmaEkle() {
-  const { notified } = await app().addReminder({ courseId: null, title: 'Vize', kind: 'sinav', dueAt: new Date('2027-02-03T10:00:00'), leadHours: 24 });
-  await followUpReminder(notified);
+  const { notifications } = await app().addReminder({ courseId: null, title: 'Vize', kind: 'sinav', dueAt: new Date('2027-02-03T10:00:00'), leadHours: 24 });
+  await followUpReminder(notifications);
 }
 const kurulu = () => [...scheduled.values()];
 
@@ -64,10 +64,11 @@ test('izin telefon ayarından kapatılınca bildirimler açılışta yeniden kur
   await restart();
   const once = kurulu();
   setExactTime(false);
+  loseAlarms();
   await restart();
   assert.equal(app().exactTime, false);
   assert.equal(scheduled.size, once.length);
-  assert.ok(kurulu().every((request) => !once.includes(request)));
+  assert.equal(deliveredAt('2027-01-25T08:00:00').length, 1);
 });
 
 test('gecikmiş bildirim izin verilince silinmez', async () => {
@@ -85,6 +86,12 @@ test('bildirimler kapalıysa o söylenir, tam saat bildirimler açılınca sorul
   setPermission('granted');
   await hatirlatmaEkle();
   assert.deepEqual(sorular(), [SORU]);
+});
+
+test('bildirim kurulamadıysa o söylenir, tam saat sorulmaz', async () => {
+  refuse(/^Vize/);
+  await hatirlatmaEkle();
+  assert.deepEqual(sorular(), ['Bazı bildirimler kurulamadı']);
 });
 
 test('izin zaten varsa sorulmaz', async () => {

@@ -67,12 +67,12 @@ function ReminderForm({
     }
     const { courseId, repeats } = await resolveCourse(choice);
     const input = { courseId, title: title.trim(), kind, dueAt, leadHours };
-    const { notified } = item ? await updateReminder(item.id, input) : await addReminder(input);
+    const { notifications } = item ? await updateReminder(item.id, input) : await addReminder(input);
     hapticSuccess();
     toast(item ? 'Hatırlatma güncellendi' : 'Hatırlatma eklendi');
     close(() => {
       offerRepeat(courseId, repeats);
-      if (future) void followUpReminder(notified);
+      if (future) void followUpReminder(notifications);
     });
   };
 

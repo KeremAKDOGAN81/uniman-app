@@ -33,7 +33,7 @@ import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import { dayFromNow } from '@/lib/dates';
 import { planNotifications } from '@/lib/notificationPlan';
-import { hasExactTime, syncNotifications } from '@/lib/notifications';
+import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
 import { suggestTermName, termPosition } from '@/lib/terms';
@@ -56,8 +56,8 @@ export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
 export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
 export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
-/** `notified`: istenen hatırlatma gelecek; istenmediyse de true. */
-type Notified = { notified: boolean };
+/** `notifications`: kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`. */
+type Saved = { notifications: SyncResult };
 
 type AppState = AppData & {
   ready: boolean;
@@ -100,18 +100,18 @@ type AppState = AppData & {
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
   /** Derse bağlı her şeyle siler. */
   removeCourse: (id: number) => Promise<void>;
-  addScheduleItem: (input: SlotInput) => Promise<Notified>;
-  updateScheduleItem: (id: number, input: SlotInput) => Promise<Notified>;
+  addScheduleItem: (input: SlotInput) => Promise<Saved>;
+  updateScheduleItem: (id: number, input: SlotInput) => Promise<Saved>;
   removeScheduleItem: (id: number) => Promise<void>;
-  setClassReminder: (id: number, hours: RemindHours) => Promise<Notified>;
+  setClassReminder: (id: number, hours: RemindHours) => Promise<Saved>;
   /** `missedOn` null ise tarihsiz yazılır. */
   addAbsence: (courseId: number, missedOn: string | null) => Promise<'ok' | 'duplicate'>;
   removeAbsence: (id: number) => Promise<void>;
   /** Dersin eski hesabının yerine geçer. */
   saveFinalPlan: (plan: FinalPlan) => Promise<void>;
   removeFinalPlan: (courseId: number) => Promise<void>;
-  addReminder: (input: ReminderInput) => Promise<Notified>;
-  updateReminder: (id: number, input: ReminderInput) => Promise<Notified>;
+  addReminder: (input: ReminderInput) => Promise<Saved>;
+  updateReminder: (id: number, input: ReminderInput) => Promise<Saved>;
   toggleReminder: (id: number) => Promise<void>;
   removeReminder: (id: number) => Promise<void>;
   addNote: (input: NoteInput) => Promise<void>;
@@ -240,9 +240,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
   /**
    * Telefondaki bildirimleri kayıtlara göre yeniler; yarıda kalmış bir değişiklik de burada tamamlanır.
-   * `mayAsk` ise ve izin yoksa telefonun izin penceresi çıkar. `false`: bildirimler gelmeyecek.
+   * `mayAsk` ise ve izin yoksa telefonun izin penceresi çıkar.
    */
-  const refreshNotifications = async ({ mayAsk }: { mayAsk: boolean }): Promise<boolean> => {
+  const refreshNotifications = async ({ mayAsk, renew = false }: { mayAsk: boolean; renew?: boolean }): Promise<SyncResult> => {
     const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
     try {
       const exact = await hasExactTime();
@@ -252,27 +252,27 @@ export const useAppStore = create<AppState>((set, get) => {
         reminders,
         morningSummary: morningSummaryEnabled,
       });
-      return await syncNotifications(plan, { exact, mayAsk });
+      return await syncNotifications(plan, { exact, mayAsk, renew });
     } catch (error) {
       console.warn('Bildirimler kurulamadı', error);
-      return false;
+      return 'failed';
     }
   };
 
   const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
 
-  const afterSlotSaved = async (id: number): Promise<Notified> => {
+  const afterSlotSaved = async (id: number): Promise<Saved> => {
     await reload();
-    const allowed = await refreshNotifications({ mayAsk: true });
+    const notifications = await refreshNotifications({ mayAsk: true });
     const slot = slotById(id);
-    return { notified: allowed || !slot || slot.remindHours === 0 || isArchived(slot.courseId) };
+    return { notifications: !slot || slot.remindHours === 0 || isArchived(slot.courseId) ? 'ok' : notifications };
   };
 
-  const afterReminderSaved = async (id: number): Promise<Notified> => {
+  const afterReminderSaved = async (id: number): Promise<Saved> => {
     await reload();
-    const allowed = await refreshNotifications({ mayAsk: true });
+    const notifications = await refreshNotifications({ mayAsk: true });
     const reminder = get().reminders.find((item) => item.id === id);
-    return { notified: allowed || !reminder || reminder.done };
+    return { notifications: !reminder || reminder.done ? 'ok' : notifications };
   };
 
   const switchTerm = async (activeTermId: number) => {
@@ -306,13 +306,13 @@ export const useAppStore = create<AppState>((set, get) => {
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
 
     hydrate: () => {
-      // Açılışta iki kez çağrılıyor; tablo güncellemeleri aynı anda iki kez çalışmamalı.
+      // Üst üste iki kez çağrılabilir; tablo güncellemeleri aynı anda iki kez çalışmamalı.
       hydrating ??= inOrder(async () => {
         await initDb();
         await rescueNoteImages();
         set({ ...(await loadAll()), ready: true });
         sweepNoteImages(get().notes);
-        await refreshNotifications({ mayAsk: false });
+        await refreshNotifications({ mayAsk: false, renew: true });
       }).finally(() => {
         hydrating = null;
       });
@@ -530,7 +530,8 @@ export const useAppStore = create<AppState>((set, get) => {
         const current = get().reminders.find((item) => item.id === id);
         if (!current) return;
         await updateRow('reminders', id, { done: !current.done });
-        await afterReminderSaved(id);
+        await reload();
+        await refreshNotifications({ mayAsk: false });
       }),
 
     removeReminder: (id) =>

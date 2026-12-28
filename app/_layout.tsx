@@ -56,7 +56,6 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    let cancelled = false;
     (async () => {
       try {
         await configureNotifications();
@@ -64,17 +63,15 @@ export default function RootLayout() {
       } catch (error) {
         console.error('App hydrate failed', error);
         useAppStore.setState({ ready: true });
-      } finally {
-        if (!cancelled && fontsLoaded) {
-          await SplashScreen.hideAsync().catch(() => undefined);
-          void runAutoBackup();
-        }
       }
+      void runAutoBackup();
     })();
-    return () => {
-      cancelled = true;
-    };
-  }, [hydrate, fontsLoaded]);
+  }, [hydrate]);
+
+  // `ready`, kayıtlar okununca gelir; açılış ekranı bildirimlerin yeniden kurulmasını beklemez.
+  useEffect(() => {
+    if (ready && fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, fontsLoaded]);
 
   // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın, günü gelen yedek alınsın.
   useEffect(() => {

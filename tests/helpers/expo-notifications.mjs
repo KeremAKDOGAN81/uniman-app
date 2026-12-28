@@ -1,5 +1,31 @@
 // Zamanlanan bildirimleri bellekte tutar; aynı kimlikle zamanlamak eskisinin yerine geçer (gerçekteki gibi).
 export const scheduled = new Map();
+/** Android'in kurulu alarmlarının kimlikleri. Paketin listesinden (`scheduled`) ayrıdır: Android alarmları silince liste değişmez. */
+const alarms = new Set();
+/** Android'in alarmları silmesi: tam saat izni kapatılınca ya da uygulama zorla durdurulunca olur. */
+export const loseAlarms = () => alarms.clear();
+/** Telefonun kaldıramadığı bildirimlerin kimlikleri. */
+export const stuck = new Set();
+let onSchedule = () => {};
+/** Her kurulumdan hemen önce çağrılır; o anda telefonda ne olduğuna bakmak için. */
+export function beforeSchedule(look) {
+  onSchedule = look;
+}
+let broken = false;
+/** Telefonun bildirim servisi cevap vermiyor. */
+export function breakService(value) {
+  broken = value;
+}
+export function resetNotifications() {
+  scheduled.clear();
+  alarms.clear();
+  stuck.clear();
+  beforeSchedule(() => {});
+  breakService(false);
+  refuse(undefined);
+  setPermission('granted');
+  setExactTime(false);
+}
 let nextId = 0;
 let permission = 'granted';
 /** Telefonun ayarlarındaki bildirim izni: 'granted' ya da 'denied'. */
@@ -46,26 +72,33 @@ export function refuse(body) {
   refused = body;
 }
 export async function scheduleNotificationAsync(request) {
-  if (refused?.test(request.content.body)) throw new Error('Bildirim kabul edilmedi');
+  onSchedule();
   const identifier = request.identifier ?? `bildirim-${++nextId}`;
+  // Paket önce listesine yazar, alarmı sonra kurar; alarm kurulamazsa kayıt listede kalır.
   scheduled.set(identifier, { ...request, identifier });
+  if (refused?.test(request.content.body)) throw new Error('Bildirim kabul edilmedi');
+  alarms.add(identifier);
   return identifier;
 }
 export async function getAllScheduledNotificationsAsync() {
+  if (broken) throw new Error('Bildirim servisi cevap vermiyor');
   return [...scheduled.values()];
 }
 export async function cancelScheduledNotificationAsync(identifier) {
+  if (stuck.has(identifier)) throw new Error('Bildirim kaldırılamadı');
   scheduled.delete(identifier);
+  alarms.delete(identifier);
 }
+const pending = () => [...scheduled.values()].filter(({ identifier }) => alarms.has(identifier));
 
 /** Başlığı uyan kurulu bildirimlerin metinleri. */
 export const scheduledBodies = (title) =>
-  [...scheduled.values()].filter(({ content }) => title.test(content.title)).map(({ content }) => content.body);
+  pending().filter(({ content }) => title.test(content.title)).map(({ content }) => content.body);
 
 /** Verilen anda (yerel saat) telefona düşecek bildirimlerin içerikleri. */
 export function deliveredAt(when) {
   const at = new Date(when);
-  return [...scheduled.values()]
+  return pending()
     .filter(({ trigger }) => {
       if (trigger.type === 'date') return new Date(trigger.date).getTime() === at.getTime();
       const sameClock = trigger.hour === at.getHours() && trigger.minute === at.getMinutes();

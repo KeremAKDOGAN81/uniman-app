@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { Platform } from 'react-native';
 
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduled, scheduledBodies, scheduleNotificationAsync } from './helpers/expo-notifications.mjs';
@@ -19,11 +20,13 @@ async function yogunProgram() {
 
 // 20 Ocak 2027 Çarşamba
 beforeEach(async () => {
+  Platform.OS = 'android';
   setNow('2027-01-20T07:00:00');
   await newPhone();
 });
 
-test('60 bildirimden fazlası kurulmaz, en yakın dersler ve özetler alınır', async () => {
+test("iPhone'da 60 bildirimden fazlası kurulmaz, en yakın dersler ve özetler alınır", async () => {
+  Platform.OS = 'ios';
   await yogunProgram();
   assert.equal(scheduled.size, 60);
   assert.equal(deliveredAt('2027-01-20T07:30:00').length, 1);
@@ -32,7 +35,23 @@ test('60 bildirimden fazlası kurulmaz, en yakın dersler ve özetler alınır',
   assert.equal(deliveredAt('2027-02-10T08:00:00').length, 0);
 });
 
+test("Android'de yoğun program ve sınavlar birlikte dört haftanın sonuna kadar kurulur", async () => {
+  await yogunProgram();
+  for (let gun = 1; gun <= 20; gun++) await sinavEkle(`Sınav ${gun}`, `2027-02-${String(gun).padStart(2, '0')}T20:00:00`);
+  assert.deepEqual([dersler(), sinavlar(), scheduledBodies(/^(Günaydın|Bugün ders yok)/).length], [100, 40, 14]);
+  assert.equal(deliveredAt('2027-02-16T16:00:00').length, 1);
+});
+
+test("Android'de 200 bildirimden fazlası kurulmaz", async () => {
+  await yogunProgram();
+  for (let gun = 0; gun < 70; gun++) await sinavEkle(`Sınav ${gun}`, new Date(2027, 1, 1 + gun, 20));
+  assert.equal(scheduled.size, 200);
+  assert.equal(sinavlar(), 140);
+  assert.equal(deliveredAt('2027-01-20T08:00:00').length, 1);
+});
+
 test('uzaktaki sınavın yerini yoğun program almaz', async () => {
+  Platform.OS = 'ios';
   await yogunProgram();
   await sinavEkle('Final', '2027-06-10T10:00:00');
   assert.deepEqual(deliveredAt('2027-06-09T10:00:00').map(({ title }) => title), ['Sınav yarın']);
@@ -41,6 +60,7 @@ test('uzaktaki sınavın yerini yoğun program almaz', async () => {
 });
 
 test('çok sayıda sınav da dersleri ve sabah özetini susturmaz', async () => {
+  Platform.OS = 'ios';
   await yogunProgram();
   for (let gun = 1; gun <= 28; gun++) await sinavEkle(`Sınav ${gun}`, `2027-02-${String(gun).padStart(2, '0')}T20:00:00`);
   assert.equal(scheduled.size, 60);
@@ -51,6 +71,7 @@ test('çok sayıda sınav da dersleri ve sabah özetini susturmaz', async () => 
 });
 
 test('dersler ve özet yer bırakıyorsa sınavların hepsi kurulur', async () => {
+  Platform.OS = 'ios';
   await app().setMorningSummaryEnabled(false);
   for (let gun = 1; gun <= 28; gun++) await sinavEkle(`Sınav ${gun}`, `2027-02-${String(gun).padStart(2, '0')}T20:00:00`);
   assert.equal(sinavlar(), 56);
@@ -83,6 +104,33 @@ test('geciken bildirim, o arada uygulama açılınca silinmez', async () => {
   assert.equal(deliveredAt('2027-01-25T08:10:00').length, 1);
 
   await app().removeScheduleItem(app().slots[0].id);
+  assert.equal(deliveredAt('2027-01-25T08:00:00').length, 0);
+});
+
+// Güç tasarrufunda gecikmenin üst sınırı yok; bildirim işe yaradığı sürece beklemeli.
+test('geciken bildirim sınavın ve dersin saatine kadar silinmez, sonra silinir', async () => {
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 3 });
+  await sinavEkle('Vize', '2027-01-26T10:00:00');
+  setNow('2027-01-25T08:50:00');
+  await restart();
+  assert.equal(deliveredAt('2027-01-25T06:00:00').length, 1);
+  setNow('2027-01-26T09:50:00');
+  await restart();
+  assert.deepEqual(deliveredAt('2027-01-25T10:00:00').map(({ title }) => title), ['Sınav yarın']);
+  assert.equal(deliveredAt('2027-01-25T06:00:00').length, 0);
+  setNow('2027-01-26T10:10:00');
+  await restart();
+  assert.equal(deliveredAt('2027-01-25T10:00:00').length, 0);
+});
+
+test('geciken bildirim, dersin adı değişince silinmez, saati değişince silinir', async () => {
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  setNow('2027-01-25T08:20:00');
+  await app().updateCourse(app().courses[0].id, { name: 'Fizik I' });
+  assert.equal(deliveredAt('2027-01-25T08:00:00').length, 1);
+  assert.equal(deliveredAt('2027-02-01T08:00:00')[0].body, 'Fizik I saat 09:00');
+
+  await app().updateScheduleItem(app().slots[0].id, { ...app().slots[0], startTime: '09:10' });
   assert.equal(deliveredAt('2027-01-25T08:00:00').length, 0);
 });
 

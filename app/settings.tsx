@@ -100,7 +100,7 @@ export default function SettingsScreen() {
           {Platform.OS === 'android' ? (
             <SettingsRow
               title="Tam saatinde bildirim"
-              detail={exactTime ? 'Açık' : 'Kapalı, bir saate kadar gecikebilir'}
+              detail={exactTime ? 'Açık' : 'Kapalı, bildirimler gecikebilir'}
               onPress={() => void openExactTime()}
             />
           ) : null}

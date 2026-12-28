@@ -38,7 +38,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
 - [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
 - [x] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
-- [x] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam 60'ı geçmeden, uygulama her açıldığında yenilenerek. Sınav ve ödevler önce yer alır (en çok 40), çünkü kaçırılması en pahalı olan onlar; kalan yer en yakın derslere ve sabah özetlerine gider. Uygulama hiç açılmazsa ders hatırlatmaları en çok 28, sabah özeti 14 gün daha gelir; program yoğunsa ikisi de daha erken biter.
+- [x] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam iPhone'da 60'ı, Android'de 200'ü geçmeden, uygulama her açıldığında yenilenerek. Sınav ve ödevler önce yer alır, çünkü kaçırılması en pahalı olan onlar; en az 20 yer derslere ve sabah özetlerine kalır. Uygulama hiç açılmazsa ders hatırlatmaları en çok 28, sabah özeti 14 gün daha gelir; iPhone'da program yoğunsa ikisi de daha erken biter.
 
 **Bitti sayılır:** Bahar başlatılınca güzün hiçbir kaydı kaybolmuyor. Aynı adlı iki ders karışmıyor. Bir dersin adı tek yerden değişiyor. 60'tan fazla bildirim gereken durum testle deneniyor.
 
@@ -59,7 +59,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [ ] **Mikrofon izni:** kaldırılır. Fotoğraf seçme paketi bunu kendiliğinden ekliyor, uygulama kullanmıyor. Gizlilik vurgusu yapan bir uygulamada kötü görünür.
 - [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
 - [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
-- [x] **Bildirim saati:** Android izin olmadan bildirimi bir saate kadar geciktirebiliyor. İlk hatırlatmada bir kez "Bildirimler tam saatinde gelsin mi?" diye sorulur, izin sonradan Ayarlar'dan da açılır (28 Aralık 2026'da üç örnekten seçildi). Kullanılan izin `SCHEDULE_EXACT_ALARM`; kendiliğinden açık gelen `USE_EXACT_ALARM` seçilmedi, çünkü Google onu yalnızca alarm ve takvim uygulamalarına veriyor.
+- [x] **Bildirim saati:** Android izin olmadan bildirimi bir saate kadar, güç tasarrufunda daha da çok geciktirebiliyor. İlk hatırlatmada bir kez "Bildirimler tam saatinde gelsin mi?" diye sorulur, izin sonradan Ayarlar'dan da açılır (28 Aralık 2026'da üç örnekten seçildi). Kullanılan izin `SCHEDULE_EXACT_ALARM`; kendiliğinden açık gelen `USE_EXACT_ALARM` seçilmedi, çünkü Google onu yalnızca alarm ve takvim uygulamalarına veriyor.
 - [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
 - [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
 - [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
