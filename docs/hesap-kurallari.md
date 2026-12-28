@@ -1,0 +1,64 @@
+# Ortalama, tatil ve devamsızlık kuralları
+
+28 Aralık 2026. Yol haritasındaki 2. aşamanın kuralları. Her kuralın testi `tests/` klasöründedir.
+
+## Genel ortalama
+
+Kod: `lib/overallGpa.ts`. Testler: `genel-ortalama.test.mjs`.
+
+- Bütün dönemlerin dersleri AKTS ağırlığıyla sayılır. Harfi ya da AKTS'si olmayan ders girmez.
+- **Uygulamadan önceki dönemler:** kullanıcı transkriptindeki genel ortalamayı ve AKTS toplamını yazar. Bu, uygulamaya eklenmiş dönemlerin dışında kalan kısımdır.
+- **Tekrar alınan ders:** aynı dersin bütün alınışlarından yalnızca biri sayılır. Varsayılan son alınan nottur, kullanıcı "Yüksek not sayılır" seçebilir. Yeni dersin harfi ve AKTS'si girilene kadar eskisi sayılmaya devam eder.
+- Dönem ortalaması tekrar kuralından etkilenmez; dersin o dönemde alınan notu kendi döneminde kalır.
+- Birkaç kez alınan dersin aradaki kaydı ya da dönemi silinirse kalan tekrarlar birbirine bağlanır, tek ders sayılmayı sürdürür.
+- Hangi notun son not olduğu dönemlerin sırasından bilinir, sıra da dönemin adındaki yıldan. Yılı yazmayan dönem en eski sayılır; arşive böyle ikinci bir dönem eklenmez, yılı istenir.
+- Ortalamalar iki basamağa yuvarlanır, yarımlar yukarı: 2,925 → 2,93.
+
+**Bilinen sınır:** eski notu "önceki ortalama"nın içinde kalan bir ders tekrar alınırsa uygulama eski notu düşemez. O dönem arşive dersleriyle eklenip önceki ortalamadan çıkarılırsa hesap doğru olur.
+
+## Hedef ortalama
+
+- Etkin dönemin notu girilmemiş derslerinden gereken ortalama yazılır. Notu girilenler ve önceki dönemler sabittir.
+- Beklenen notların hepsi 0,00'dan başlayıp 0,01 artırılarak denenir. Genel ortalamayı ekranda hedefe ulaştıran ilk sayı yazılır. Bu yüzden 3,00 hedefinde 3,50 yerine 3,49 çıkabilir: ortalama 2,995 olur, o da 3,00'a yuvarlanır.
+- Notu beklenen dersin eski notu "son not" seçiliyse hesaptan düşer. "Yüksek not" seçiliyse yenisi daha düşük gelirse eskisi sayılmayı sürdürür.
+- Hepsi AA olsa da yetmiyorsa ulaşılabilecek en yüksek genel ortalama yazılır.
+- AKTS'si yazılmamış ders hesaba giremez, sayısı ayrıca söylenir.
+
+## Harf notu sınırları
+
+Kod: `lib/gpa.ts`. Testler: `harf-araligi.test.mjs`.
+
+Üç hazır seçeneğin yanında "Kendi okulum" vardır. AA'dan FD'ye her harfin en düşük puanı yazılır, okulda olmayan harf boş bırakılır. Harflerin 4'lük karşılıkları değişmez. Sınırlar değişince daha önce kaydedilmiş harfler olduğu gibi kalır. 100'lük notu yazılmayan ders, 100'lük ortalamada harfinin aralığının ortasıyla sayılır.
+
+## Tatiller ve dönem tarihleri
+
+Kod: `lib/calendar.ts`. Testler: `tatiller.test.mjs`.
+
+- Dönemin ilk ders gününden önce, son ders gününden sonra ve tatilde ders bildirimi de sabah özeti de gelmez. Ana sayfa o gün dersleri değil, nedenini gösterir. Tarih yazılmadıysa dönem sınırsızdır.
+- Sınav ve ödev hatırlatmaları tatilden ve dönem tarihlerinden etkilenmez.
+- Resmî tatiller hazır gelir, silinemez. 28 Ekim'de ve bayram arifelerinde yalnızca 13.00 ve sonrasında başlayan dersler yapılmaz sayılır.
+- Dini bayramların günü her yıl değiştiği için listeye elle eklenir. Şu an 2029 sonuna kadar var. **2030 için `RELIGIOUS` listesine ekleme yapılmalı.**
+- Yarım günde sabah dersi yoksa sabah özeti de gelmez.
+- Uygulama hiç açılmazsa ders bildirimleri 28, sabah özeti 14 gün daha gelir. Tatiller ve dönem dışı bu günlerden sayılmaz: iki haftalık tatilden dönünce ya da dönem aylar sonra başlayınca ilk gün yine haber gelir. En çok 200 gün ileriye bakılır.
+
+## Devamsızlık hakkı
+
+Kod: `lib/attendance.ts`. Testler: `devamsizlik-hakki.test.mjs`.
+
+`hafta × haftalık saat × (100 − devam yüzdesi) / 100`, aşağı yuvarlanır ve güne çevrilir.
+
+Örnek: 14 hafta × 3 saat = 42 saat. %70 devam zorunluluğunda 12 saat kaçırılabilir, bu da günde 3 saatten 4 gündür.
+
+- Haftalık saat programdan gelir; 50 dakika ders ve 10 dakika ara bir ders saati sayılır. Kullanıcı değiştirebilir.
+- Uygulama devamsızlığı gün olarak tutar. Dersin günleri eşit uzunlukta değilse en uzun güne göre çevrilir; hangi günler kaçırılırsa kaçırılsın sınır aşılmaz.
+- Hesaplanan hak yalnızca öneridir, üzerine başka sayı yazılabilir. Hafta sayısı ve yüzde sonraki derste hatırlanır.
+
+## Varsayılanların kaynağı
+
+Kurallar üniversiteden üniversiteye değiştiği için hepsi değiştirilebilir. Varsayılanlar yaygın olanlardır.
+
+- Resmî tatiller: [2429 sayılı Kanun](https://www.mevzuat.gov.tr/mevzuatmetin/1.5.2429.htm)
+- Bayram günleri: Diyanet takvimi [2027](https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=154), [2028](https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=185), [2029](https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=186)
+- Son alınan not: [Düzce Üniversitesi yönetmeliği](https://www.lexpera.com.tr/mevzuat/yonetmelikler/duzce-universitesi-on-lisans-egitim-ogretim-ve-sinav-yonetmeligi)
+- Teorik derste %70, uygulamada %80 devam: [Sakarya Üniversitesi değişiklik tablosu](https://elt.sakarya.edu.tr/sites/elt.sakarya.edu.tr/file/Degisiklik_Tablosu.pdf)
+- 14 hafta: uygulamanın varsayılanı, yaygın dönem uzunluğu

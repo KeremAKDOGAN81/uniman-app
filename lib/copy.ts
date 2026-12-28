@@ -17,7 +17,7 @@ export function weeklySummaryLine(input: {
     parts.push(`7 gün içinde ${input.examCount} sınav`);
   }
   if (input.gpaLabel) {
-    parts.push(`AGNO ${input.gpaLabel}`);
+    parts.push(`dönem ortalaması ${input.gpaLabel}`);
   }
   if (input.attendanceWarnings > 0) {
     parts.push(`${input.attendanceWarnings} ders devamsızlık limitinde`);

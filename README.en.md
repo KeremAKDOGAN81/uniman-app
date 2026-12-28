@@ -26,17 +26,19 @@ Offline-first student assistant for schedule, GPA, final targets, notes, and rem
 |-----|----------------|
 | **Home** | Greeting, current/next class, today’s timetable rows. |
 | **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. |
-| **Calc** | **Final:** required score from midterm + weighted activities. **AGNO:** all courses of the active term and the term GPA (4.00 / 100); ungraded courses don't count. |
+| **Calc** | **Final:** required score from midterm + weighted activities. **Average:** all courses of the active term and the term GPA (4.00 / 100), with the overall GPA and your target below; ungraded courses don't count. |
 | **Notes** | Notes of the active term: course picker, markdown preview, optional photo, pin. Search covers every term. |
-| **Track** | Exam/homework reminders (with optional early alert) and attendance limits. |
+| **Track** | Exam/homework reminders (with optional early alert) and attendance limits, worked out from weeks, weekly hours and the attendance rule, or typed by hand. |
 
 ### Extra routes
 
 | Screen | What it does |
 |--------|----------------|
 | **Course page** | Everything about one course, with its actions: note, absence, reminder, letter grade, final target, edit, delete. |
-| **Terms** | Active term and archive: start a new term, add a past one, edit, delete. Opens from Settings and from the term name in AGNO. |
-| **Settings** | Profile, terms, letter-scale presets, theme, notifications, morning summary, backup. |
+| **Terms** | Active term and archive: start a new term, add a past one, edit, delete. Opens from Settings and from the term name in Calc. |
+| **Overall average** | GPA across all terms, your average from before the app, your target, and which grade counts for a repeated course. Opens from Calc. |
+| **Holidays** | Turkish public holidays for the next year plus the ones you add. No class reminders on holidays or outside the term dates. Opens from Settings. |
+| **Settings** | Profile, terms, holidays, letter scale (three presets or your own limits), theme, notifications, morning summary, backup. |
 | **Weekly report** | Optional summary screen (not linked from Home). |
 
 ## Courses and terms
@@ -54,13 +56,13 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (which notification fires when), `lib/notifications.ts` (syncs the phone to that plan), `components/InkTabBar.tsx`.
+Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (overall GPA and target), `lib/calendar.ts` (holidays and class days), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (which notification fires when), `lib/notifications.ts` (syncs the phone to that plan), `components/InkTabBar.tsx`.
 
 ## Backup
 
-A backup file (`.uniman`) holds all terms and courses, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary and letter scale. On Android it is saved to a folder you pick, either when you ask or every 3 months while the app is open; the last three automatic backups are kept, and the ones you take yourself are never deleted. You can also share the file, which is the only way on iPhone.
+A backup file (`.uniman`) holds all terms and courses, holidays, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary and calculation settings. On Android it is saved to a folder you pick, either when you ask or every 3 months while the app is open; the last three automatic backups are kept, and the ones you take yourself are never deleted. You can also share the file, which is the only way on iPhone.
 
-Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 2, so backups from trial builds up to 1.2.0 can't be imported.
+Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 3. Version 2 files still open, without holidays and calculation settings; backups from trial builds up to 1.2.0 can't be imported.
 
 ## Run locally
 

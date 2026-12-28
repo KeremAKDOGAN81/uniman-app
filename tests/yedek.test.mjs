@@ -4,7 +4,7 @@ import { beforeEach, test } from 'node:test';
 import { addClass, app, exportBackup, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduledBodies } from './helpers/expo-notifications.mjs';
 
-const KEYS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes', 'activeTermId'];
+const KEYS = ['terms', 'holidays', 'calc', 'letterScale', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes', 'activeTermId'];
 const veri = () => JSON.parse(JSON.stringify(KEYS.map((key) => app()[key])));
 
 async function doluTelefon() {
@@ -15,9 +15,12 @@ async function doluTelefon() {
   await app().addAbsence(guz.id, null);
   await app().saveFinalPlan({ courseId: guz.id, passing: 60, midtermScore: 40, midtermWeight: 30, extras: [{ score: 80, weight: 10 }] });
   await app().addNote({ courseId: guz.id, title: 'Özet', body: 'x', imageUri: '' });
-  await app().startTerm({ name: '2026-2027 Bahar', startsOn: '2027-02-08', endsOn: null });
+  await app().startTerm({ name: '2026-2027 Bahar', startsOn: '2026-09-28', endsOn: null });
   await addClass('Pazartesi', 'Fizik', '11:00', '12:00', { remindHours: 1 });
   await app().updateCourse(app().courses[0].id, { repeatsId: guz.id });
+  await app().addHoliday({ name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' });
+  await app().setCalc({ ownScale: [88, 81, 74, 67, 60, 55, 50, null], repeats: 'best', prior: { gpa: 2.8, credits: 90 }, target: 3 });
+  await app().setLetterScale('own');
   await app().addReminder({ courseId: null, title: 'Burs', kind: 'odev', dueAt: new Date('2026-11-01T10:00:00'), leadHours: 0 });
 }
 
@@ -42,13 +45,24 @@ test('yedek boş telefona aynen döner, bildirimler yeniden kurulur', async () =
   assert.equal(deliveredAt('2026-11-01T10:00:00').length, 1);
 });
 
+test('sürüm 2 yedeği tatilsiz ve varsayılan hesap ayarlarıyla açılır', async () => {
+  await doluTelefon();
+  const { holidays, calc, ...eski } = JSON.parse(exportBackup());
+  await newPhone();
+  await app().addHoliday({ name: 'Silinecek', startsOn: '2026-12-01', endsOn: '2026-12-01' });
+  await app().importBackup(JSON.stringify({ ...eski, version: 2 }));
+  assert.equal(app().courses.length, 2);
+  assert.deepEqual([app().holidays, app().calc.prior, app().calc.repeats], [[], null, 'last']);
+});
+
 for (const [name, spoil, message] of [
   ['olmayan derse bağlı not', (data) => { data.notes[0].courseId = 999; }, /./],
   ['başlığı eksik not', (data) => { delete data.notes[0].title; }, /./],
+  ['adsız tatil', (data) => { data.holidays[0].name = null; }, /./],
   ['geçersiz gün', (data) => { data.slots[0].weekday = 9; }, /./],
   ['olmayan etkin dönem', (data) => { data.activeTermId = 999; }, /./],
   ['eski sürüm', (data) => { data.version = 1; }, /^Bu dosya UniMan yedeği değil ya da eski bir deneme sürümünden\.$/],
-  ['yeni sürüm', (data) => { data.version = 3; }, /^Bu yedek UniMan'ın daha yeni bir sürümünden\. Önce uygulamayı güncelle\.$/],
+  ['yeni sürüm', (data) => { data.version = 4; }, /^Bu yedek UniMan'ın daha yeni bir sürümünden\. Önce uygulamayı güncelle\.$/],
 ]) {
   test(`${name} içeren yedek telefondaki veriyi değiştirmez`, async () => {
     await doluTelefon();

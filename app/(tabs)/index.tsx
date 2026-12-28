@@ -8,9 +8,10 @@ import { Page, PageHeader } from '@/components/Page';
 import { Actions, PrimaryButton, RoundButton, SoftButton, TextButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { useSchedule } from '@/hooks/useTermData';
+import { useCalendar, useSchedule } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
-import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput, todayWeekday } from '@/lib/dates';
+import { classesOn, dayNote } from '@/lib/calendar';
+import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput } from '@/lib/dates';
 import { buildDayLine, dayLabel, dueLabel, nextClassDay, shortDuration } from '@/lib/dayLine';
 import { hapticSuccess } from '@/lib/haptics';
 import { recordAbsence } from '@/lib/recordAbsence';
@@ -32,6 +33,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const now = useClock(15000);
   const schedule = useSchedule();
+  const calendar = useCalendar();
   const courses = useAppStore((state) => state.courses);
   const terms = useAppStore((state) => state.terms);
   const activeTermId = useAppStore((state) => state.activeTermId);
@@ -44,13 +46,10 @@ export default function HomeScreen() {
   const openReminders = () =>
     router.navigate({ pathname: '/(tabs)/track', params: { bolum: 'hatirlatma', istek: String(Date.now()) } });
 
-  const weekday = todayWeekday(now);
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  const line = useMemo(
-    () => buildDayLine(schedule.filter((item) => item.weekday === weekday), now),
-    [schedule, weekday, now]
-  );
-  const nextDay = useMemo(() => nextClassDay(schedule, now), [schedule, now]);
+  const line = useMemo(() => buildDayLine(classesOn(now, schedule, calendar), now), [schedule, calendar, now]);
+  const nextDay = useMemo(() => nextClassDay(schedule, now, calendar), [schedule, calendar, now]);
+  const note = dayNote(now, calendar);
   const upcoming = useMemo(
     () =>
       reminders
@@ -163,7 +162,15 @@ export default function HomeScreen() {
                 </View>
               </View>
             ) : (
-              <LineItem size="lead" title="Bugün ders yok" />
+              <LineItem
+                size="lead"
+                title={note === null ? 'Bugün ders yok' : note.kind === 'holiday' ? 'Bugün tatil' : note.title}
+                detail={note?.detail}
+                open={note?.kind === 'after'}>
+                <Actions>
+                  <SoftButton label="Yeni dönem başlat" onPress={() => router.push('/terms')} />
+                </Actions>
+              </LineItem>
             )}
           </LineRow>
         ) : null}

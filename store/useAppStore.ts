@@ -1,11 +1,14 @@
 import { create } from 'zustand';
 
 import { parseBackup, type BackupData } from '@/lib/backup';
+import { DEFAULT_CALC, type CalcSettings } from '@/lib/calcSettings';
+import { calendarOf } from '@/lib/calendar';
 import { normalizeCourseName } from '@/lib/courseName';
 import {
   deleteRow,
   getActiveTermId,
   getBackupPlan,
+  getCalc,
   getExactTimeAsked,
   getIntroDone,
   getLetterScale,
@@ -19,6 +22,7 @@ import {
   replaceData,
   setActiveTermId,
   setBackupPlan as persistBackupPlan,
+  setCalc as persistCalc,
   setExactTimeAsked,
   setIntroDone,
   setLetterScale as persistLetterScale,
@@ -33,6 +37,7 @@ import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import { dayFromNow } from '@/lib/dates';
 import { planNotifications } from '@/lib/notificationPlan';
+import { relinkRepeats } from '@/lib/overallGpa';
 import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
@@ -44,6 +49,7 @@ import type {
   ClassSlot,
   Course,
   FinalPlan,
+  Holiday,
   Note,
   Reminder,
   RemindHours,
@@ -55,6 +61,7 @@ import type {
 export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
 export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
+export type HolidayInput = Omit<Holiday, 'id'>;
 export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
 /** `notifications`: kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`. */
 type Saved = { notifications: SyncResult };
@@ -71,6 +78,7 @@ type AppState = AppData & {
   /** Telefon bildirimleri tam saatinde göstermeye izin veriyor. */
   exactTime: boolean;
   letterScale: LetterScaleId;
+  calc: CalcSettings;
   backupPlan: BackupPlan;
   hydrate: () => Promise<void>;
   /** Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar, listeyi ileri günlere uzatır. */
@@ -79,6 +87,7 @@ type AppState = AppData & {
   /** Tam saat izni şimdi sorulmalı mı; izin yoksa ve daha önce sorulmadıysa bir kez `true`. */
   claimExactTimeQuestion: () => Promise<boolean>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
+  setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
   setTheme: (theme: ThemeName) => Promise<void>;
   toggleTheme: () => Promise<void>;
@@ -89,11 +98,15 @@ type AppState = AppData & {
   /** Ekler ve etkin yapar; önceki dönem arşivde kalır. */
   startTerm: (input: TermInput) => Promise<'ok' | 'duplicate'>;
   /** Arşive ekler. */
-  addPastTerm: (input: TermInput) => Promise<'ok' | 'duplicate'>;
+  /** `yearless`: arşivde yılı yazmayan bir dönem daha var, ikisinin sırası bilinemez. */
+  addPastTerm: (input: TermInput) => Promise<'ok' | 'duplicate' | 'yearless'>;
   updateTerm: (id: number, input: TermInput) => Promise<'ok' | 'duplicate'>;
   activateTerm: (id: number) => Promise<void>;
   /** Dersleri ve onlara bağlı her şeyle siler; etkin dönemde bir şey yapmaz. */
   removeTerm: (id: number) => Promise<void>;
+  addHoliday: (input: HolidayInput) => Promise<void>;
+  updateHoliday: (id: number, input: HolidayInput) => Promise<void>;
+  removeHoliday: (id: number) => Promise<void>;
   /** Etkin dönemde bu adda ders varsa onu, yoksa yeni açtığını döndürür. */
   ensureCourse: (name: string) => Promise<Course>;
   addCourse: (termId: number, name: string) => Promise<Course | 'duplicate'>;
@@ -127,6 +140,7 @@ type AppState = AppData & {
 
 const NO_DATA: AppData = {
   terms: [],
+  holidays: [],
   courses: [],
   slots: [],
   absences: [],
@@ -174,7 +188,7 @@ async function rescueNoteImages(): Promise<void> {
 async function loadAll() {
   const activeTermId = await ensureActiveTerm();
   const backupPlan = await ensureBackupPlan();
-  const [data, theme, onboardingDone, introDone, profile, morningSummaryEnabled, letterScale] = await Promise.all([
+  const [data, theme, onboardingDone, introDone, profile, morningSummaryEnabled, letterScale, calc] = await Promise.all([
     readData(),
     getThemeSetting(),
     getOnboardingDone(),
@@ -182,6 +196,7 @@ async function loadAll() {
     getUserProfile(),
     getMorningSummaryEnabled(),
     getLetterScale(),
+    getCalc(),
   ]);
   const profileComplete = isProfileComplete(profile);
   return {
@@ -195,6 +210,7 @@ async function loadAll() {
     profileComplete,
     morningSummaryEnabled,
     letterScale,
+    calc,
   };
 }
 
@@ -204,6 +220,7 @@ async function restoreBackup(data: BackupData, images: string[]): Promise<void> 
   await setSetting('theme', data.theme);
   await persistMorningSummaryEnabled(data.morningSummaryEnabled);
   await persistLetterScale(data.letterScale);
+  await persistCalc(data.calc);
   if (data.profile && isProfileComplete(data.profile)) {
     await setUserProfile(data.profile);
     await setOnboardingDone(true);
@@ -243,12 +260,13 @@ export const useAppStore = create<AppState>((set, get) => {
    * `mayAsk` ise ve izin yoksa telefonun izin penceresi çıkar.
    */
   const refreshNotifications = async ({ mayAsk, renew = false }: { mayAsk: boolean; renew?: boolean }): Promise<SyncResult> => {
-    const { slots, courses, activeTermId, reminders, morningSummaryEnabled } = get();
+    const { slots, courses, terms, holidays, activeTermId, reminders, morningSummaryEnabled } = get();
     try {
       const exact = await hasExactTime();
       if (exact !== get().exactTime) set({ exactTime: exact });
       const plan = planNotifications({
         schedule: scheduleOf(slots, courses, activeTermId),
+        calendar: calendarOf(terms, activeTermId, holidays),
         reminders,
         morningSummary: morningSummaryEnabled,
       });
@@ -275,6 +293,11 @@ export const useAppStore = create<AppState>((set, get) => {
     return { notifications: !reminder || reminder.done ? 'ok' : notifications };
   };
 
+  const afterHolidaysChanged = async () => {
+    await reload();
+    await refreshNotifications({ mayAsk: false });
+  };
+
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
     await refreshNotifications({ mayAsk: true });
@@ -282,8 +305,13 @@ export const useAppStore = create<AppState>((set, get) => {
 
   /** Dersi ya da dönemi siler; bağlı kayıtlar kendiliğinden, fotoğrafları burada silinir. */
   const removeWithCourses = async (table: 'courses' | 'terms', id: number, courseIds: number[]) => {
-    const { notes } = get();
-    await deleteRow(table, id);
+    const { notes, courses, terms } = get();
+    await withTransaction(async () => {
+      for (const { id: courseId, repeatsId } of relinkRepeats(courses, terms, courseIds)) {
+        await updateRow('courses', courseId, { repeatsId });
+      }
+      await deleteRow(table, id);
+    });
     await reload();
     notes
       .filter(({ courseId }) => courseId !== null && courseIds.includes(courseId))
@@ -303,6 +331,7 @@ export const useAppStore = create<AppState>((set, get) => {
     morningSummaryEnabled: true,
     exactTime: true,
     letterScale: 'yok',
+    calc: DEFAULT_CALC,
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
 
     hydrate: () => {
@@ -344,6 +373,13 @@ export const useAppStore = create<AppState>((set, get) => {
       inOrder(async () => {
         await persistLetterScale(scale);
         set({ letterScale: scale });
+      }),
+
+    setCalc: (patch) =>
+      inOrder(async () => {
+        const calc = { ...get().calc, ...patch };
+        await persistCalc(calc);
+        set({ calc });
       }),
 
     setBackupPlan: (patch) =>
@@ -411,7 +447,9 @@ export const useAppStore = create<AppState>((set, get) => {
       inOrder(async () => {
         const name = input.name.trim();
         if (hasTermNamed(name)) return 'duplicate';
-        await insertRow('terms', { ...input, name, position: termPosition(name) ?? 0 });
+        const position = termPosition(name) ?? 0;
+        if (position === 0 && get().terms.some((term) => term.position === 0)) return 'yearless';
+        await insertRow('terms', { ...input, name, position });
         await reload();
         return 'ok';
       }),
@@ -423,6 +461,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const position = termPosition(name);
         await updateRow('terms', id, { ...input, name, ...(position === null ? {} : { position }) });
         await reload();
+        await refreshNotifications({ mayAsk: false });
         return 'ok';
       }),
 
@@ -438,6 +477,24 @@ export const useAppStore = create<AppState>((set, get) => {
         if (id === get().activeTermId) return;
         const courses = get().courses.filter((course) => course.termId === id);
         await removeWithCourses('terms', id, courses.map((course) => course.id));
+      }),
+
+    addHoliday: (input) =>
+      inOrder(async () => {
+        await insertRow('holidays', input);
+        await afterHolidaysChanged();
+      }),
+
+    updateHoliday: (id, input) =>
+      inOrder(async () => {
+        await updateRow('holidays', id, input);
+        await afterHolidaysChanged();
+      }),
+
+    removeHoliday: (id) =>
+      inOrder(async () => {
+        await deleteRow('holidays', id);
+        await afterHolidaysChanged();
       }),
 
     ensureCourse: (name) =>

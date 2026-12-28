@@ -1,7 +1,8 @@
+import { readCalc, type CalcSettings } from '@/lib/calcSettings';
 import { isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { WEEKDAYS, type AppData, type Note, type ThemeName, type UserProfile } from '@/lib/types';
 
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
 
 /** İletisi kullanıcıya olduğu gibi gösterilir. */
 export class BackupError extends Error {}
@@ -13,13 +14,14 @@ export type BackupSource = AppData & {
   profile: UserProfile | null;
   morningSummaryEnabled: boolean;
   letterScale: LetterScaleId;
+  calc: CalcSettings;
 };
 
 /** Yedekte fotoğrafın adresi değil, yalnızca uzantısı durur: ".jpg". Kendisi dosyanın devamındadır. */
 type BackupNote = Omit<Note, 'imageUri'> & { photo?: string };
 export type BackupData = Omit<BackupSource, 'notes'> & { notes: BackupNote[] };
 
-const LISTS = ['terms', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
+const LISTS = ['terms', 'holidays', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
 
 /** Tek satır döner. Fazla alanları olan bir nesne de verilebilir; yalnızca BackupSource alanları yazılır. */
 export function stringifyBackup(data: BackupSource, { withPhotos = false } = {}): string {
@@ -30,8 +32,10 @@ export function stringifyBackup(data: BackupSource, { withPhotos = false } = {})
     profile: data.profile,
     morningSummaryEnabled: data.morningSummaryEnabled,
     letterScale: data.letterScale,
+    calc: data.calc,
     activeTermId: data.activeTermId,
     terms: data.terms,
+    holidays: data.holidays,
     courses: data.courses,
     slots: data.slots.map((slot) => ({ ...slot, weekday: WEEKDAYS.indexOf(slot.weekday) + 1 })),
     absences: data.absences,
@@ -48,10 +52,12 @@ export function stringifyBackup(data: BackupSource, { withPhotos = false } = {})
  * onları tablolar geri yükleme sırasında reddeder.
  */
 export function parseBackup(raw: string): BackupData {
-  const parsed = JSON.parse(raw);
+  let parsed = JSON.parse(raw);
   if (typeof parsed?.version === 'number' && parsed.version > BACKUP_VERSION) {
     throw new BackupError("Bu yedek UniMan'ın daha yeni bir sürümünden. Önce uygulamayı güncelle.");
   }
+  // Sürüm 2'de tatiller ve hesap ayarları yoktu.
+  if (parsed?.version === 2) parsed = { ...parsed, version: BACKUP_VERSION, holidays: [] };
   if (parsed?.version !== BACKUP_VERSION) {
     throw new BackupError('Bu dosya UniMan yedeği değil ya da eski bir deneme sürümünden.');
   }
@@ -72,8 +78,10 @@ export function parseBackup(raw: string): BackupData {
     profile: parsed.profile ?? null,
     morningSummaryEnabled: parsed.morningSummaryEnabled !== false,
     letterScale: isLetterScaleId(parsed.letterScale) ? parsed.letterScale : 'yok',
+    calc: readCalc(parsed.calc),
     activeTermId: parsed.activeTermId,
     terms: parsed.terms,
+    holidays: parsed.holidays,
     courses: parsed.courses,
     slots: parsed.slots.map((slot: { weekday: number }) => ({ ...slot, weekday: WEEKDAYS[slot.weekday - 1] })),
     absences: parsed.absences,

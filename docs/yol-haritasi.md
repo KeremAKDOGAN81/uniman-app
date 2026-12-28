@@ -45,12 +45,14 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 ### 2. Doğru hesap ve dönem ayrıntıları
 
 - [x] **Final hesabı:** yuvarlama hatası giderildi. Vizesi olmayan ders de hesaplanıyor.
-- [ ] **Ortalama:** dönem ortalaması ve genel ortalama ayrı gösterilir. Bugün "AGNO" yalnızca aktif dönemi hesaplıyor. Tekrar alınan derste hangi notun sayılacağı seçilir.
-- [ ] **Hedef ortalama:** "Genel ortalamam 3,00 olsun, bu dönem kaç lazım?"
-- [ ] **Harf notları:** kullanıcı kendi okulunun aralıklarını girebilir. Üç hazır seçenek kalır.
-- [ ] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi gelmez.
-- [ ] **Devamsızlık hakkı:** hafta sayısı, haftalık ders saati ve devam yüzdesinden hesaplanır. Oran okula göre değiştiği için elle düzeltilebilir.
+- [x] **Ortalama:** dönem ortalaması ve genel ortalama ayrı gösterilir. Tekrar alınan derste son notun mu yüksek notun mu sayılacağı seçilir. Uygulamaya girilmeyen eski dönemler için önceki ortalama ve AKTS yazılabilir.
+- [x] **Hedef ortalama:** "Genel ortalamam 3,00 olsun, bu dönem kaç lazım?" Notu girilen dersler düşülür, kalanlardan gereken ortalama yazılır.
+- [x] **Harf notları:** kullanıcı kendi okulunun sınırlarını girebilir. Üç hazır seçenek kaldı.
+- [x] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi de sabah özeti de gelmez. Resmî tatiller hazır gelir, kullanıcı kendi tatillerini ekler.
+- [x] **Devamsızlık hakkı:** hafta sayısı, haftalık ders saati ve devam yüzdesinden hesaplanır. Oran okula göre değiştiği için elle düzeltilebilir.
 - [x] **Not araması:** "istatistik" yazınca "İstatistik" bulunuyor.
+
+Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 
 **Bitti sayılır:** Hesapların hepsinin testi var. Tatilde ve dönem dışında ders bildirimi gelmiyor.
 

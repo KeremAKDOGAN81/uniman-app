@@ -23,6 +23,7 @@ import { absenceStatus } from '@/lib/attendance';
 import { confirmDelete } from '@/lib/confirm';
 import { WEEKDAY_SHORT } from '@/lib/dates';
 import { planResult } from '@/lib/finalGrade';
+import { repeatedCourses } from '@/lib/overallGpa';
 import { describeContents } from '@/lib/termScope';
 import { WEEKDAYS } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -39,6 +40,8 @@ export default function CourseScreen() {
   const allSlots = useAppStore((state) => state.slots);
   const allAbsences = useAppStore((state) => state.absences);
   const finalPlans = useAppStore((state) => state.finalPlans);
+  const courses = useAppStore((state) => state.courses);
+  const repeats = useAppStore((state) => state.calc.repeats);
   const notes = useAppStore((state) => state.notes);
   const reminders = useAppStore((state) => state.reminders);
   const removeCourse = useAppStore((state) => state.removeCourse);
@@ -93,7 +96,7 @@ export default function CourseScreen() {
     .sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt));
 
   // Açık sekmelere dönülür; `navigate` onların ikinci bir kopyasını açardı.
-  const calculator = (tab: 'agno' | 'final', adding: boolean) =>
+  const calculator = (tab: 'ortalama' | 'final', adding: boolean) =>
     router.dismissTo({
       pathname: '/(tabs)/calculator',
       params: { tab, istek: String(Date.now()), ders: adding ? courseId : '' },
@@ -110,9 +113,11 @@ export default function CourseScreen() {
       }
     );
   };
+  const replacement = repeatedCourses(courses, terms, repeats).find(({ dropped }) => dropped.includes(course))?.counted;
   const facts = [
     older ? `${termName(older.termId)} dersinin tekrarı` : null,
     [letter ? `Harf notu ${letter}` : null, credits === null ? null : `${credits} AKTS`].filter(Boolean).join(', '),
+    replacement ? `Genel ortalamada ${termName(replacement.termId)} notu (${replacement.letter}) sayılıyor` : null,
     final ? (final.requiredFinal <= 0 ? 'Final olmadan da geçiyorsun' : `Finalden gereken ${final.requiredFinal}`) : null,
   ].filter(Boolean);
 
@@ -144,7 +149,7 @@ export default function CourseScreen() {
           <SoftButton label="Devamsızlık ekle" onPress={() => absenceSheet.show(courseId)} />
           <SoftButton label="Sınav ya da ödev ekle" onPress={() => reminderSheet.show({ courseId })} />
           {archived ? null : (
-            <SoftButton label={letter ? "AGNO'da aç" : 'Harf notu ekle'} onPress={() => calculator('agno', !letter)} />
+            <SoftButton label={letter ? 'Ortalamada aç' : 'Harf notu ekle'} onPress={() => calculator('ortalama', !letter)} />
           )}
           <SoftButton
             label={plan ? 'Final hesabını aç' : 'Final hesapla'}

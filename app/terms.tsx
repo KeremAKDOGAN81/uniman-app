@@ -30,8 +30,8 @@ import { useAppStore } from '@/store/useAppStore';
 
 function termDates({ startsOn, endsOn }: Term): string | null {
   if (startsOn && endsOn) return `${formatTurkishDay(startsOn)} – ${formatTurkishDay(endsOn)}`;
-  if (startsOn) return `Başlangıç ${formatTurkishDay(startsOn)}`;
-  return endsOn ? `Bitiş ${formatTurkishDay(endsOn)}` : null;
+  if (startsOn) return `İlk ders günü ${formatTurkishDay(startsOn)}`;
+  return endsOn ? `Son ders günü ${formatTurkishDay(endsOn)}` : null;
 }
 
 /** Etkin dönem üstte, arşiv altında yeniden eskiye. */

@@ -4,6 +4,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { formatGpa } from '@/lib/gpa';
 import { glide } from '@/lib/motion';
 
 /** Değer değişince rakam eskisinden yenisine işaretle aynı sürede sayar. */
@@ -50,7 +51,7 @@ export function Figure({
   return (
     <View
       accessible
-      accessibilityLabel={`${value.toFixed(digits)}, ${title}, ${details.join(', ')}`}
+      accessibilityLabel={`${formatGpa(value, digits)}, ${title}, ${details.join(', ')}`}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
@@ -59,7 +60,7 @@ export function Figure({
         paddingBottom: 26,
       }}>
       <Text maxFontSizeMultiplier={1.1} style={[type.figure, { color: color ?? c.accent }]}>
-        {shown.toFixed(digits)}
+        {formatGpa(shown, digits)}
       </Text>
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={[type.smallStrong, { color: c.text }]}>{title}</Text>

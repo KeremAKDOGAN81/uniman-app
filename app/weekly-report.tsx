@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { Page, PageHeader } from '@/components/Page';
 import { PAGE_PADDING, RoundButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { useActiveTerm, useSchedule, useTermCourses } from '@/hooks/useTermData';
+import { useActiveTerm, useOverallGpa, useSchedule, useTermCourses } from '@/hooks/useTermData';
 import { visibleNotes } from '@/lib/termScope';
 import { buildWeeklyReport } from '@/lib/weeklyReport';
 import { useAppStore } from '@/store/useAppStore';
@@ -16,13 +16,14 @@ export default function WeeklyReportScreen() {
   const schedule = useSchedule();
   const courses = useTermCourses();
   const term = useActiveTerm();
+  const overallGpa = useOverallGpa()?.gpa ?? null;
   const reminders = useAppStore((state) => state.reminders);
   const absences = useAppStore((state) => state.absences);
   const allNotes = useAppStore((state) => state.notes);
   const report = useMemo(() => {
     const notes = term ? visibleNotes(allNotes, courses, term.id, '') : [];
-    return buildWeeklyReport({ schedule, reminders, courses, absences, notes, termName: term?.name ?? '' });
-  }, [schedule, reminders, courses, absences, allNotes, term]);
+    return buildWeeklyReport({ schedule, reminders, courses, absences, notes, overallGpa, termName: term?.name ?? '' });
+  }, [schedule, reminders, courses, absences, allNotes, overallGpa, term]);
 
   return (
     <Page

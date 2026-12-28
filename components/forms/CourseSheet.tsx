@@ -5,7 +5,7 @@ import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
 import { ChipRow, Field, Labelled, type Option } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { offerRepeat } from '@/lib/courseChoice';
-import { letterFromScore, pointsFromLetter } from '@/lib/gpa';
+import { letterFromScore, pointsFromLetter, scaleLimits } from '@/lib/gpa';
 import { parseNumber, parseScore } from '@/lib/parseNumber';
 import { earlierCourse } from '@/lib/termScope';
 import { useToast } from '@/lib/toast';
@@ -39,6 +39,7 @@ function CourseForm({
   close: SheetHandle<CourseDraft>['close'];
 }) {
   const letterScale = useAppStore((state) => state.letterScale);
+  const ownScale = useAppStore((state) => state.calc.ownScale);
   const activeTermId = useAppStore((state) => state.activeTermId);
   const addCourse = useAppStore((state) => state.addCourse);
   const updateCourse = useAppStore((state) => state.updateCourse);
@@ -60,7 +61,7 @@ function CourseForm({
   const changeScore = (value: string) => {
     setScore(value);
     const parsed = parseScore(value);
-    if (parsed !== null) setLetter(letterFromScore(parsed, letterScale));
+    if (parsed !== null) setLetter(letterFromScore(parsed, scaleLimits(letterScale, ownScale)));
   };
 
   const save = async () => {
@@ -115,7 +116,7 @@ function CourseForm({
           }}
         />
       </Labelled>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Field label="AKTS" value={credits} onChangeText={setCredits} keyboardType="decimal-pad" placeholder="5" />
         </View>

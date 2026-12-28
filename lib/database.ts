@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 
+import { readCalc, type CalcSettings } from '@/lib/calcSettings';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { fromStoredImage, toStoredImage } from '@/lib/noteImages';
 import { migrate } from '@/lib/schema';
@@ -31,6 +32,17 @@ const TABLES: { [K in keyof AppData]: Table<AppData[K][number]> } = {
       id: { column: 'id' },
       name: { column: 'name' },
       position: { column: 'position' },
+      startsOn: { column: 'starts_on' },
+      endsOn: { column: 'ends_on' },
+    },
+  },
+  holidays: {
+    name: 'holidays',
+    key: 'id',
+    order: 'starts_on, id',
+    fields: {
+      id: { column: 'id' },
+      name: { column: 'name' },
       startsOn: { column: 'starts_on' },
       endsOn: { column: 'ends_on' },
     },
@@ -156,8 +168,9 @@ async function readTable<K extends keyof AppData>(table: K): Promise<AppData[K]>
 }
 
 export async function readData(): Promise<AppData> {
-  const [terms, courses, slots, absences, finalPlans, reminders, notes] = await Promise.all([
+  const [terms, holidays, courses, slots, absences, finalPlans, reminders, notes] = await Promise.all([
     readTable('terms'),
+    readTable('holidays'),
     readTable('courses'),
     readTable('slots'),
     readTable('absences'),
@@ -165,7 +178,7 @@ export async function readData(): Promise<AppData> {
     readTable('reminders'),
     readTable('notes'),
   ]);
-  return { terms, courses, slots, absences, finalPlans, reminders, notes };
+  return { terms, holidays, courses, slots, absences, finalPlans, reminders, notes };
 }
 
 /** Verilen alanların sütunları ve yazılacak değerleri; tabloda karşılığı olmayan alan atlanır. */
@@ -270,6 +283,15 @@ export async function getLetterScale(): Promise<LetterScaleId> {
 
 export async function setLetterScale(value: LetterScaleId): Promise<void> {
   await setSetting('letter_scale', value);
+}
+
+export async function getCalc(): Promise<CalcSettings> {
+  const raw = await getSetting('calc');
+  return readCalc(raw ? JSON.parse(raw) : null);
+}
+
+export async function setCalc(calc: CalcSettings): Promise<void> {
+  await setSetting('calc', JSON.stringify(calc));
 }
 
 export async function getThemeSetting(): Promise<ThemeName> {

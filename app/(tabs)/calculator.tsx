@@ -12,22 +12,22 @@ import { RoundButton, Strip } from '@/components/ui';
 import { useTermCourses } from '@/hooks/useTermData';
 import { useAppStore } from '@/store/useAppStore';
 
-type Pane = 'agno' | 'final';
+type Pane = 'ortalama' | 'final';
 
 const PANES: { key: Pane; label: string }[] = [
-  { key: 'agno', label: 'AGNO' },
+  { key: 'ortalama', label: 'Ortalama' },
   { key: 'final', label: 'Final' },
 ];
 
 export default function CalculatorScreen() {
   const params = useLocalSearchParams<{ tab?: Pane; ders?: string; istek?: string }>();
-  const [pane, setPane] = useState<Pane>('agno');
+  const [pane, setPane] = useState<Pane>('ortalama');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const courses = useTermCourses();
   const finalPlans = useAppStore((state) => state.finalPlans);
   // Boş ekranın kendi dolu düğmesi var.
   const filled =
-    pane === 'agno' ? courses.length > 0 : finalPlans.some((plan) => courses.some(({ id }) => id === plan.courseId));
+    pane === 'ortalama' ? courses.length > 0 : finalPlans.some((plan) => courses.some(({ id }) => id === plan.courseId));
   const grades = useSheet<CourseDraft>();
   const finals = useSheet<FinalDraft>();
   const { show: showGrade } = grades;
@@ -35,11 +35,11 @@ export default function CalculatorScreen() {
 
   // Programdan ya da ders sayfasından belirli bir ders için gelinmiş olabilir.
   useEffect(() => {
-    if (params.tab !== 'agno' && params.tab !== 'final') return;
+    if (params.tab !== 'ortalama' && params.tab !== 'final') return;
     setPane(params.tab);
     const item = useAppStore.getState().courses.find((course) => course.id === Number(params.ders));
     if (!item) return;
-    if (params.tab === 'agno') showGrade({ item });
+    if (params.tab === 'ortalama') showGrade({ item });
     else showFinal({ courseId: item.id });
   }, [params.tab, params.ders, params.istek, showGrade, showFinal]);
 
@@ -52,8 +52,8 @@ export default function CalculatorScreen() {
             <RoundButton
               icon="add"
               filled={filled}
-              label={pane === 'agno' ? 'Ders ekle' : 'Final hesabı ekle'}
-              onPress={() => (pane === 'agno' ? grades.show() : finals.show())}
+              label={pane === 'ortalama' ? 'Ders ekle' : 'Final hesabı ekle'}
+              onPress={() => (pane === 'ortalama' ? grades.show() : finals.show())}
             />
           }>
           <View style={{ marginTop: 8 }}>
@@ -61,7 +61,7 @@ export default function CalculatorScreen() {
           </View>
         </PageHeader>
       }>
-      {pane === 'agno' ? (
+      {pane === 'ortalama' ? (
         <GradesPane sheet={grades} />
       ) : (
         <FinalPane sheet={finals} selectedId={selectedId} onSelect={setSelectedId} />

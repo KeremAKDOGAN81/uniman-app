@@ -66,6 +66,13 @@ test('yılı yazmayan geçmiş dönem en eskiye konur, etkin dönemi değiştirm
   assert.equal(etkin(), '2026-2027 Güz');
 });
 
+test('yılı yazmayan ikinci geçmiş dönem eklenmez, sırası bilinemez', async () => {
+  assert.equal(await app().addPastTerm(donem('1. sınıf güz')), 'ok');
+  assert.equal(await app().addPastTerm(donem('2. sınıf güz')), 'yearless');
+  assert.equal(await app().addPastTerm(donem('2025-2026 Güz')), 'ok');
+  assert.deepEqual(app().terms.map((term) => term.name), ['2026-2027 Güz', '2025-2026 Güz', '1. sınıf güz']);
+});
+
 test('etkin dönem silinmez, arşivdeki dersleriyle silinir', async () => {
   const guz = app().activeTermId;
   await app().ensureCourse('Fizik');

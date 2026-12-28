@@ -21,7 +21,8 @@ import {
 import { CLASS_REMINDERS } from '@/constants/options';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { useSchedule } from '@/hooks/useTermData';
+import { useCalendar, useSchedule } from '@/hooks/useTermData';
+import { dayNote } from '@/lib/calendar';
 import { confirmDelete } from '@/lib/confirm';
 import { comingWeek, todayWeekday } from '@/lib/dates';
 import { buildDayLine, type DayLine } from '@/lib/dayLine';
@@ -46,6 +47,7 @@ export default function ScheduleScreen() {
   const params = useLocalSearchParams<{ gun?: Weekday; ekle?: string; istek?: string }>();
   const now = useClock(15000);
   const schedule = useSchedule();
+  const calendar = useCalendar();
   const removeScheduleItem = useAppStore((state) => state.removeScheduleItem);
   const setClassReminder = useAppStore((state) => state.setClassReminder);
   const sheet = useSheet<ClassDraft>();
@@ -58,6 +60,12 @@ export default function ScheduleScreen() {
   const [openKey, setOpenKey] = useState<string | null>(null);
 
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const isOff = (date: Date) => {
+    const note = dayNote(date, calendar);
+    return note !== null && note.kind !== 'half';
+  };
+  // Tatilde ders sürüyormuş gibi görünmesin; işaret de konmaz.
+  const running = isOff(now) ? null : now;
   const lines = useMemo(
     () =>
       Object.fromEntries(
@@ -65,13 +73,15 @@ export default function ScheduleScreen() {
           name,
           buildDayLine(
             schedule.filter((item) => item.weekday === name),
-            name === today ? now : null
+            name === today ? running : null
           ),
         ])
       ) as Record<Weekday, DayLine>,
-    [schedule, today, now]
+    [schedule, today, running]
   );
   const strip = comingWeek(now);
+  const selected = strip.find((item) => item.key === day);
+  const note = !week && selected ? dayNote(selected.date, calendar) : null;
 
   const selectDay = (next: Weekday) => {
     const order = strip.map((item) => item.key);
@@ -184,7 +194,7 @@ export default function ScheduleScreen() {
                   key: item.key,
                   label: item.label,
                   number: item.dayNum,
-                  quiet: lines[item.key].rows.length === 0,
+                  quiet: lines[item.key].rows.length === 0 || isOff(item.date),
                   accessibilityLabel: `${item.key} ${item.dayNum}`,
                 }))}
                 value={day}
@@ -194,6 +204,11 @@ export default function ScheduleScreen() {
           )}
         </PageHeader>
       }>
+      {note && schedule.length > 0 ? (
+        <Text style={[type.small, { color: c.muted, paddingHorizontal: PAGE_PADDING, paddingBottom: empty ? 0 : 22 }]}>
+          {note.kind === 'holiday' || note.kind === 'half' ? `${note.title}: ${note.detail}` : `${note.title}. ${note.detail}`}
+        </Text>
+      ) : null}
       {empty ? (
         <View key={day} style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 22 }}>
           <Empty

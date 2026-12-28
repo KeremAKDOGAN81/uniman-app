@@ -20,7 +20,8 @@ test('eski deneme sürümünün tabloları kalkar, ayarlar kalır', async () => 
 
 test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları kalkar', async () => {
   await initDb();
-  rawExec(`ALTER TABLE class_slots ADD COLUMN notification_id TEXT;
+  rawExec(`DROP TABLE holidays;
+           ALTER TABLE class_slots ADD COLUMN notification_id TEXT;
            ALTER TABLE tasks ADD COLUMN notification_id TEXT;
            INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, NULL, NULL);
            INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
@@ -34,6 +35,21 @@ test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları
   for (const table of ['class_slots', 'tasks']) {
     assert.ok(!rawAll(`PRAGMA table_info(${table})`).some(({ name }) => name === 'notification_id'), table);
   }
+});
+
+test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () => {
+  await initDb();
+  rawExec(`DROP TABLE holidays;
+           INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, '2026-09-21', NULL);
+           INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
+           INSERT INTO class_slots VALUES (1, 1, 3, '09:00', '10:00', 'B-1', 2);
+           PRAGMA user_version = 2;`);
+  await initDb();
+  const { terms, slots, holidays } = await readData();
+  assert.deepEqual([terms[0].startsOn, slots[0].remindHours, holidays], ['2026-09-21', 2, []]);
+  const holiday = { name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' };
+  const id = await insertRow('holidays', holiday);
+  assert.deepEqual((await readData()).holidays, [{ id, ...holiday }]);
 });
 
 test('yazılan kayıt aynen okunur', async () => {

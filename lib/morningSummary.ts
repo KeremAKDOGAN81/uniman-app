@@ -1,3 +1,4 @@
+import { classDays, classesOn, dayNote, type Calendar } from '@/lib/calendar';
 import { formatDurationMinutes, minutesFromClock, pickNowAndNext, todayWeekday } from '@/lib/dates';
 import { findNextExam } from '@/lib/homeInsights';
 import type { Reminder, ScheduleItem } from '@/lib/types';
@@ -12,20 +13,23 @@ export type MorningSummary = {
 const SUMMARY_HOUR = 7;
 const SUMMARY_MINUTE = 30;
 
-/** Önümüzdeki sabahların özetleri; her biri geleceği günün programına göre yazılır. */
+/** Önümüzdeki sabahların özetleri; her biri geleceği günün programına göre yazılır. Tatilde ve dönem dışında özet yok. */
 export function upcomingMorningSummaries(
   schedule: ScheduleItem[],
+  calendar: Calendar,
   reminders: Reminder[],
   days: number,
   now = new Date()
 ): { at: Date; title: string; body: string }[] {
   const first = new Date(now.getFullYear(), now.getMonth(), now.getDate(), SUMMARY_HOUR, SUMMARY_MINUTE);
   if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 1);
-  return Array.from({ length: days }, (_, offset) => {
-    const at = new Date(first);
-    at.setDate(first.getDate() + offset);
-    const { title, body } = buildMorningSummary(schedule, reminders, at);
-    return { at, title, body };
+  return classDays(first, calendar, days).flatMap((day) => {
+    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), SUMMARY_HOUR, SUMMARY_MINUTE);
+    const classes = classesOn(day, schedule, calendar);
+    // Yarım günde sabah dersi yoksa o gün de tatil sayılır.
+    if (classes.length === 0 && dayNote(day, calendar)) return [];
+    const { title, body } = buildMorningSummary(classes, reminders, at);
+    return [{ at, title, body }];
   });
 }
 

@@ -34,6 +34,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
   const updateTerm = useAppStore((state) => state.updateTerm);
   const activateTerm = useAppStore((state) => state.activateTerm);
   const toast = useToast((state) => state.show);
+  const c = useColors();
   const { whileSaving } = useContext(SheetFormContext);
   // Form açıkken arşive giden dönem; başlatınca etkin dönem değişse de ekranda bu kalır.
   const active = useActiveTerm();
@@ -57,7 +58,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
       return;
     }
     if (!termDatesFit({ startsOn, endsOn })) {
-      ask('Tarihler uyuşmuyor', 'Bitiş günü başlangıçtan sonra olmalı.');
+      ask('Tarihler uyuşmuyor', 'Son ders günü ilk ders gününden sonra olmalı.');
       return;
     }
     const input = { name: trimmed, startsOn, endsOn };
@@ -67,6 +68,10 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
         : item
           ? await updateTerm(item.id, input)
           : await addPastTerm(input);
+    if (result === 'yearless') {
+      ask('Dönemin yılını da yaz', 'Örneğin 2025-2026 Güz. Dönemler yılına göre sıralanıyor, arşivde yılı yazmayan bir dönem zaten var.');
+      return;
+    }
     if (result === 'duplicate') {
       const { terms, activeTermId } = useAppStore.getState();
       const same = terms.find((term) => normalizeCourseName(term.name) === normalizeCourseName(trimmed));
@@ -77,8 +82,8 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
         if (!termDatesFit(dates)) {
           ask(
             'Tarihler uyuşmuyor',
-            `Bitiş günü başlangıçtan sonra olmalı. Arşivdeki ${same.name} için kayıtlı ${
-              startsOn ? `bitiş ${formatTurkishDay(dates.endsOn!)}` : `başlangıç ${formatTurkishDay(dates.startsOn!)}`
+            `Son ders günü ilk ders gününden sonra olmalı. Arşivdeki ${same.name} için kayıtlı ${
+              startsOn ? `son gün ${formatTurkishDay(dates.endsOn!)}` : `ilk gün ${formatTurkishDay(dates.startsOn!)}`
             }.`
           );
           return;
@@ -114,10 +119,10 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
   return (
     <>
       <Field label="Dönemin adı" value={name} onChangeText={setName} placeholder="2026-2027 Güz" />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Field
-            label="Başlangıç (isteğe bağlı)"
+            label="İlk ders günü"
             value={start}
             onChangeText={(text) => setStart(typeTurkishDay(text))}
             keyboardType="number-pad"
@@ -126,7 +131,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
         </View>
         <View style={{ flex: 1 }}>
           <Field
-            label="Bitiş (isteğe bağlı)"
+            label="Son ders günü"
             value={end}
             onChangeText={(text) => setEnd(typeTurkishDay(text))}
             keyboardType="number-pad"
@@ -134,6 +139,9 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
           />
         </View>
       </View>
+      <Text style={[type.small, { color: c.muted }]}>
+        Tarihler isteğe bağlı. Yazarsan bu günlerin dışında ders bildirimi ve sabah özeti gelmez.
+      </Text>
       {mode === 'start' && current ? <Closing term={current} /> : null}
       <SaveButton label={BUTTONS[mode]} onSave={save} />
     </>

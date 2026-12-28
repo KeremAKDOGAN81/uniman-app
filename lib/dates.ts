@@ -13,11 +13,11 @@ export const WEEKDAY_SHORT: Record<Weekday, string> = {
 };
 
 /** Bugünden başlayan yedi gün. Program her hafta aynı, bu yüzden geçmiş gün gösterilmez. */
-export function comingWeek(now = new Date()): { key: Weekday; label: string; dayNum: number }[] {
+export function comingWeek(now = new Date()): { key: Weekday; label: string; dayNum: number; date: Date }[] {
   return Array.from({ length: 7 }, (_, offset) => {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
     const key = ALL_DAYS[date.getDay()];
-    return { key, label: WEEKDAY_SHORT[key], dayNum: date.getDate() };
+    return { key, label: WEEKDAY_SHORT[key], dayNum: date.getDate(), date };
   });
 }
 
@@ -64,6 +64,13 @@ export function toDateInput(date = new Date()): string {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+/** İki günün arasındaki gün sayısı; saatlerine bakılmaz. */
+export function calendarDays(from: Date, to: Date): number {
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
 }
 
 export function dayFromNow({ months = 0, days = 0 }): string {

@@ -10,7 +10,9 @@
 | --- | --- | --- |
 | Ana | Bugünün dersleri, süreleriyle orantılı; altında yaklaşanlar | Şu an |
 | Program | Seçilen gün; "Hafta" görünümünde bütün günler. Gün şeridi bugünden başlar, geçmiş gün göstermez | Bugünse şu an |
-| Hesap, AGNO | Harf notu cetveli; dersler notlarının yanında durur | Dönem ortalaması |
+| Hesap, Ortalama | Harf notu cetveli; dersler notlarının yanında durur | Dönem ortalaması |
+| Genel ortalama | Dönemler, yeniden eskiye; yanlarında ortalamaları | Etkin dönem |
+| Tatiller | Tatiller, tarih sırasıyla | Bugün |
 | Hesap, Final | Kayıtlı dersler, finalden gereken puana göre sıralı | Seçili ders |
 | Notlar | Notlar, yeniden eskiye | Yok |
 | Takip, Hatırlatma | Sınav ve ödevler, tarih sırasıyla | Şu an |

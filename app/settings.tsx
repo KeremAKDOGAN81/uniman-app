@@ -3,16 +3,19 @@ import { Linking, Platform, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { ProfileFields } from '@/components/forms/ProfileFields';
+import { ScaleSheet } from '@/components/forms/ScaleSheet';
 import { BackupRows } from '@/components/BackupRows';
 import { Page, PageHeader } from '@/components/Page';
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
 import { SaveButton, Sheet, useSheet } from '@/components/Sheet';
-import { ChipRow, PAGE_PADDING, RoundButton, useColors, type Option } from '@/components/ui';
+import { ChipRow, PAGE_PADDING, RoundButton, SoftButton, useColors, type Option } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useActiveTerm } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
+import { holidayList } from '@/lib/calendar';
 import { cleanProfile } from '@/lib/cleanProfile';
-import { LETTER_SCALE_PRESETS } from '@/lib/gpa';
+import { dayFromNow, formatDay, toDateInput } from '@/lib/dates';
+import { LETTER_SCALE_PRESETS, scaleHint, scaleLimits, type LetterScaleId } from '@/lib/gpa';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
 import { openExactTime } from '@/lib/reminderFollowUp';
@@ -25,7 +28,10 @@ const THEMES: Option<ThemeName>[] = [
   { key: 'dark', label: 'Koyu' },
 ];
 
-const SCALES = LETTER_SCALE_PRESETS.map((preset) => ({ key: preset.id, label: preset.label }));
+const SCALES: Option<LetterScaleId>[] = [
+  ...LETTER_SCALE_PRESETS.map((preset) => ({ key: preset.id, label: preset.label })),
+  { key: 'own', label: 'Kendi okulum' },
+];
 
 export default function SettingsScreen() {
   const c = useColors();
@@ -36,11 +42,21 @@ export default function SettingsScreen() {
   const term = useActiveTerm();
   const letterScale = useAppStore((state) => state.letterScale);
   const setLetterScale = useAppStore((state) => state.setLetterScale);
+  const ownScale = useAppStore((state) => state.calc.ownScale);
+  const holidays = useAppStore((state) => state.holidays);
   const morningSummary = useAppStore((state) => state.morningSummaryEnabled);
   const setMorningSummary = useAppStore((state) => state.setMorningSummaryEnabled);
   const exactTime = useAppStore((state) => state.exactTime);
   const resetIntro = useAppStore((state) => state.resetIntro);
   const profileSheet = useSheet();
+  const scaleSheet = useSheet();
+  const today = toDateInput();
+  const nextHoliday = holidayList(holidays, today, dayFromNow({ months: 12 })).find((item) => item.endsOn >= today);
+  const holidayText =
+    nextHoliday &&
+    (nextHoliday.startsOn <= today
+      ? `Bugün ${nextHoliday.name}`
+      : `Sıradaki ${nextHoliday.name}, ${formatDay(nextHoliday.startsOn)}`);
 
   const checkNotifications = async () => {
     if (await ensureNotificationPermission()) {
@@ -67,14 +83,35 @@ export default function SettingsScreen() {
           <SettingsRow title={displayName(profile)} detail={profileSubtitle(profile) ?? undefined} onPress={() => profileSheet.show()} />
         </SettingsSection>
 
+        <SettingsSection title="Dönem">
+          <SettingsRow title="Dönemler" detail={term?.name} onPress={() => router.push('/terms')} />
+          <SettingsRow
+            title="Tatiller"
+            detail={holidayText}
+            onPress={() => router.push('/holidays')}
+          />
+        </SettingsSection>
+
         <SettingsSection title="Not hesabı">
-          <SettingsRow title="Dönem" detail={term?.name} onPress={() => router.push('/terms')} />
           <View style={{ gap: 9 }}>
             <Text style={[type.itemSmall, { color: c.text }]}>Harf notu sınırları</Text>
-            <ChipRow options={SCALES} value={letterScale} onChange={(next) => void setLetterScale(next)} />
+            <ChipRow
+              options={SCALES}
+              value={letterScale}
+              onChange={(next) => {
+                // Sınırları girilmeden seçilirse form açılır, kaydedince seçili olur.
+                if (next === 'own' && !ownScale) scaleSheet.show();
+                else void setLetterScale(next);
+              }}
+            />
             <Text style={[type.small, { color: c.muted }]}>
-              {LETTER_SCALE_PRESETS.find((preset) => preset.id === letterScale)?.hint}
+              {scaleHint(scaleLimits(letterScale, ownScale))}
             </Text>
+            {letterScale === 'own' ? (
+              <View style={{ alignItems: 'flex-start' }}>
+                <SoftButton label="Sınırları düzenle" onPress={() => scaleSheet.show()} />
+              </View>
+            ) : null}
           </View>
         </SettingsSection>
 
@@ -119,6 +156,7 @@ export default function SettingsScreen() {
         </SettingsSection>
       </View>
 
+      <ScaleSheet sheet={scaleSheet} />
       <Sheet sheet={profileSheet} title="Bilgilerin">
         <ProfileForm close={profileSheet.close} />
       </Sheet>

@@ -1,9 +1,9 @@
-import { minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
+import { classesOn, LOOK_AHEAD_DAYS, type Calendar } from '@/lib/calendar';
+import { calendarDays, minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
 import { pointsFromLetter } from '@/lib/gpa';
 import { LETTER_GRADES, type LetterGrade, type ScheduleItem } from '@/lib/types';
 
 const DEFAULT_CLASS_MINUTES = 50;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type LineClass = {
   kind: 'class';
@@ -81,15 +81,17 @@ export function shortDuration(minutes: number): string {
   return rest === 0 ? `${hours} sa` : `${hours} sa ${rest} dk`;
 }
 
-/** Bugünden sonraki ilk dersli gün. */
+/** Bugünden sonraki ilk dersli gün; tatiller ve dönem arası atlanır. */
 export function nextClassDay(
   schedule: ScheduleItem[],
-  now: Date
+  now: Date,
+  calendar: Calendar
 ): { label: string; date: Date; items: ScheduleItem[] } | null {
-  for (let offset = 1; offset <= 7; offset++) {
+  if (schedule.length === 0) return null;
+  for (let offset = 1; offset <= LOOK_AHEAD_DAYS; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
     const day = todayWeekday(date);
-    const items = schedule.filter((item) => item.weekday === day);
+    const items = classesOn(date, schedule, calendar);
     if (day && items.length > 0) {
       return {
         label: offset === 1 ? 'Yarın' : day,
@@ -99,12 +101,6 @@ export function nextClassDay(
     }
   }
   return null;
-}
-
-function calendarDays(from: Date, to: Date): number {
-  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate());
-  const end = new Date(to.getFullYear(), to.getMonth(), to.getDate());
-  return Math.round((end.getTime() - start.getTime()) / DAY_MS);
 }
 
 export function dayLabel(date: Date, now: Date): string {

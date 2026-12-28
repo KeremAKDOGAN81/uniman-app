@@ -1,4 +1,6 @@
-import type { Absence, Course } from '@/lib/types';
+import { minutesFromClock } from '@/lib/dates';
+import { parseNumber, parseScore } from '@/lib/parseNumber';
+import type { Absence, ClassSlot, Course } from '@/lib/types';
 
 /** Hakkının dörtte üçünü kullanmış dersler; hakkı girilmeyen ders sayılmaz. */
 export function nearAbsenceLimit(courses: Course[], absences: Absence[]): Course[] {
@@ -14,4 +16,58 @@ export function absenceStatus(limit: number | null, used: number): string {
   const left = limit - used;
   if (left > 0) return `${left} hak kaldı`;
   return left === 0 ? 'Hakkın doldu' : `Hakkını ${-left} aştın`;
+}
+
+/** Haftalık ders saati ve en uzun günün saati. */
+type WeeklyLoad = { hours: number; longestDay: number };
+
+/** Programdaki saatlerden bulunur; program boşsa null. */
+export function weeklyLoad(slots: ClassSlot[]): WeeklyLoad | null {
+  if (slots.length === 0) return null;
+  const days = new Map<string, number>();
+  for (const { weekday, startTime, endTime } of slots) {
+    const minutes = (minutesFromClock(endTime) ?? 0) - (minutesFromClock(startTime) ?? 0);
+    // 50 dakika ders, 10 dakika ara: 09:00–11:50 üç ders saatidir.
+    const hours = Math.max(1, Math.round((minutes + 10) / 60));
+    days.set(weekday, (days.get(weekday) ?? 0) + hours);
+  }
+  const perDay = [...days.values()];
+  return { hours: perDay.reduce((sum, hours) => sum + hours, 0), longestDay: Math.max(...perDay) };
+}
+
+/**
+ * Devam zorunluluğunu bozmadan kaçırılabilecek ders saati ve gün.
+ * Günlerin saati eşit değilse en uzununa göre sayılır; hangi günler kaçırılırsa kaçırılsın sınır aşılmaz.
+ */
+export function absenceRight({
+  weeks,
+  hours,
+  longestDay,
+  attendance,
+}: {
+  weeks: number;
+  /** Haftalık ders saati. */
+  hours: number;
+  longestDay: number;
+  /** Devam zorunluluğu, yüzde. */
+  attendance: number;
+}): { total: number; missable: number; days: number } {
+  const total = weeks * hours;
+  // Küsurat hatası (8,9999999) bir saat eksiltmesin.
+  const missable = Math.floor((total * (100 - attendance)) / 100 + 1e-9);
+  return { total, missable, days: Math.floor(missable / longestDay + 1e-9) };
+}
+
+/** Formda yazılan sayılardan hesaplanan hak; eksik ya da geçersiz sayı varsa null. */
+export function readAbsenceRight(
+  texts: { weeks: string; hours: string; attendance: string },
+  load: WeeklyLoad | null
+): ({ weeks: number; attendance: number } & ReturnType<typeof absenceRight>) | null {
+  const weeks = parseNumber(texts.weeks);
+  const hours = parseNumber(texts.hours);
+  const attendance = parseScore(texts.attendance);
+  if (weeks === null || weeks < 1 || weeks > 52 || hours === null || hours <= 0 || attendance === null) return null;
+  // Haftalık saat elle değişirse en uzun gün aynı oranda değişir; programda olmayan ders haftada bir gün sayılır.
+  const longestDay = load ? (hours * load.longestDay) / load.hours : hours;
+  return { weeks, attendance, ...absenceRight({ weeks, hours, attendance, longestDay }) };
 }

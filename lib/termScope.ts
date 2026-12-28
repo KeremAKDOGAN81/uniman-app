@@ -65,14 +65,17 @@ export function earlierCourse(course: Course, courses: Course[], terms: Term[]):
   return latest ?? null;
 }
 
-/** "Ortalama 3.12, 7 ders, 30 AKTS"; hiç not yoksa "7 ders". */
-export function termSummary(courses: Course[]): string {
+/** "7 ders, 30 AKTS"; AKTS hiç yazılmadıysa "7 ders". */
+export function termCount(courses: Course[]): string {
   if (courses.length === 0) return 'Ders yok';
-  const count = `${courses.length} ders`;
-  const gpa = computeGpa4(courses);
-  if (gpa === null) return count;
   const credits = courses.reduce((sum, course) => sum + (course.credits ?? 0), 0);
-  return `Ortalama ${formatGpa(gpa)}, ${count}, ${credits} AKTS`;
+  return credits > 0 ? `${courses.length} ders, ${credits} AKTS` : `${courses.length} ders`;
+}
+
+/** "Ortalama 3.12, 7 ders, 30 AKTS"; hiç not yoksa yalnızca dersler. */
+export function termSummary(courses: Course[]): string {
+  const gpa = computeGpa4(courses);
+  return gpa === null ? termCount(courses) : `Ortalama ${formatGpa(gpa)}, ${termCount(courses)}`;
 }
 
 function listed(parts: string[]): string {

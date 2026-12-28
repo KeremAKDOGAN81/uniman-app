@@ -10,10 +10,11 @@ import { LineBoard, LineRow } from '@/components/line/LineBoard';
 import type { SheetHandle } from '@/components/Sheet';
 import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { useActiveTerm, useTermCourses } from '@/hooks/useTermData';
+import { useActiveTerm, useOverallGpa, useTargetPlan, useTermCourses } from '@/hooks/useTermData';
 import { confirmDelete } from '@/lib/confirm';
 import { gpaBetweenStops, gradeStops } from '@/lib/dayLine';
-import { computeGpa100, computeGpa4, formatGpa, pointsFromLetter } from '@/lib/gpa';
+import { computeGpa100, computeGpa4, formatGpa, pointsFromLetter, scaleLimits } from '@/lib/gpa';
+import { targetBrief } from '@/lib/overallGpa';
 import { LETTER_GRADES, type Course, type LetterGrade } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -21,12 +22,15 @@ import { useAppStore } from '@/store/useAppStore';
 export function GradesPane({ sheet }: { sheet: SheetHandle<CourseDraft> }) {
   const c = useColors();
   const courses = useTermCourses();
+  const letterScale = useAppStore((state) => state.letterScale);
+  const ownScale = useAppStore((state) => state.calc.ownScale);
   const [openId, setOpenId] = useState<number | null>(null);
 
   if (courses.length === 0) {
     return (
       <Fragment>
         <TermLink />
+        <OverallLink />
         <View style={{ paddingHorizontal: PAGE_PADDING, paddingTop: 8 }}>
           <Empty
             title="Bu dönemde ders yok"
@@ -42,7 +46,7 @@ export function GradesPane({ sheet }: { sheet: SheetHandle<CourseDraft> }) {
   const graded = courses.flatMap((course) => (course.letter ? [{ ...course, letter: course.letter }] : []));
   const ungraded = courses.filter((course) => !course.letter);
   const gpa = computeGpa4(graded);
-  const gpa100 = computeGpa100(graded);
+  const gpa100 = computeGpa100(graded, scaleLimits(letterScale, ownScale));
   const between = gpa === null ? null : gpaBetweenStops(gpa);
   const stops = graded.length > 0 ? gradeStops(graded.map((course) => course.letter)) : [];
   const credits = graded.reduce((sum, course) => sum + (course.credits ?? 0), 0);
@@ -114,6 +118,7 @@ export function GradesPane({ sheet }: { sheet: SheetHandle<CourseDraft> }) {
           details={[`${credits} AKTS, ${graded.length} ders`, `100'lük ${formatGpa(gpa100, 1)}`]}
         />
       )}
+      <OverallLink />
       <LineBoard
         marker={between && { from: `harf-${between.above}`, to: `harf-${between.below}`, ratio: between.ratio }}
         fill={between ? { to: `harf-${stops[stops.length - 1]}` } : undefined}>
@@ -145,6 +150,41 @@ function TermLink() {
       }}>
       <Text style={[type.smallStrong, { color: c.text }]}>{term.name}</Text>
       <Ionicons name="chevron-forward" size={15} color={c.muted} />
+    </Press>
+  );
+}
+
+/** Genel ortalama ve hedefin durumu; dokununca kendi sayfası açılır. */
+function OverallLink() {
+  const c = useColors();
+  const router = useRouter();
+  const overall = useOverallGpa();
+  const plan = useTargetPlan();
+  const target = useAppStore((state) => state.calc.target);
+  const value = overall ? formatGpa(overall.gpa) : null;
+  const detail = plan && target !== null
+    ? targetBrief(plan, target)
+    : overall
+      ? 'Hedef koy, bu dönem kaç gerektiğini gör'
+      : 'Önceki ortalamanı ve hedefini gir';
+  return (
+    <Press
+      onPress={() => router.push('/average')}
+      accessibilityLabel={[`Genel ortalama${value ? ` ${value}` : ''}`, detail].join(', ')}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 48,
+        marginHorizontal: PAGE_PADDING,
+        marginBottom: 28,
+      }}>
+      <View style={{ flex: 1, gap: 1 }}>
+        <Text style={[type.itemSmall, { color: c.text }]}>Genel ortalama</Text>
+        <Text style={[type.small, { color: c.muted }]}>{detail}</Text>
+      </View>
+      {value ? <Text style={[type.sheetTitle, { color: c.text, fontVariant: ['tabular-nums'] }]}>{value}</Text> : null}
+      <Ionicons name="chevron-forward" size={19} color={c.muted} />
     </Press>
   );
 }

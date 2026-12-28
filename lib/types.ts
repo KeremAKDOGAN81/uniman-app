@@ -24,6 +24,15 @@ export type Term = {
   endsOn: string | null;
 };
 
+/** Kullanıcının eklediği tatil; ilk ve son günü de tatildir. */
+export type Holiday = {
+  id: number;
+  name: string;
+  /** YYYY-MM-DD */
+  startsOn: string;
+  endsOn: string;
+};
+
 export type Course = {
   id: number;
   termId: number;
@@ -99,6 +108,7 @@ export type Note = {
 
 export type AppData = {
   terms: Term[];
+  holidays: Holiday[];
   courses: Course[];
   slots: ClassSlot[];
   absences: Absence[];

@@ -77,15 +77,16 @@ test('süre kısa yazılır', () => {
 });
 
 test('bugün ders yoksa sıradaki dersli gün bulunur', () => {
+  const nextDay = (schedule, now) => nextClassDay(schedule, now, { startsOn: null, endsOn: null, holidays: [] });
   const hafta = [ders('Pazartesi', 'Fizik', '13:00', '14:00'), ders('Pazartesi', 'İngilizce', '09:00', '10:00')];
-  const cumartesi = nextClassDay(hafta, new Date('2026-10-17T12:00:00'));
+  const cumartesi = nextDay(hafta, new Date('2026-10-17T12:00:00'));
   assert.equal(cumartesi.label, 'Pazartesi');
   assert.equal(cumartesi.date.getDate(), 19);
   assert.deepEqual(cumartesi.items.map((i) => i.title), ['İngilizce', 'Fizik']);
-  assert.equal(nextClassDay(hafta, new Date('2026-10-18T12:00:00')).label, 'Yarın');
+  assert.equal(nextDay(hafta, new Date('2026-10-18T12:00:00')).label, 'Yarın');
   // Tek dersli gün bugünse bir sonraki hafta gösterilir.
-  assert.equal(nextClassDay(hafta, new Date('2026-10-19T20:00:00')).label, 'Pazartesi');
-  assert.equal(nextClassDay([], new Date('2026-10-18T12:00:00')), null);
+  assert.equal(nextDay(hafta, new Date('2026-10-19T20:00:00')).label, 'Pazartesi');
+  assert.equal(nextDay([], new Date('2026-10-18T12:00:00')), null);
 });
 
 test('hatırlatmanın günü takvime göre yazılır', () => {

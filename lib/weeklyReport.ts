@@ -1,6 +1,7 @@
 import { computeWeeklySummary } from '@/lib/homeInsights';
 import { formatLongDate, isUpcoming } from '@/lib/dates';
 import { findFreeHoursToday } from '@/lib/freeHours';
+import { formatGpa } from '@/lib/gpa';
 import type { Absence, Course, Note, Reminder, ScheduleItem } from '@/lib/types';
 import { WEEKDAYS } from '@/lib/types';
 
@@ -17,6 +18,8 @@ export function buildWeeklyReport(input: {
   courses: Course[];
   absences: Absence[];
   notes: Note[];
+  /** Bütün dönemlerin ortalaması; hiç not yoksa null. */
+  overallGpa: number | null;
   termName: string;
   now?: Date;
 }): WeeklyReport {
@@ -71,7 +74,8 @@ export function buildWeeklyReport(input: {
       {
         title: 'Akademik',
         lines: [
-          summary.gpaLabel ? `AGNO: ${summary.gpaLabel}` : 'AGNO hesaplanmadı',
+          summary.gpaLabel ? `Dönem ortalaması: ${summary.gpaLabel}` : 'Dönem ortalaması hesaplanmadı',
+          ...(input.overallGpa === null ? [] : [`Genel ortalama: ${formatGpa(input.overallGpa)}`]),
           `Aktif dönem: ${input.termName}`,
           `${input.notes.length} not kaydı`,
           summary.attendanceWarnings > 0

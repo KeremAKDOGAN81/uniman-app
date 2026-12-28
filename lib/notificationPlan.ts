@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
-import { minutesFromClock, toDateInput, todayWeekday } from '@/lib/dates';
+import { classDays, classesOn, type Calendar } from '@/lib/calendar';
+import { minutesFromClock, toDateInput } from '@/lib/dates';
 import { upcomingMorningSummaries } from '@/lib/morningSummary';
 import type { Reminder, ScheduleItem } from '@/lib/types';
 
@@ -11,7 +12,7 @@ import type { Reminder, ScheduleItem } from '@/lib/types';
 const limit = () => (Platform.OS === 'ios' ? 60 : 200);
 /** Sınav ve ödevler önce yer alır; ne kadar çok olurlarsa olsunlar derslere ve sabah özetine bu kadarı kalır. */
 const ROOM_FOR_DAILY = 20;
-/** Uygulama hiç açılmazsa ders hatırlatmaları ve sabah özeti en çok bu kadar gün daha gelir. */
+/** Uygulama hiç açılmazsa ders hatırlatmaları ve sabah özeti en çok bu kadar gün daha gelir. Tatiller ve dönem dışı bu günlerden sayılmaz. */
 const CLASS_DAYS = 28;
 const SUMMARY_DAYS = 14;
 const HOUR = 60 * 60 * 1000;
@@ -29,6 +30,8 @@ export type PlannedNotification = {
 type Source = {
   /** Etkin dönemin programı. */
   schedule: ScheduleItem[];
+  /** Etkin dönemin tarihleri ve tatiller; dışında kalan günde ders bildirimi ve sabah özeti yok. */
+  calendar: Calendar;
   reminders: Reminder[];
   morningSummary: boolean;
 };
@@ -37,14 +40,17 @@ type Source = {
  * Telefonda kurulu olması gereken bütün bildirimler. Zamanı geçmiş ama hâlâ işe yarayanlar da içindedir:
  * Android, tam saat izni yokken ve güç tasarrufunda bildirimi geciktirebilir; gelmeden kaldırılmamalı.
  */
-export function planNotifications({ schedule, reminders, morningSummary }: Source, now = new Date()): PlannedNotification[] {
+export function planNotifications(
+  { schedule, calendar, reminders, morningSummary }: Source,
+  now = new Date()
+): PlannedNotification[] {
   const nearestFirst = (items: PlannedNotification[]) =>
     items.filter(({ until }) => until > now).sort((a, b) => a.at.getTime() - b.at.getTime());
 
   const tasks = nearestFirst(reminders.flatMap(taskNotifications));
   const daily = [
-    ...classNotifications(schedule, now),
-    ...(morningSummary ? summaryNotifications(schedule, reminders, now) : []),
+    ...classNotifications(schedule, calendar, now),
+    ...(morningSummary ? summaryNotifications(schedule, calendar, reminders, now) : []),
   ];
   const reserved = tasks.slice(0, limit() - ROOM_FOR_DAILY);
   const rest = nearestFirst([...tasks.slice(reserved.length), ...daily]);
@@ -81,14 +87,12 @@ function taskNotifications({ id, title, kind, dueAt, leadHours, done }: Reminder
   ];
 }
 
-function classNotifications(schedule: ScheduleItem[], now: Date): PlannedNotification[] {
+function classNotifications(schedule: ScheduleItem[], calendar: Calendar, now: Date): PlannedNotification[] {
   const reminded = schedule.filter((item) => item.remindHours > 0);
-  return Array.from({ length: CLASS_DAYS }, (_, offset) => {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
-    const weekday = todayWeekday(day);
-    return reminded.flatMap(({ id, title, room, startTime, remindHours, ...item }) => {
+  return classDays(now, calendar, CLASS_DAYS).flatMap((day) =>
+    classesOn(day, reminded, calendar).flatMap(({ id, title, room, startTime, remindHours }) => {
       const start = minutesFromClock(startTime);
-      if (item.weekday !== weekday || start === null) return [];
+      if (start === null) return [];
       const at = (minutes: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
       return {
         id: `uniman-ders-${id}-${toDateInput(day)}`,
@@ -98,13 +102,18 @@ function classNotifications(schedule: ScheduleItem[], now: Date): PlannedNotific
         title: `${remindHours} saat sonra ders`,
         body: `${title}${room ? ` · ${room}` : ''} saat ${startTime}`,
       };
-    });
-  }).flat();
+    })
+  );
 }
 
-function summaryNotifications(schedule: ScheduleItem[], reminders: Reminder[], now: Date): PlannedNotification[] {
+function summaryNotifications(
+  schedule: ScheduleItem[],
+  calendar: Calendar,
+  reminders: Reminder[],
+  now: Date
+): PlannedNotification[] {
   const since = new Date(now.getTime() - HOUR);
-  return upcomingMorningSummaries(schedule, reminders, SUMMARY_DAYS, since).map((summary) => ({
+  return upcomingMorningSummaries(schedule, calendar, reminders, SUMMARY_DAYS, since).map((summary) => ({
     id: `uniman-ozet-${toDateInput(summary.at)}`,
     until: new Date(summary.at.getTime() + HOUR),
     ...summary,

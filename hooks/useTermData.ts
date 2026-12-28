@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { calendarOf, type Calendar } from '@/lib/calendar';
+import { overallGpa, targetPlan, type TargetPlan } from '@/lib/overallGpa';
 import { scheduleOf } from '@/lib/termScope';
 import type { Course, ScheduleItem, Term } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -23,6 +25,31 @@ export function useSchedule(termId?: number): ScheduleItem[] {
   const activeTermId = useAppStore((state) => state.activeTermId);
   const wanted = termId ?? activeTermId;
   return useMemo(() => scheduleOf(slots, courses, wanted), [slots, courses, wanted]);
+}
+
+/** Etkin dönemin tarihleri ve tatiller. */
+export function useCalendar(): Calendar {
+  const terms = useAppStore((state) => state.terms);
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const holidays = useAppStore((state) => state.holidays);
+  return useMemo(() => calendarOf(terms, activeTermId, holidays), [terms, activeTermId, holidays]);
+}
+
+/** Bütün dönemlerin ortalaması; sayılacak not yoksa null. */
+export function useOverallGpa(): ReturnType<typeof overallGpa> {
+  const courses = useAppStore((state) => state.courses);
+  const terms = useAppStore((state) => state.terms);
+  const calc = useAppStore((state) => state.calc);
+  return useMemo(() => overallGpa(courses, terms, calc), [courses, terms, calc]);
+}
+
+/** Hedef için etkin dönemde gerekenler; hedef yoksa null. */
+export function useTargetPlan(): TargetPlan | null {
+  const courses = useAppStore((state) => state.courses);
+  const terms = useAppStore((state) => state.terms);
+  const activeTermId = useAppStore((state) => state.activeTermId);
+  const calc = useAppStore((state) => state.calc);
+  return useMemo(() => targetPlan(courses, terms, activeTermId, calc), [courses, terms, activeTermId, calc]);
 }
 
 export function useCourse(id: number | null | undefined): Course | undefined {

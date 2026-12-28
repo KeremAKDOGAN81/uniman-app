@@ -13,19 +13,22 @@ const sinav = (id, day) => ({
   id, courseId: null, title: `Sınav ${id}`, kind: 'sinav', dueAt: new Date(`${day}T10:00:00`).toISOString(), leadHours: 0, done: false,
 });
 const report = (part = {}) =>
-  buildWeeklyReport({ schedule: [], reminders: [], courses: [], absences: [], notes: [], termName: '2026-2027 Bahar', now, ...part });
+  buildWeeklyReport({ schedule: [], reminders: [], courses: [], absences: [], notes: [], overallGpa: null, termName: '2026-2027 Bahar', now, ...part });
 const lines = (result, title) => result.sections.find((section) => section.title === title).lines;
 
-test('rapor etkin dönemin adını ve ortalamasını yazar', () => {
-  const result = report({ courses: [ders(1, 'Fizik', { credits: 6, letter: 'BA' }), ders(2, 'Kimya', { credits: 4 })] });
-  assert.ok(lines(result, 'Akademik').includes('AGNO: 3.50'));
+test('rapor etkin dönemin adını, dönem ortalamasını ve genel ortalamayı yazar', () => {
+  const result = report({ overallGpa: 2.9, courses: [ders(1, 'Fizik', { credits: 6, letter: 'BA' }), ders(2, 'Kimya', { credits: 4 })] });
+  assert.ok(lines(result, 'Akademik').includes('Dönem ortalaması: 3.50'));
+  assert.ok(lines(result, 'Akademik').includes('Genel ortalama: 2.90'));
+  assert.match(result.headline, /dönem ortalaması 3\.50/);
   assert.ok(lines(result, 'Akademik').includes('Aktif dönem: 2026-2027 Bahar'));
 });
 
 test('hiçbir dersin notu yoksa ortalama uydurulmaz', () => {
   const result = report({ courses: [ders(1, 'Fizik', { credits: 6 })] });
-  assert.ok(lines(result, 'Akademik').includes('AGNO hesaplanmadı'));
-  assert.equal(result.headline.includes('AGNO'), false);
+  assert.ok(lines(result, 'Akademik').includes('Dönem ortalaması hesaplanmadı'));
+  assert.equal(lines(result, 'Akademik').some((line) => line.startsWith('Genel ortalama')), false);
+  assert.equal(result.headline.includes('ortalama'), false);
 });
 
 test('devamsızlık uyarısı yazılan günlerle hakkı karşılaştırır, hakkı girilmeyeni saymaz', () => {

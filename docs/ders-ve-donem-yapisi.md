@@ -62,7 +62,7 @@ Yanlışlıkla başlatılırsa eski döneme girip "Etkin yap" denir; hiçbir şe
 | Ders ekleme | Adı yazılır | Aynı. Yazılan ad bu dönemde varsa o ders kullanılır, yoksa yeni ders açılır |
 | Ders adını değiştirme | Her kayıtta ayrı, sonra soru | Ders sayfasında "Dersi düzenle"; tek yerden değişir, soru sorulmaz |
 | Program, not ya da sınav düzenleme | Ders adı yazıyla değişir | Ders listeden seçilir; kayıt başka derse taşınır |
-| Hesap, AGNO | Yalnızca notu girilen dersler | Dönemin bütün dersleri. Notu olmayan soluk durur, ortalamaya girmez |
+| Hesap, Ortalama | Yalnızca notu girilen dersler | Dönemin bütün dersleri. Notu olmayan soluk durur, ortalamaya girmez |
 | Takip, Devamsızlık | Ayrıca eklenir | Hak sayısı girilmemiş dersler altta soluk durur, dokununca hak sorulur |
 | Hakkı dolan ders | Yeni devamsızlık yazılamıyor | Yazılır, kısa bildirim çıkar; gerçek sayı görünür |
 | Final hesabı | Aynı derse birden çok kayıt | Ders başına bir hesap |
@@ -70,7 +70,7 @@ Yanlışlıkla başlatılırsa eski döneme girip "Etkin yap" denir; hiçbir şe
 
 ## Kurallar
 
-**Etkin dönem.** Her zaman bir tane etkin dönem vardır. Ana sayfa, Program, AGNO ve Devamsızlık onu gösterir. Yeni ders ona eklenir.
+**Etkin dönem.** Her zaman bir tane etkin dönem vardır. Ana sayfa, Program, Ortalama ve Devamsızlık onu gösterir. Yeni ders ona eklenir.
 
 **Arşiv kilitli değildir.** Bütünleme notu yeni dönem başladıktan sonra gelebilir; not ve ders bilgisi değiştirilebilir. Yalnızca ders bildirimleri gelmez ve sabah özetinde yer almaz.
 
@@ -80,7 +80,7 @@ Yanlışlıkla başlatılırsa eski döneme girip "Etkin yap" denir; hiçbir şe
 
 **Aynı ad.** Bir dönemde aynı adlı iki ders olamaz; büyük/küçük harf, ı/i ve baştaki/sondaki boşluk fark sayılmaz ("LINUX" ile "Linux" aynı derstir). Farklı dönemlerde olabilir.
 
-**Tekrar alınan ders.** Eklenen dersin adı eski bir dönemde de varsa "Bu dersi tekrar mı alıyorsun?" diye sorulur. Evet denirse iki kayıt bağlanır; bağ sonradan "Dersi düzenle"den kurulur ya da kaldırılır. Genel ortalamada hangisinin sayılacağı 2. aşamada seçilir; yeni ders not almadan eskisi hiçbir zaman düşmez.
+**Tekrar alınan ders.** Eklenen dersin adı eski bir dönemde de varsa "Bu dersi tekrar mı alıyorsun?" diye sorulur. Evet denirse iki kayıt bağlanır; bağ sonradan "Dersi düzenle"den kurulur ya da kaldırılır. Genel ortalamada hangisinin sayılacağını kullanıcı seçer ([hesap-kurallari.md](hesap-kurallari.md)); yeni ders not almadan eskisi hiçbir zaman düşmez.
 
 **Ders silme.** Önce ne silineceği yazılır: "Fizik ile birlikte 2 program saati, 5 not ve 1 sınav silinecek. Geri alınamaz." Onaylanırsa hepsi ve not fotoğrafları silinir. Yalnızca harf notunu silmek dersi silmez.
 
@@ -207,7 +207,7 @@ Telefonda korunacak gerçek veri olmadığı için (27 Aralık 2026) eski veri d
 
 ## Bu işe girmeyenler
 
-Genel ortalama ve hedef ortalama, kendi harf aralıkların, tatiller, devamsızlık hakkının hesaplanması ve bildirimlerin tek yerden kurulması. Hepsi bu yapının üstüne eklenir; ekledikleri sütunlar mevcut veriyi bozmaz.
+Genel ortalama ve hedef ortalama, kendi harf aralıkların, tatiller, devamsızlık hakkının hesaplanması ve bildirimlerin tek yerden kurulması. Hepsi bu yapının üstüne eklenir; ekledikleri sütunlar mevcut veriyi bozmaz. 28 Aralık 2026'da hepsi yapıldı: tatiller `holidays` tablosunda (sürüm 3), hesap ayarları `settings` tablosunda durur, yedek sürüm 3 oldu. Kuralları [hesap-kurallari.md](hesap-kurallari.md) dosyasında.
 
 ## Bitti sayılması için
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { absenceStatus } from '@/lib/attendance';
 import { planResult } from '@/lib/finalGrade';
-import { computeGpa100, computeGpa4 } from '@/lib/gpa';
+import { computeGpa100, computeGpa4, scaleLimits } from '@/lib/gpa';
 import {
   courseLabel, describeContents, describeTerm, earlierCourse, scheduleOf, termSummary, visibleNotes, visibleReminders,
 } from '@/lib/termScope';
@@ -90,10 +90,11 @@ test('dönem silinirken ders sayısı içindekilerle tek cümlede yazılır', ()
   assert.equal(describeTerm(GUZ, { ...data, courses: [] }), '');
 });
 
-test('dönemin özeti: not yoksa yalnızca ders sayısı', () => {
+test('dönemin özeti: not yoksa ortalama yazılmaz', () => {
   const rows = [ders(1, GUZ, 'A', { credits: 5, letter: 'AA' }), ders(2, GUZ, 'B', { credits: 5, letter: 'CC' }), ders(3, GUZ, 'C', { credits: 4 })];
   assert.equal(termSummary(rows), 'Ortalama 3.00, 3 ders, 14 AKTS');
-  assert.equal(termSummary([rows[2]]), '1 ders');
+  assert.equal(termSummary([rows[2]]), '1 ders, 4 AKTS');
+  assert.equal(termSummary([ders(4, GUZ, 'D')]), '1 ders');
   assert.equal(termSummary([]), 'Ders yok');
 });
 
@@ -101,7 +102,7 @@ test('notsuz ya da AKTS’siz ders ortalamaya girmez', () => {
   const rows = [ders(1, GUZ, 'A', { credits: 5, letter: 'AA' }), ders(2, GUZ, 'B', { credits: 5 }), ders(3, GUZ, 'C', { letter: 'FF' })];
   assert.equal(computeGpa4(rows), 4);
   assert.equal(computeGpa4([rows[1]]), null);
-  assert.equal(computeGpa100([rows[1]]), null);
+  assert.equal(computeGpa100([rows[1]], scaleLimits('yok', null)), null);
 });
 
 test('final sonucu kayıttan hesaplanır', () => {

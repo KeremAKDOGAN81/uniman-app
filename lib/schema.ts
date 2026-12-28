@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 /** Tablolar değişince bir artar; `migrate` içine o sürümün adımı eklenir. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Yayından önceki deneme sürümünün tabloları. Korunacak veri olmadığı için taşınmaz. */
 const TRIAL_TABLES = ['courses', 'schedule', 'reminders', 'exam_targets', 'attendance', 'notes'];
@@ -85,6 +85,15 @@ const VERSION_2 = `
   ALTER TABLE tasks DROP COLUMN notification_id;
 `;
 
+const VERSION_3 = `
+  CREATE TABLE holidays (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    name TEXT NOT NULL,
+    starts_on TEXT NOT NULL,
+    ends_on TEXT NOT NULL
+  );
+`;
+
 export async function migrate(database: SQLiteDatabase): Promise<void> {
   // İkisi de işlem (transaction) içinde etkisizdir, bu yüzden en başta çalışır.
   await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -100,7 +109,8 @@ export async function migrate(database: SQLiteDatabase): Promise<void> {
       }
       await database.execAsync(VERSION_1);
     }
-    await database.execAsync(VERSION_2);
+    if (version < 2) await database.execAsync(VERSION_2);
+    if (version < 3) await database.execAsync(VERSION_3);
     await database.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }
