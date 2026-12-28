@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { ProfileFields } from '@/components/forms/ProfileFields';
 import { LineItem } from '@/components/line/DayRows';
@@ -68,6 +68,12 @@ function Intro({ onDone }: { onDone: () => void }) {
   const [at, setAt] = useState(firstStop);
   // Yoldayken son durağın düğmesi çıkmaz; art arda dokunan kişiye okumadan izin sorulmasın.
   const last = isOpen(at, STEPS.length - 1);
+  const list = useRef<ScrollViewInstance>(null);
+  const reduced = useReducedMotion();
+  // Küçük ekranda ya da büyük yazıda son durağın yazısı düğmelerin altında kalıyor.
+  const showLast = () => {
+    if (last) list.current?.scrollToEnd({ animated: !reduced });
+  };
 
   const go = (stop: number) => setAt((now) => headFor(now, stop));
   const next = async () => {
@@ -81,7 +87,12 @@ function Intro({ onDone }: { onDone: () => void }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top', 'bottom']}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 24 }}>
+      <ScrollView
+        ref={list}
+        onLayout={showLast}
+        onContentSizeChange={showLast}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 24 }}>
         <View style={styles.head}>
           <Text accessibilityRole="header" style={[type.title, { color: c.text, flex: 1 }]}>
             UniMan
@@ -100,7 +111,6 @@ function Intro({ onDone }: { onDone: () => void }) {
                 key={item.id}
                 id={item.id}
                 node={lit && index !== at.stop ? 'filled' : 'open'}
-                // Yazının yeri yoldayken ayrılır; varınca alttaki satırlar oynamaz.
                 height={index === at.stop ? 150 : 64}
                 line={index < STEPS.length - 1}
                 index={index}>
@@ -113,8 +123,12 @@ function Intro({ onDone }: { onDone: () => void }) {
                   faded={!open}
                   onPress={() => go(index)}
                 />
-                {open ? (
-                  <Animated.View entering={play(revealedOnArrival)} style={{ paddingBottom: 30, marginTop: -4 }}>
+                {index === at.stop ? (
+                  // Yoldayken saydam durur: yeri ayrılır, varınca alttaki satırlar yazının üstünden kaymaz.
+                  <Animated.View
+                    key={open ? 'acik' : 'yolda'}
+                    entering={open ? play(revealedOnArrival) : undefined}
+                    style={{ paddingBottom: 30, marginTop: -4, opacity: open ? 1 : 0 }}>
                     <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
                   </Animated.View>
                 ) : null}
