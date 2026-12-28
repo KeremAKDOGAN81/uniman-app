@@ -70,7 +70,7 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 - [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Bakılacaklar: [magaza/iphone-denemesi.md](magaza/iphone-denemesi.md).
 - [ ] **iPhone'da otomatik yedek:** iPhone, seçilen klasörün iznini uygulama kapanınca bitiriyor; şimdilik yalnızca paylaşarak yedek alınıyor. iPhone denemesinde karar verilir.
 - [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Kodu yazıldı (`modules/no-cloud-backup`), henüz iPhone için derlenmedi ve denenmedi. Android'de `allowBackup` ile kapalı.
-- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Google Play kapağı da hazır. Ekran görüntüleri 2. aşamadan sonra alınacak.
+- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Google Play kapağı ve yedi ekran görüntüsü de hazır. iPhone görüntüleri iPhone denemesinde alınacak.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
 
@@ -95,8 +95,6 @@ Bu sıra kullanıcı geri bildirimine göre değişebilir.
 Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor. İlk yayın bu haftalara yetişmiyor; sonraki dönem başı eylülde.
 
 Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. **Kişiler 15 Şubat 2027'de aranmaya başlanacak** (28 Aralık 2026'da karar verildi). Hepsi o gün katılırsa test 1 Mart'ta biter, yayın 8 Mart civarında olur; kişileri bulmak kaç gün sürerse yayın da o kadar kayar.
-
-Yetişmezse 1. aşamadan kısılmaz. 2. aşamadaki hedef ortalama ve kendi harf aralığını girme, yayından sonraya kalabilir.
 
 ## Yapmayacaklarımız
 

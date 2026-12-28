@@ -13,7 +13,7 @@ UniMan iPhone'da henüz hiç açılmadı. Aşağıdakiler gerçek cihazda, TestF
 ## Gezinme
 
 - [ ] Ekranın sol kenarından kaydırınca bir önceki ekrana dönülüyor.
-- [ ] Ayarlar, Gizlilik ve Dönemler ekranları kapatma düğmesiyle kapanıyor.
+- [ ] Ayarlar, Gizlilik, Dönemler, Tatiller ve Genel ortalama ekranları kapatma düğmesiyle kapanıyor.
 - [ ] Çentik, Dynamic Island ve alttaki çizgi hiçbir yazının üstüne gelmiyor.
 - [ ] Koyu tema ve büyük yazı boyutu bozulmadan görünüyor.
 

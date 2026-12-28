@@ -58,7 +58,7 @@ PROGRAM
 • Haftalık programını arkadaşına yazı olarak gönder.
 
 ORTALAMA VE FİNAL
-• Dönem ortalamanı ve genel ortalamanı 4'lük sistemde hesapla.
+• Dönem ortalamanı ve genel ortalamanı (AGNO) 4'lük sistemde hesapla.
 • Hedeflediğin genel ortalama için bu dönem kaç gerektiğini gör.
 • Vize ve ödev notlarını gir, finalden kaç alman gerektiğini öğren.
 • Okulunun harf notu sınırlarını kendin gir.
@@ -66,7 +66,7 @@ ORTALAMA VE FİNAL
 
 SINAV, ÖDEV VE DEVAMSIZLIK
 • Sınav ve ödevlerin için 1 saat ya da 1 gün önce hatırlatma kur.
-• Her derste kaç devamsızlık hakkın kaldığını gör.
+• Derslerinin devamsızlık hakkını hesapla, kaç hakkın kaldığını gör.
 • Resmî tatillerde ders bildirimi gelmez, okulunun tatillerini de ekleyebilirsin.
 
 DERS NOTLARI
