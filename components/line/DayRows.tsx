@@ -6,7 +6,7 @@ import { LineRow } from '@/components/line/LineBoard';
 import { Press, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { shortDuration, type DayLine } from '@/lib/dayLine';
-import { revealed, type RowDirection } from '@/lib/motion';
+import { revealed, usePlay, type RowDirection } from '@/lib/motion';
 import type { ScheduleItem } from '@/lib/types';
 
 /** Çok uzun boşluk günü ekrandan taşırmasın. */
@@ -33,6 +33,7 @@ export function LineItem({
   children?: ReactNode;
 }) {
   const c = useColors();
+  const play = usePlay();
   const text = (
     <>
       <Text
@@ -56,7 +57,7 @@ export function LineItem({
         <View style={{ gap: size === 'lead' ? 5 : 1 }}>{text}</View>
       )}
       {open && children ? (
-        <Animated.View entering={revealed} style={{ gap: 12, paddingTop: 14 }}>
+        <Animated.View entering={play(revealed)} style={{ gap: 12, paddingTop: 14 }}>
           {children}
         </Animated.View>
       ) : null}

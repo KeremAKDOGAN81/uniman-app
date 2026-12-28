@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { usePlay } from '@/lib/motion';
 import { useToast } from '@/lib/toast';
 
 /** Sekme çubuğunun üstünde kısa süre duran bilgi. */
 export function ToastHost() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const play = usePlay();
   const message = useToast((state) => state.message);
   const hide = useToast((state) => state.hide);
 
@@ -19,7 +21,10 @@ export function ToastHost() {
     <View
       pointerEvents="box-none"
       style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 82, alignItems: 'center' }}>
-      <Animated.View key={message} entering={FadeInDown.duration(260)} exiting={FadeOutDown.duration(180)}>
+      <Animated.View
+        key={message}
+        entering={play(FadeInDown.duration(260))}
+        exiting={play(FadeOutDown.duration(180))}>
         <Pressable
           onPress={hide}
           accessibilityRole="alert"

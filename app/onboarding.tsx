@@ -12,7 +12,7 @@ import { PAGE_PADDING, PrimaryButton, TextButton, useColors, type IconName } fro
 import { type } from '@/constants/typography';
 import { cleanProfile } from '@/lib/cleanProfile';
 import { arriveAt, firstStop, headFor, isLit, isOpen } from '@/lib/introStops';
-import { revealedOnArrival } from '@/lib/motion';
+import { revealedOnArrival, usePlay } from '@/lib/motion';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { emptyProfile } from '@/lib/profile';
 import { useAppStore } from '@/store/useAppStore';
@@ -64,6 +64,7 @@ export default function OnboardingScreen() {
 /** Tanıtım adımları çizginin durakları; önce işaret gider, durak işaret varınca açılır. */
 function Intro({ onDone }: { onDone: () => void }) {
   const c = useColors();
+  const play = usePlay();
   const [at, setAt] = useState(firstStop);
   // Yoldayken son durağın düğmesi çıkmaz; art arda dokunan kişiye okumadan izin sorulmasın.
   const last = isOpen(at, STEPS.length - 1);
@@ -113,7 +114,7 @@ function Intro({ onDone }: { onDone: () => void }) {
                   onPress={() => go(index)}
                 />
                 {open ? (
-                  <Animated.View entering={revealedOnArrival} style={{ paddingBottom: 30, marginTop: -4 }}>
+                  <Animated.View entering={play(revealedOnArrival)} style={{ paddingBottom: 30, marginTop: -4 }}>
                     <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
                   </Animated.View>
                 ) : null}

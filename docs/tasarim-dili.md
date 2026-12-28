@@ -42,4 +42,5 @@ Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile deği
 - Hareket bir dokunuşa cevap verir: satır açılır, ders yeni notuna kayar, işaret yerine gider.
 - Süre ve eğriler `lib/motion.ts` dosyasındadır.
 - Sekme değişince işaret eski sekmedeki yerinden yenisine kayar.
-- Telefonda "hareketi azalt" açıksa geçişler oynatılmaz. Boyu değişen satır geçişini `useRowLayout` ile alır; `LinearTransition` doğrudan verilirse bu ayarda açılan düğmelere basılamıyor.
+- Tanıtımda önce işaret gider, durağın yazısı işaret varınca açılır.
+- Telefonda "hareketi azalt" açıksa geçişler oynatılmaz. `entering`, `exiting` ve `layout` geçişleri `usePlay` ile verilir; doğrudan verilirse bu ayarda satırlar görünmüyor, açılan düğmelere basılamıyor.

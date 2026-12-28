@@ -8,7 +8,6 @@ import {
   useReducedMotion,
 } from 'react-native-reanimated';
 
-// Reanimated, telefonda "hareketi azalt" açıksa bu geçişleri kendiliğinden atlar.
 const inOut = Easing.bezier(0.76, 0, 0.24, 1);
 const out = Easing.bezier(0.22, 1, 0.36, 1);
 
@@ -16,18 +15,23 @@ const out = Easing.bezier(0.22, 1, 0.36, 1);
 export const glide = { duration: 440, easing: inOut };
 export const settle = { duration: 320, easing: out };
 
-const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
+/** Satırın yer ve boy değişimi. */
+export const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
 export const rowExit = FadeOut.duration(130);
 export const revealed = FadeIn.duration(220).delay(140);
 /** İşaretin varmasını beklemiş yazı; yeri hazır olduğu için gecikmeden belirir. */
 export const revealedOnArrival = FadeIn.duration(220);
 
+const play = <T>(transition: T): T | undefined => transition;
+const skip = <T>(_transition: T): T | undefined => undefined;
+
 /**
- * Satırın yer ve boy değişimi. "Hareketi azalt" açıkken Reanimated 4.5 büyüyen satırın kutusunu
- * eski boyunda bırakıyor, açılan düğmeler görünüyor ama basılamıyor; o zaman geçiş hiç verilmez.
+ * `entering`, `exiting` ve `layout` geçişleri bununla verilir; "hareketi azalt" açıkken hiç
+ * verilmez. Atlamayı Reanimated'a bırakınca 4.5'te açılan düğmelere basılamıyor, 4.7'de ekrana
+ * giren satır görünmez kalıyor.
  */
-export function useRowLayout() {
-  return useReducedMotion() ? undefined : rowLayout;
+export function usePlay() {
+  return useReducedMotion() ? skip : play;
 }
 
 export type RowDirection = 'down' | 'up';

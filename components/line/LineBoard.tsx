@@ -15,7 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { glide, rowEnter, rowExit, settle, useRowLayout, type RowDirection } from '@/lib/motion';
+import { glide, rowEnter, rowExit, rowLayout, settle, usePlay, type RowDirection } from '@/lib/motion';
 
 const LINE_X = 79;
 const CONTENT_X = 100;
@@ -217,7 +217,7 @@ export function LineRow({
 }) {
   const c = useColors();
   const board = useContext(BoardContext);
-  const rowLayout = useRowLayout();
+  const play = usePlay();
   const labelled = Boolean(left);
   const removeRow = board?.removeRow;
 
@@ -226,9 +226,9 @@ export function LineRow({
 
   return (
     <Animated.View
-      layout={rowLayout}
-      entering={rowEnter(index, direction)}
-      exiting={rowExit}
+      layout={play(rowLayout)}
+      entering={play(rowEnter(index, direction))}
+      exiting={play(rowExit)}
       onLayout={(event) => board?.setRow(id, { y: event.nativeEvent.layout.y, labelled })}
       style={[styles.row, { minHeight: height }]}>
       {line ? <View style={[styles.line, { backgroundColor: c.line }]} /> : null}

@@ -9,7 +9,7 @@ import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/co
 import { type } from '@/constants/typography';
 import { useTermCourses } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
-import { revealed, rowEnter, rowExit, useRowLayout } from '@/lib/motion';
+import { revealed, rowEnter, rowExit, rowLayout, usePlay } from '@/lib/motion';
 import type { Absence, Course } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -47,7 +47,7 @@ export function AttendancePane({
 }) {
   const c = useColors();
   const courses = useTermCourses();
-  const rowLayout = useRowLayout();
+  const play = usePlay();
   const absences = useAppStore((state) => state.absences);
   const [openId, setOpenId] = useState<number | null>(null);
 
@@ -75,7 +75,11 @@ export function AttendancePane({
         const status = absenceStatus(course.limit, missed.length);
         const open = openId === course.id;
         return (
-          <Animated.View key={course.id} layout={rowLayout} entering={rowEnter(index)} exiting={rowExit}>
+          <Animated.View
+            key={course.id}
+            layout={play(rowLayout)}
+            entering={play(rowEnter(index))}
+            exiting={play(rowExit)}>
             <Press
               onPress={() => setOpenId(open ? null : course.id)}
               accessibilityState={{ expanded: open }}
@@ -103,9 +107,9 @@ export function AttendancePane({
             return (
               <Animated.View
                 key={course.id}
-                layout={rowLayout}
-                entering={rowEnter(tracked.length + index)}
-                exiting={rowExit}>
+                layout={play(rowLayout)}
+                entering={play(rowEnter(tracked.length + index))}
+                exiting={play(rowExit)}>
                 <Press
                   onPress={() => sheet.show({ courseId: course.id })}
                   accessibilityLabel={`${course.name}${count > 0 ? `, ${count} devamsızlık` : ''}, devamsızlık hakkını yaz`}
@@ -137,9 +141,10 @@ function AttendanceDetails({
 }) {
   const c = useColors();
   const updateCourse = useAppStore((state) => state.updateCourse);
+  const play = usePlay();
 
   return (
-    <Animated.View entering={revealed} style={{ gap: 14, paddingTop: 16 }}>
+    <Animated.View entering={play(revealed)} style={{ gap: 14, paddingTop: 16 }}>
       {missed.length > 0 ? (
         <AbsenceDays course={course} missed={missed} />
       ) : (
