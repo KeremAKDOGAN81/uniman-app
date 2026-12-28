@@ -52,11 +52,12 @@ APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinme
 
 | Ekran | Ne işe yarar? |
 |-------|----------------|
-| **Ders sayfası** | Dersin bütün kayıtları ve işlemleri: not, devamsızlık, hatırlatma, harf notu, final hesabı, düzenleme, silme. |
-| **Dönemler** | Etkin dönem ve arşiv: yeni dönem başlatma, geçmiş dönem ekleme, düzenleme, silme. Ayarlar'dan ve Hesap'taki dönem adından açılır. |
+| **İlk açılış** | Kısa bir tanıtım, ardından profil. Uygulama, profil kaydedilince açılır. |
+| **Ders sayfası** | Dersin bütün kayıtları ve işlemleri: not, devamsızlık, hatırlatma, harf notu, final hesabı, düzenleme, silme. Dersin adı buradan değişir, her yerde yeni adı görünür. |
+| **Dönemler** | Etkin dönem ve arşiv: yeni dönem başlatma, geçmiş dönem ekleme, arşivdekini yeniden etkin yapma, düzenleme, silme. Ayarlar'dan ve Hesap'taki dönem adından açılır. |
 | **Genel ortalama** | Bütün dönemlerin ortalaması, uygulamadan önceki ortalaman, hedefin ve tekrar alınan derste hangi notun sayılacağı. Hesap'tan açılır. |
 | **Tatiller** | Bir yıl içindeki resmî tatiller ve kendi eklediklerin. Ayarlar'dan açılır. |
-| **Ayarlar** | Profil, dönemler, tatiller, harf notu sınırları, tema, bildirimler, sabah özeti, yedek. |
+| **Ayarlar** | Profil, dönemler, tatiller, harf notu sınırları (YÖK tipik, sıkı, esnek ya da kendi okulununki), tema, bildirimler, sabah özeti, yedek. |
 
 ## Dersler ve dönemler
 

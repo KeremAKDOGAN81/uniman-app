@@ -42,7 +42,7 @@ It works offline. There is no account, and your records stay on your phone. The 
 ### Exams, homework and absences
 
 - Reminds you 1 hour or 1 day before an exam or a deadline.
-- Shows how many absences you have left in each course.
+- Works out your absence limit for a course and shows how many you have left.
 
 ### Notes and terms
 

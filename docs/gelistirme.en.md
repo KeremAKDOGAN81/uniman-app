@@ -52,11 +52,12 @@ Download the APK from the Expo build page, install on the phone (allow unknown s
 
 | Screen | What it does |
 |--------|----------------|
-| **Course page** | Everything about one course, with its actions: note, absence, reminder, letter grade, final target, edit, delete. |
-| **Terms** | Active term and archive: start a new term, add a past one, edit, delete. Opens from Settings and from the term name in Calc. |
+| **First launch** | Short intro, then profile. The app unlocks after the profile is saved. |
+| **Course page** | Everything about one course, with its actions: note, absence, reminder, letter grade, final target, edit, delete. Rename the course here and the new name shows everywhere. |
+| **Terms** | Active term and archive: start a new term, add a past one, reactivate an archived one, edit, delete. Opens from Settings and from the term name in Calc. |
 | **Overall average** | GPA across all terms, your average from before the app, your target, and which grade counts for a repeated course. Opens from Calc. |
 | **Holidays** | Turkish public holidays for the next year plus the ones you add. No class reminders on holidays or outside the term dates. Opens from Settings. |
-| **Settings** | Profile, terms, holidays, letter scale (three presets or your own limits), theme, notifications, morning summary, backup. |
+| **Settings** | Profile, terms, holidays, letter scale (YÖK-typical, strict, lenient or your own limits), theme, notifications, morning summary, backup. |
 
 ## Courses and terms
 

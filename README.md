@@ -42,7 +42,7 @@ UniMan üniversite öğrencileri için bir ders asistanı. Açınca günün ders
 ### Sınav, ödev ve devamsızlık
 
 - Sınav ve ödevden 1 saat ya da 1 gün önce hatırlatır.
-- Her derste kaç devamsızlık hakkın kaldığını gösterir.
+- Derslerinin devamsızlık hakkını hesaplar, kaç hakkın kaldığını gösterir.
 
 ### Notlar ve dönemler
 
