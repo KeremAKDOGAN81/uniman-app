@@ -1,5 +1,5 @@
 import { readCalc, type CalcSettings } from '@/lib/calcSettings';
-import { isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
+import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { WEEKDAYS, type AppData, type Note, type ThemeName, type UserProfile } from '@/lib/types';
 
 export const BACKUP_VERSION = 3;
@@ -22,6 +22,26 @@ type BackupNote = Omit<Note, 'imageUri'> & { photo?: string };
 export type BackupData = Omit<BackupSource, 'notes'> & { notes: BackupNote[] };
 
 const LISTS = ['terms', 'holidays', 'courses', 'slots', 'absences', 'finalPlans', 'reminders', 'notes'] as const;
+
+type Check = (value: unknown) => boolean;
+const isNumber: Check = (value) => typeof value === 'number';
+const isDay: Check = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const orEmpty = (check: Check): Check => (value) => value == null || check(value);
+
+/** Tabloların bozuk haliyle kabul edeceği, hesapları ya da bildirimleri bozan alanlar. */
+const FIELDS: Partial<Record<(typeof LISTS)[number], Record<string, Check>>> = {
+  terms: { startsOn: orEmpty(isDay), endsOn: orEmpty(isDay) },
+  holidays: { startsOn: isDay, endsOn: isDay },
+  courses: {
+    credits: orEmpty(isNumber),
+    letter: orEmpty((value) => isLetterGrade(String(value))),
+    score100: orEmpty(isNumber),
+    absenceLimit: orEmpty(isNumber),
+  },
+  slots: { remindHours: isNumber },
+  finalPlans: { passing: isNumber, midtermScore: isNumber, midtermWeight: isNumber, extras: Array.isArray },
+  reminders: { dueAt: (value) => !Number.isNaN(Date.parse(String(value))), leadHours: isNumber },
+};
 
 /** Tek satır döner. Fazla alanları olan bir nesne de verilebilir; yalnızca BackupSource alanları yazılır. */
 export function stringifyBackup(data: BackupSource, { withPhotos = false } = {}): string {
@@ -48,7 +68,7 @@ export function stringifyBackup(data: BackupSource, { withPhotos = false } = {})
 }
 
 /**
- * Dosyayı okur. Eksik alan ve olmayan derse bağlı kayıt burada aranmaz;
+ * Dosyayı okur. Eksik ad ve olmayan derse bağlı kayıt burada aranmaz;
  * onları tablolar geri yükleme sırasında reddeder.
  */
 export function parseBackup(raw: string): BackupData {
@@ -67,11 +87,12 @@ export function parseBackup(raw: string): BackupData {
   if (!parsed.terms.some((term: { id: unknown }) => term.id === parsed.activeTermId)) {
     throw new Error('Yedekteki etkin dönem listede yok');
   }
-  for (const plan of parsed.finalPlans) {
-    if (!Array.isArray(plan.extras)) throw new Error('Yedekteki final hesabı eksik');
-  }
-  for (const reminder of parsed.reminders) {
-    if (Number.isNaN(Date.parse(reminder.dueAt))) throw new Error('Yedekteki hatırlatmanın tarihi geçersiz');
+  for (const list of LISTS) {
+    for (const [field, isValid] of Object.entries(FIELDS[list] ?? {})) {
+      if (!parsed[list].every((row: Record<string, unknown>) => isValid(row[field]))) {
+        throw new Error(`Yedekte bozuk alan: ${list} ${field}`);
+      }
+    }
   }
   return {
     theme: parsed.theme === 'dark' ? 'dark' : 'light',

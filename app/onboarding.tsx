@@ -142,7 +142,8 @@ function Profile() {
     const clean = cleanProfile(draft);
     if (!clean) return;
     await saveProfile(clean);
-    router.replace('/(tabs)');
+    // Tanıtım yeniden izlendiyse sekmeler altta duruyor; onlara dönülür, ikincisi açılmaz.
+    router.dismissTo('/(tabs)');
   };
 
   return (
