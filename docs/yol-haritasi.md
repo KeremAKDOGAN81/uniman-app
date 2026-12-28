@@ -2,6 +2,8 @@
 
 27 Aralık 2026'da yazıldı. Uygulama henüz hiçbir mağazada yayında değil. Hedef: Google Play ve App Store.
 
+**28 Aralık 2026 kararı:** önce Google Play. iPhone yayını sonraya kaldı; kod iPhone'a uyumlu tutulur. Aşağıdaki iPhone denemesi, TestFlight, Apple üyeliği ve App Store kaydı o zaman yapılır, Google Play yayını bunları beklemez.
+
 ## Ana fikir
 
 Yayından önce temel değişir, sonra özellik eklenir. Şu an kimsenin telefonunda korunması gereken eski veri yok. Yayından sonra aynı değişiklik, her kullanıcının verisini bozmadan dönüştürmeyi gerektirir. Bazı şeyler ise hiç değiştirilemez.
@@ -58,17 +60,17 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 
 ### 3. Mağazaya hazırlık
 
-- [ ] **Mikrofon izni:** kaldırılır. Fotoğraf seçme paketi bunu kendiliğinden ekliyor, uygulama kullanmıyor. Gizlilik vurgusu yapan bir uygulamada kötü görünür.
-- [ ] **Kamera izni:** kullanılmıyorsa o da kapatılır.
-- [ ] **Bildirim simgesi:** saydam zeminli, tamamen beyaz, 96×96 bir simge yapılır. Bugünkü renkli simge Android'de düz bir kare olarak görünebilir.
+- [x] **Mikrofon izni:** kaldırıldı. Fotoğraf seçme paketi bunu kendiliğinden ekliyordu, uygulama kullanmıyor. 28 Aralık 2026'da hazır Android paketinde bakıldı, yok.
+- [x] **Kamera izni:** kapatıldı, depolama izinleri de kalktı. Fotoğraf eklerken izin sorulmuyor, telefonun kendi seçicisi açılıyor.
+- [x] **Bildirim simgesi:** saydam zeminli, beyaz, 96×96 simge yapıldı, Android 16'da durum çubuğunda net görünüyor. Uygulama simgesinin yuvarlak çerçevede kesilmesi de düzeltildi.
 - [x] **Bildirim saati:** Android izin olmadan bildirimi bir saate kadar, güç tasarrufunda daha da çok geciktirebiliyor. İlk hatırlatmada bir kez "Bildirimler tam saatinde gelsin mi?" diye sorulur, izin sonradan Ayarlar'dan da açılır (28 Aralık 2026'da üç örnekten seçildi). Kullanılan izin `SCHEDULE_EXACT_ALARM`; kendiliğinden açık gelen `USE_EXACT_ALARM` seçilmedi, çünkü Google onu yalnızca alarm ve takvim uygulamalarına veriyor.
 - [x] **Bildirim izni:** açılışta kendiliğinden sorulmaz; tanıtımdaki "Bildirimlere izin ver" düğmesiyle ya da ilk hatırlatma kurulurken istenir.
 - [x] **Telefona yedek (Android):** kullanıcı bir kez klasör seçer, 3 ayda bir kendiliğinden yedek alınır, istediği zaman kendisi de alır. Fotoğraflar tek tek yazılıp okunur; eski biçimde çok fotoğraflı yedek geri açılamıyordu.
-- [ ] **Tanıtım formu:** örnek yazılardaki gerçek ad, bölüm ve okul genel örneklerle değiştirilir.
-- [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Depoda iPhone'da denendiğine dair bir iz yok.
+- [x] **Tanıtım formu:** örnek yazılarda gerçek ad, bölüm ya da okul yok.
+- [ ] **iPhone denemesi:** klavye, geri hareketi, bildirimler, fotoğraf, yedek alma ve yükleme gerçek cihazda denenir. Bakılacaklar: [magaza/iphone-denemesi.md](magaza/iphone-denemesi.md).
 - [ ] **iPhone'da otomatik yedek:** iPhone, seçilen klasörün iznini uygulama kapanınca bitiriyor; şimdilik yalnızca paylaşarak yedek alınıyor. iPhone denemesinde karar verilir.
-- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Android'de `allowBackup` ile kapatıldı; iPhone'da ek kod gerekiyor ve uygulamadaki gizlilik metni bunu şimdiden söylüyor.
-- [ ] **Mağaza sayfaları:** açıklama, ekran görüntüleri, gizlilik formları ve gizlilik politikası bağlantısı hazırlanır.
+- [ ] **iCloud yedeği:** kayıtlar iPhone'un iCloud yedeğine girmesin. Kodu yazıldı (`modules/no-cloud-backup`), henüz iPhone için derlenmedi ve denenmedi. Android'de `allowBackup` ile kapalı.
+- [ ] **Mağaza sayfaları:** metinler, form cevapları ve gizlilik politikası hazır ([magaza/](magaza/README.md)). Google Play kapağı ve yedi ekran görüntüsü de hazır. iPhone görüntüleri iPhone denemesinde alınacak.
 
 **Bitti sayılır:** Android ve iPhone sürümleri EAS ile derleniyor ve iki telefonda da baştan sona deneniyor.
 
@@ -91,11 +93,9 @@ Bu sıra kullanıcı geri bildirimine göre değişebilir.
 
 ## Takvim
 
-Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor; yayın için en iyi zaman bu.
+Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor. İlk yayın bu haftalara yetişmiyor; sonraki dönem başı eylülde.
 
-Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. 15 Şubat'ta yayında olmak için **kapalı test en geç 25 Ocak'ta başlamalı.**
-
-Yetişmezse 1. aşamadan kısılmaz. 2. aşamadaki hedef ortalama ve kendi harf aralığını girme, yayından sonraya kalabilir.
+Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. **Kişiler 15 Şubat 2027'de aranmaya başlanacak** (28 Aralık 2026'da karar verildi). Hepsi o gün katılırsa test 1 Mart'ta biter, yayın 8 Mart civarında olur; kişileri bulmak kaç gün sürerse yayın da o kadar kayar.
 
 ## Yapmayacaklarımız
 

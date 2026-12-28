@@ -12,8 +12,11 @@
     "scheme": "uniman",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.uniman.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "com.uniman.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.uniman.app",
@@ -22,9 +25,15 @@
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM"
       ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ],
       "userInterfaceStyle": "automatic",
       "adaptiveIcon": {
-        "backgroundColor": "#F4F1EC",
+        "backgroundColor": "#3C3BDC",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -35,8 +44,9 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon.png",
-          "color": "#ffffff"
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#00805A",
+          "enableRemoteNotifications": false
         }
       ],
       [
@@ -51,7 +61,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "UniMan notlarına fotoğraf eklemek için galeri erişimi gerekir."
+          "photosPermission": "UniMan galerini görmez, yalnızca nota eklemek için seçtiğin fotoğrafı alır.",
+          "cameraPermission": "UniMan fotoğraf çekmez, yalnızca galeriden seçtiğin fotoğrafı nota ekler.",
+          "microphonePermission": false
         }
       ]
     ],

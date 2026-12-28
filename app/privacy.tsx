@@ -12,11 +12,23 @@ const SECTIONS = [
   },
   {
     title: 'Bildirimler',
-    body: 'Ders ve sınav hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
+    body: 'Ders, sınav ve ödev hatırlatmaları telefonunda kurulur. Bildirim içeriği hiçbir sunucuya gönderilmez.',
+  },
+  {
+    title: 'Fotoğraflar',
+    body: 'Uygulama galerini görmez. Yalnızca nota eklemek için seçtiğin fotoğrafın bir kopyasını saklar.',
+  },
+  {
+    title: 'Program paylaşma',
+    body: 'Haftalık programını paylaşırsan derslerin, günleri, saatleri ve sınıfları yazı olarak seçtiğin uygulamaya gider.',
   },
   {
     title: 'Yedek',
-    body: 'Yedek dosyası senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
+    body: 'Yedek dosyasında bütün kayıtların, profilin ve not fotoğrafların bulunur. Senin seçtiğin yere kaydedilir; sen paylaşmadıkça telefondan çıkmaz. Şifreli değildir, telefonundaki dosyaları görebilen biri okuyabilir. Kayıtların telefonun bulut yedeğine de girmez; telefon değiştirirken yedek dosyasını yeni telefona kendin taşı.',
+  },
+  {
+    title: 'Silme',
+    body: 'Derslerini, notlarını ve öteki kayıtlarını uygulamanın içinden silebilirsin. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Yedek paylaşırken, geri yüklerken ve fotoğraf eklerken oluşan geçici kopyalar, bir gün geçtikten sonra uygulama yeniden başladığında silinir. Uygulamayı kaldırınca hepsi silinir. Seçtiğin klasördeki yedek dosyaları kalır, onları kendin silebilirsin.',
   },
   {
     title: 'İletişim',
@@ -31,7 +43,7 @@ export default function PrivacyScreen() {
     <Page
       header={
         <PageHeader
-          title="Gizlilik"
+          title="Gizlilik politikası"
           actions={<RoundButton icon="close" label="Kapat" onPress={() => router.back()} />}
         />
       }>

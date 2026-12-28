@@ -62,7 +62,7 @@ Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which 
 
 A backup file (`.uniman`) holds all terms and courses, holidays, schedule, reminders, notes with their photos, final targets, attendance, profile, theme, morning summary and calculation settings. On Android it is saved to a folder you pick, either when you ask or every 3 months while the app is open; the last three automatic backups are kept, and the ones you take yourself are never deleted. You can also share the file, which is the only way on iPhone.
 
-Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from Android's Google backup, so move the backup file yourself when changing phones. The file format is version 3. Version 2 files still open, without holidays and calculation settings; backups from trial builds up to 1.2.0 can't be imported.
+Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from the phone's cloud backup (Google on Android, iCloud on iPhone), so move the backup file yourself when changing phones. The file format is version 3. Version 2 files still open, without holidays and calculation settings; backups from trial builds up to 1.2.0 can't be imported.
 
 ## Run locally
 
