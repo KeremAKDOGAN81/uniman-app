@@ -92,9 +92,9 @@ Bu sıra kullanıcı geri bildirimine göre değişebilir.
 
 ## Takvim
 
-Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor; yayın için en iyi zaman bu.
+Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor. İlk yayın bu haftalara yetişmiyor; sonraki dönem başı eylülde.
 
-Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. 15 Şubat'ta yayında olmak için **kapalı test en geç 25 Ocak'ta başlamalı.**
+Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. **Kişiler 15 Şubat 2027'de aranmaya başlanacak** (28 Aralık 2026'da karar verildi). Hepsi o gün katılırsa test 1 Mart'ta biter, yayın 8 Mart civarında olur; kişileri bulmak kaç gün sürerse yayın da o kadar kayar.
 
 Yetişmezse 1. aşamadan kısılmaz. 2. aşamadaki hedef ortalama ve kendi harf aralığını girme, yayından sonraya kalabilir.
 
