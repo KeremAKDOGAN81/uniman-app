@@ -40,7 +40,9 @@ export const timesAsked = () => asked;
 export const AndroidImportance = { HIGH: 4 };
 export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' };
 export function setNotificationHandler() {}
-export async function setNotificationChannelAsync() {}
+export async function setNotificationChannelAsync() {
+  if (broken) throw new Error('Bildirim servisi cevap vermiyor');
+}
 export async function getPermissionsAsync() {
   return { status: permission };
 }

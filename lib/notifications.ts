@@ -15,12 +15,15 @@ Notifications.setNotificationHandler({
 });
 
 export async function configureNotifications(): Promise<void> {
-  if (Platform.OS === 'android') {
+  if (Platform.OS !== 'android') return;
+  try {
     await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
       name: 'UniMan hatırlatmaları',
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
     });
+  } catch (error) {
+    console.warn('Bildirim kanalı kurulamadı', error);
   }
 }
 
@@ -51,6 +54,25 @@ export async function requestExactTime(): Promise<boolean> {
 /** `off`: telefon bildirime izin vermiyor. `failed`: en az biri kurulamadı, bir sonraki eşitleme yeniden dener. */
 export type SyncResult = 'ok' | 'off' | 'failed';
 
+const isPast = ({ at }: PlannedNotification) => at.getTime() <= Date.now();
+
+/** `false`: telefon kabul etmedi. */
+async function schedule(item: PlannedNotification, exact: boolean): Promise<boolean> {
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: item.id,
+      content: { title: item.title, body: item.body, sound: 'default', data: { at: item.at.toISOString(), exact } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: CHANNEL_ID },
+    });
+    return true;
+  } catch (error) {
+    console.warn('Bildirim kurulamadı', item.id, error);
+    // Android'de kayıt alarmsız kalmış olabilir; kalırsa bir sonraki eşitleme onu kurulu sanır.
+    await cancel(item.id);
+    return false;
+  }
+}
+
 async function cancel(id: string): Promise<void> {
   try {
     await Notifications.cancelScheduledNotificationAsync(id);
@@ -61,18 +83,18 @@ async function cancel(id: string): Promise<void> {
 
 /**
  * Telefondaki bildirimleri plana eşitler: plandan çıkanı kaldırır, değişeni ve eksiği kurar.
- * Yarıda kalırsa bir sonraki çağrı tamamlar.
+ * Yarıda kalırsa bir sonraki çağrı tamamlar. İstekler birlikte gönderilir; sırayla beklemek yoğun programda saniyeler sürüyor.
  *
  * Tam saat izni (`exact`) değiştiyse hepsi yeniden kurulur: izin verilince eskiler kendiliğinden
  * tam saatli olmaz. `renew` ise değişmeyenler de yeniden kurulur: Android alarmları sildiğinde
- * (izin geri alınınca, uygulama zorla durdurulunca) paketin listesi bunu göstermez.
+ * (izin geri alınınca, Android 14 ve öncesinde uygulama zorla durdurulunca) paketin listesi bunu göstermez.
  */
 export async function syncNotifications(
   plan: PlannedNotification[],
   { exact, mayAsk, renew }: { exact: boolean; mayAsk: boolean; renew: boolean }
 ): Promise<SyncResult> {
   const allowed = await (mayAsk && plan.length > 0 ? ensureNotificationPermission() : hasNotificationPermission());
-  const isPast = ({ at }: PlannedNotification) => at.getTime() <= Date.now();
+  const stale: string[] = [];
   const missing = new Map(plan.map((item) => [item.id, item]));
   for (const { identifier, content } of await Notifications.getAllScheduledNotificationsAsync()) {
     const wanted = missing.get(identifier);
@@ -84,27 +106,14 @@ export async function syncNotifications(
     if (isCurrent) {
       if (!renew && content.data?.exact === exact) missing.delete(identifier);
     } else if (!wanted || !allowed || isPast(wanted)) {
-      await cancel(identifier);
+      stale.push(identifier);
     }
     // Kalanlar aşağıda aynı kimlikle kurulur ve eskisinin yerine geçer; arada bildirimsiz an olmaz.
   }
+  await Promise.all(stale.map(cancel));
   if (!allowed) return 'off';
 
-  let result: SyncResult = 'ok';
-  for (const item of missing.values()) {
-    if (isPast(item)) continue;
-    try {
-      await Notifications.scheduleNotificationAsync({
-        identifier: item.id,
-        content: { title: item.title, body: item.body, sound: 'default', data: { at: item.at.toISOString(), exact } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, channelId: CHANNEL_ID },
-      });
-    } catch (error) {
-      console.warn('Bildirim kurulamadı', item.id, error);
-      result = 'failed';
-      // Android'de kayıt alarmsız kalmış olabilir; kalırsa bir sonraki eşitleme onu kurulu sanır.
-      await cancel(item.id);
-    }
-  }
-  return result;
+  const upcoming = [...missing.values()].filter((item) => !isPast(item));
+  const accepted = await Promise.all(upcoming.map((item) => schedule(item, exact)));
+  return accepted.every(Boolean) ? 'ok' : 'failed';
 }

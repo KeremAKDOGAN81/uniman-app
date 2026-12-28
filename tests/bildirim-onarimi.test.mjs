@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
+import { configureNotifications } from '@/lib/notifications';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import {
   beforeSchedule,
@@ -144,6 +145,12 @@ test('servis hatası "bildirimler kapalı" sanılmaz', async () => {
   await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
   breakService(true);
   assert.deepEqual(await sinavEkle(), { notifications: 'failed' });
+});
+
+// Açılışta kayıtlar bundan sonra okunuyor.
+test('bildirim kanalı kurulamazsa açılış durmaz', async () => {
+  breakService(true);
+  await assert.doesNotReject(configureNotifications());
 });
 
 test('kaldırılamayan bildirim yenilerin kurulmasını durdurmaz', async () => {
