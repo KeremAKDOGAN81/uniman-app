@@ -4,6 +4,9 @@ import { test } from 'node:test';
 import {
   buildDayLine,
   dueLabel,
+  examAhead,
+  countdownTo,
+  examsOver,
   gpaBetweenStops,
   gradeStops,
   liveRow,
@@ -120,6 +123,49 @@ test('bugün ders yoksa sıradaki dersli gün bulunur', () => {
   // Tek dersli gün bugünse bir sonraki hafta gösterilir.
   assert.equal(nextDay(hafta, new Date('2026-10-19T20:00:00')).label, 'Pazartesi');
   assert.equal(nextDay([], new Date('2026-10-18T12:00:00')), null);
+});
+
+const is = (title, dueAt, kind = 'sinav', done = false) => ({ id: ++id, courseId: null, title, kind, dueAt, leadHours: 24, done });
+const finaller = [
+  is('Proje', '2027-01-10T23:59:00', 'odev'),
+  is('Olasılık finali', '2027-01-11T12:30:00'),
+  is('Fizik finali', '2027-01-13T09:00:00'),
+];
+
+test('ders yokken sıradaki sınav öne çıkar, ondan önce dersli gün varsa çıkmaz', () => {
+  const now = new Date('2027-01-09T10:10:00');
+  assert.equal(examAhead(finaller, null, now)?.title, 'Olasılık finali');
+  assert.equal(examAhead(finaller, new Date('2027-02-08T00:00:00'), now)?.title, 'Olasılık finali');
+  assert.equal(examAhead(finaller, new Date('2027-01-11T00:00:00'), now), null);
+  assert.equal(examAhead([finaller[0]], null, now), null);
+  assert.equal(examAhead([], null, now), null);
+});
+
+test('başlayan ya da tamamlanan sınavdan sonra sıradakine geçilir', () => {
+  assert.equal(examAhead(finaller, null, new Date('2027-01-11T12:30:30'))?.title, 'Olasılık finali');
+  assert.equal(examAhead(finaller, null, new Date('2027-01-11T12:32:00'))?.title, 'Fizik finali');
+  const biten = finaller.map((item) => ({ ...item, done: item.title === 'Olasılık finali' }));
+  assert.equal(examAhead(biten, null, new Date('2027-01-09T10:10:00'))?.title, 'Fizik finali');
+});
+
+test('sınava kalan süre gün gün, sınav günü saatle yazılır', () => {
+  const kalan = (now, due = '2027-01-11T12:30:00') => countdownTo(due, new Date(now));
+  assert.deepEqual(kalan('2027-01-09T10:10:00'), { today: false, left: '2 gün kaldı', when: 'Pazartesi 12:30' });
+  assert.deepEqual(kalan('2027-01-10T23:50:00'), { today: false, left: 'Yarın', when: '12:30' });
+  assert.deepEqual(kalan('2027-01-04T10:00:00'), { today: false, left: '7 gün kaldı', when: '11 Ocak 12:30' });
+  assert.deepEqual(kalan('2027-01-11T10:10:40'), { today: true, left: '2 sa 20 dk kaldı', when: '12:30' });
+  assert.deepEqual(kalan('2027-01-11T12:30:20'), { today: true, left: 'Şimdi başlıyor', when: '12:30' });
+});
+
+test('sınavlar, dönemin son gününden sonraki son sınav geçince biter', () => {
+  const bitti = (list, now) => examsOver(list, '2027-01-08', new Date(now));
+  assert.equal(bitti(finaller, '2027-01-12T10:00:00'), false);
+  assert.equal(bitti(finaller, '2027-01-13T09:05:00'), true);
+  // Dönem içindeki vize final sayılmaz: finalini yazmayana "bitti" denmez.
+  assert.equal(bitti([is('Vize', '2026-11-20T10:00:00')], '2027-01-09T10:00:00'), false);
+  assert.equal(bitti([is('Proje', '2027-01-10T23:59:00', 'odev')], '2027-01-12T10:00:00'), false);
+  assert.equal(bitti(finaller.map((item) => ({ ...item, done: true })), '2027-01-09T10:00:00'), true);
+  assert.equal(examsOver(finaller, null, new Date('2027-01-14T10:00:00')), false);
 });
 
 test('hatırlatmanın günü takvime göre yazılır', () => {

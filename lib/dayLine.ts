@@ -1,7 +1,7 @@
 import { classesOn, LOOK_AHEAD_DAYS, type Calendar } from '@/lib/calendar';
-import { calendarDays, clockText, minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
+import { calendarDays, clockText, isUpcoming, minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
 import { pointsFromLetter } from '@/lib/gpa';
-import { LETTER_GRADES, type LetterGrade, type ScheduleItem } from '@/lib/types';
+import { LETTER_GRADES, type LetterGrade, type Reminder, type ScheduleItem } from '@/lib/types';
 
 const DEFAULT_CLASS_MINUTES = 50;
 
@@ -122,6 +122,36 @@ export function dueLabel(iso: string, now: Date): { day: string; detail: string 
   const days = calendarDays(now, due);
   if (days === 0) return { day, detail: `${time}, ${minutes === 0 ? 'şimdi' : `${shortDuration(minutes)} sonra`}` };
   return { day, detail: days === 1 ? time : `${time}, ${days} gün sonra` };
+}
+
+/** Ders olmayan günde öne çıkan sınav; ondan önce dersli bir gün varsa null. */
+export function examAhead(reminders: Reminder[], nextClassDay: Date | null, now: Date): Reminder | null {
+  const [exam] = reminders
+    .filter((item) => item.kind === 'sinav' && !item.done && isUpcoming(item.dueAt, now))
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  if (!exam || (nextClassDay && new Date(exam.dueAt) >= nextClassDay)) return null;
+  return exam;
+}
+
+/** Kalan süre ve zamanı; o gün saatle, öncesinde günle sayılır. */
+export function countdownTo(dueAt: string, now: Date): { today: boolean; left: string; when: string } {
+  const due = new Date(dueAt);
+  const time = clockText(minutesOfDay(due));
+  const days = calendarDays(now, due);
+  if (days <= 0) {
+    const minutes = minutesOfDay(due) - minutesOfDay(now);
+    return { today: true, left: minutes > 0 ? `${shortDuration(minutes)} kaldı` : 'Şimdi başlıyor', when: time };
+  }
+  if (days === 1) return { today: false, left: 'Yarın', when: time };
+  const day = due.toLocaleDateString('tr-TR', days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
+  return { today: false, left: `${days} gün kaldı`, when: `${day} ${time}` };
+}
+
+/** Dönemin son ders gününden sonraki sınavların hepsi geçti mi? Hiç yazılmamışsa hayır. */
+export function examsOver(reminders: Reminder[], endsOn: string | null, now: Date): boolean {
+  if (!endsOn) return false;
+  const exams = reminders.filter((item) => item.kind === 'sinav' && item.dueAt.slice(0, 10) > endsOn);
+  return exams.length > 0 && exams.every((item) => item.done || !isUpcoming(item.dueAt, now));
 }
 
 /** Not cetvelinde gösterilecek harfler: CC'ye kadar, daha düşük not varsa ona kadar. */

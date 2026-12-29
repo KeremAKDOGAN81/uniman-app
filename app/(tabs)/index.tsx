@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -8,13 +8,23 @@ import { Page, PageHeader } from '@/components/Page';
 import { Actions, PrimaryButton, RoundButton, SoftButton, TextButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useClock } from '@/hooks/useClock';
-import { useCalendar, useSchedule } from '@/hooks/useTermData';
+import { useActiveTerm, useCalendar, useSchedule } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
 import { classesOn, dayNote } from '@/lib/calendar';
 import { isUpcoming, minutesFromClock, minutesOfDay, toDateInput } from '@/lib/dates';
-import { buildDayLine, dayLabel, dueLabel, nextClassDay, shortDuration } from '@/lib/dayLine';
+import {
+  buildDayLine,
+  countdownTo,
+  dayLabel,
+  dueLabel,
+  examAhead,
+  examsOver,
+  nextClassDay,
+  shortDuration,
+} from '@/lib/dayLine';
 import { hapticSuccess } from '@/lib/haptics';
 import { recordAbsence } from '@/lib/recordAbsence';
+import { nextTermName } from '@/lib/terms';
 import { courseLabel } from '@/lib/termScope';
 import type { Reminder } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -28,12 +38,25 @@ function greeting(hour: number): string {
   return 'İyi akşamlar';
 }
 
+/** Günün çizgisinde yapılacak tek iş varken: büyük yazı ve dolu düğme. */
+function LeadAction({ title, detail, children }: { title: string; detail: string; children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: 8, marginTop: -6.5, paddingBottom: 34, alignItems: 'flex-start' }}>
+      <Text style={[type.lead, { color: c.text }]}>{title}</Text>
+      <Text style={[type.body, { color: c.muted }]}>{detail}</Text>
+      <View style={{ marginTop: 8 }}>{children}</View>
+    </View>
+  );
+}
+
 export default function HomeScreen() {
   const c = useColors();
   const router = useRouter();
   const now = useClock(15000);
   const schedule = useSchedule();
   const calendar = useCalendar();
+  const term = useActiveTerm();
   const courses = useAppStore((state) => state.courses);
   const terms = useAppStore((state) => state.terms);
   const activeTermId = useAppStore((state) => state.activeTermId);
@@ -71,40 +94,77 @@ export default function HomeScreen() {
 
   const today = toDateInput(now);
 
-  const shown = upcoming.slice(0, SHOWN_REMINDERS);
+  /** Ders olmayan günde ders gibi büyük yazılan sınav. Bugünse saatinde, değilse şu anın yanında durur. */
+  const exam = line.rows.length === 0 && schedule.length > 0 ? examAhead(reminders, nextDay?.date ?? null, now) : null;
+  const countdown = exam ? countdownTo(exam.dueAt, now) : null;
+  const untilExam = exam && countdown?.today ? minutesOfDay(new Date(exam.dueAt)) - minutesOfDay(now) : null;
+  const over = note?.kind === 'after' && examsOver(reminders, calendar.endsOn, now);
+
+  const listed = exam && untilExam === null ? upcoming.filter((item) => item !== exam) : upcoming;
+  const shown = listed.slice(0, SHOWN_REMINDERS);
   const continues = shown.length > 0 || nextDay !== null;
   const beforeNextDay = nextDay ? shown.filter((item) => new Date(item.dueAt) < nextDay.date) : [];
   const afterNextDay = shown.filter((item) => !beforeNextDay.includes(item));
   /** Çizgi son satırda biter; altında bir şey yokken boşa uzamaz. */
   const lastReminder = afterNextDay[afterNextDay.length - 1];
 
-  const reminderRow = (item: Reminder, index: number) => {
-    const due = dueLabel(item.dueAt, now);
+  const reminderItem = (item: Reminder, size: 'lead' | 'small', detail: ReactNode) => {
     const key = `hatirlatma-${item.id}`;
+    const course = courseLabel(item.courseId, courses, terms, activeTermId);
     return (
-      <LineRow key={key} id={key} left={due.day} node="open" height={60} index={index} line={item !== lastReminder}>
-        <LineItem
-          size="small"
-          title={item.title}
-          detail={[
-            `${item.kind === 'sinav' ? 'Sınav' : 'Ödev'}, ${due.detail}`,
-            courseLabel(item.courseId, courses, terms, activeTermId),
-          ]
-            .filter(Boolean)
-            .join('\n')}
-          open={openKey === key}
-          onPress={() => toggle(key)}>
-          <Actions>
-            <SoftButton
-              label="Tamamlandı"
-              onPress={() => {
-                hapticSuccess();
-                void toggleReminder(item.id);
-              }}
-            />
-            <SoftButton label="Takipte aç" onPress={openReminders} />
-          </Actions>
-        </LineItem>
+      <LineItem
+        size={size}
+        title={item.title}
+        detail={
+          <>
+            {detail}
+            {course ? `\n${course}` : null}
+          </>
+        }
+        open={openKey === key}
+        onPress={() => toggle(key)}>
+        <Actions>
+          <SoftButton
+            label="Tamamlandı"
+            onPress={() => {
+              hapticSuccess();
+              void toggleReminder(item.id);
+            }}
+          />
+          <SoftButton label="Takipte aç" onPress={openReminders} />
+        </Actions>
+      </LineItem>
+    );
+  };
+
+  const examItem = (item: Reminder, { today: isToday, left, when }: ReturnType<typeof countdownTo>) =>
+    reminderItem(
+      item,
+      'lead',
+      <>
+        <Text style={[type.smallBold, { color: c.accent }]}>{left}</Text>
+        {isToday ? null : `   ${when}`}
+      </>
+    );
+
+  const reminderRow = (item: Reminder, index: number) => {
+    const key = `hatirlatma-${item.id}`;
+    const kind = item.kind === 'sinav' ? 'Sınav' : 'Ödev';
+    const due = dueLabel(item.dueAt, now);
+    const left = countdownTo(item.dueAt, now);
+    // Sınav günü bugünün işleri, dersler gibi saatinde durur.
+    const onTime = untilExam !== null && left.today;
+    const big = item === exam;
+    return (
+      <LineRow
+        key={key}
+        id={key}
+        left={onTime ? left.when : due.day}
+        node="open"
+        height={big ? 96 : 60}
+        index={index}
+        line={item !== lastReminder}>
+        {big ? examItem(item, left) : reminderItem(item, 'small', `${kind}, ${onTime ? left.left : due.detail}`)}
       </LineRow>
     );
   };
@@ -132,7 +192,6 @@ export default function HomeScreen() {
     </LineRow>
   ) : null;
 
-
   return (
     <Page
       header={
@@ -147,20 +206,29 @@ export default function HomeScreen() {
       }>
       <LineBoard marker={marker} fill={line.rows.length > 0 ? { from: line.marker === 'before' ? 'once' : first.key } : undefined}>
         {line.rows.length === 0 ? (
-          <LineRow id="simdi" left={time} height={schedule.length === 0 ? 0 : 96} line={continues}>
+          <LineRow id="simdi" left={time} height={untilExam === null ? 96 : 64} line={continues}>
             {schedule.length === 0 ? (
-              <View style={{ gap: 8, marginTop: -6.5, paddingBottom: 34, alignItems: 'flex-start' }}>
-                <Text style={[type.lead, { color: c.text }]}>Programın boş</Text>
-                <Text style={[type.body, { color: c.muted }]}>Derslerini ekle, bugünün bu çizgide görünsün.</Text>
-                <View style={{ marginTop: 8 }}>
-                  <PrimaryButton
-                    label="Ders ekle"
-                    onPress={() =>
-                      router.navigate({ pathname: '/(tabs)/schedule', params: { ekle: String(Date.now()) } })
-                    }
-                  />
-                </View>
-              </View>
+              <LeadAction title="Programın boş" detail="Derslerini ekle, bugünün bu çizgide görünsün.">
+                <PrimaryButton
+                  label="Ders ekle"
+                  onPress={() =>
+                    router.navigate({ pathname: '/(tabs)/schedule', params: { ekle: String(Date.now()) } })
+                  }
+                />
+              </LeadAction>
+            ) : untilExam !== null ? (
+              <LineItem
+                size="small"
+                title={untilExam > 0 ? `Sınava ${shortDuration(untilExam)}` : 'Sınav başlıyor'}
+              />
+            ) : exam && countdown ? (
+              examItem(exam, countdown)
+            ) : over ? (
+              <LeadAction
+                title="Sınavlar bitti"
+                detail={`Sıradaki dönem ${nextTermName(term?.name ?? '', now)}.`}>
+                <PrimaryButton label="Yeni dönem başlat" onPress={() => router.push('/terms')} />
+              </LeadAction>
             ) : (
               <LineItem
                 size="lead"
@@ -225,10 +293,10 @@ export default function HomeScreen() {
         {nextDayRow}
         {afterNextDay.map((item, index) => reminderRow(item, line.rows.length + 2 + index))}
       </LineBoard>
-      {upcoming.length > SHOWN_REMINDERS ? (
+      {listed.length > SHOWN_REMINDERS ? (
         <View style={{ paddingLeft: 100, alignItems: 'flex-start' }}>
           <TextButton
-            label={`${upcoming.length - SHOWN_REMINDERS} hatırlatma daha`}
+            label={`${listed.length - SHOWN_REMINDERS} hatırlatma daha`}
             onPress={openReminders}
           />
         </View>
