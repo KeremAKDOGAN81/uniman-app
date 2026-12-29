@@ -32,7 +32,7 @@ Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile deği
 - Kutu içinde kutu yok. İçerik zeminde durur, ayrımı boşluk ve çizgi yapar.
 - Ekranda tek dolu düğme olur; boş ekranda bu düğme boş ekranın kendi düğmesidir, sağ üstteki "+" sade kalır. Diğer işlemler, satıra dokununca açılan sade düğmelerdir.
 - Formlar sayfada açık durmaz, `Sheet` içinde alttan açılır. Klavye açıkken geri tuşu önce klavyeyi indirir. Bir şey yazıldıysa ya da fotoğraf değiştiyse form sormadan, kayıt sürerken de hiç kapanmaz.
-- Formun kaydet düğmesi formla kaymaz, sayfanın altında ve klavyenin üstünde durur. Yanına en çok bir sade düğme gelir.
+- Formun kaydet düğmesi formla kaymaz, sayfanın altında ve klavyenin üstünde durur. Yanına en çok bir sade düğme gelir; form sığmıyorsa üstünde ince bir çizgi görünür.
 - Formda dersler alt satıra geçerek dizilir; gün, saat ve hatırlatma seçenekleri yana kayar.
 - Uyarı ve soru `Alert` ile değil, `lib/ask.ts` içindeki `ask` ile gösterilir. Android'in penceresi düğmeleri büyük harfe çevirir ve Türkçe harfleri bozar.
 - Yeni kayıt kaydedildiği yerde görünür: Program dersin gününe geçer, süzgeç kaydı saklıyorsa kalkar.
