@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { deleteRow, getSetting, initDb, insertRow, readData, updateRow } from '@/lib/database';
-import { rawAll, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
+import { copyNames, fillStorage, openCopies, rawAll, rawAllInCopy, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
 
 beforeEach(() => {
   process.env.TZ = 'Europe/Istanbul';
@@ -111,6 +111,45 @@ test('sürüm 4 programındaki hatırlatma saatleri dakikaya çevrilir', async (
   await initDb();
   await initDb();
   assert.deepEqual((await readData()).slots.map((slot) => slot.remindMinutes), [0, 60, 180]);
+});
+
+const KOPYA = 'uniman-onceki.db';
+const kopyadaki = (sql) => rawAllInCopy(KOPYA, sql).map((row) => Object.values(row)[0]);
+
+test('tablolar güncellenmeden önce eski halinin kopyası alınır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  assert.deepEqual(kopyadaki('PRAGMA user_version'), [3]);
+  assert.deepEqual(kopyadaki('SELECT due_at FROM tasks'), ['2027-01-25T07:00:00.000Z', '2027-01-26T20:59:00.000Z']);
+  assert.equal(openCopies.size, 0);
+});
+
+test('sonraki güncellemede yalnız en son kopya kalır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  rawExec(`${HOURS_COLUMN} DELETE FROM tasks WHERE id = 1; PRAGMA user_version = 4;`);
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  assert.deepEqual(kopyadaki('PRAGMA user_version'), [4]);
+  assert.deepEqual(kopyadaki('SELECT due_at FROM tasks'), ['2027-01-26T23:59:00']);
+});
+
+test('yeni kurulumda ve tablolar değişmeyince kopya alınmaz', async () => {
+  await initDb();
+  await initDb();
+  assert.deepEqual(copyNames(), []);
+});
+
+test('yer yokluğundan kopya alınamasa da güncelleme yapılır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  fillStorage();
+  await initDb();
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+  assert.equal(openCopies.size, 0);
 });
 
 test('boş kurulum son sürümle açılır', async () => {
