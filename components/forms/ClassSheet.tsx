@@ -22,7 +22,7 @@ import {
 } from '@/lib/classForm';
 import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { minutesFromClock, padTime } from '@/lib/dates';
-import { followUpReminder } from '@/lib/reminderFollowUp';
+import { followUpDue, followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import { WEEKDAYS, type RemindMinutes, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -34,8 +34,8 @@ export type ClassDraft = { weekday: Weekday; item?: ScheduleItem; previous?: Pre
 type PreviousClass = {
   message: string;
   remindMinutes: RemindMinutes;
-  /** Bildirimlerin durumu söylendi; art arda eklerken tekrar sorulmaz. */
-  followedUp: boolean;
+  /** Bildirimlerin durumuna en son bakılan hatırlatma, bakılmadıysa 0; art arda eklerken tekrar sorulmaz. */
+  followedUp: RemindMinutes;
 };
 
 /** Formdaki bir gün. Saatine dokunulmadıysa `time` null'dur, önerilen saat günle birlikte değişir. */
@@ -132,9 +132,11 @@ function ClassForm({
     if (courseId === null) return;
     const inputs = times.map((time, index) => ({ courseId, ...time, room: slots[index].room.trim(), remindMinutes }));
     const { notifications } = item ? await updateScheduleItem(item.id, inputs[0]) : await addScheduleItems(inputs);
+    const followedUp = previous?.followedUp ?? 0;
+    const due = followUpDue(followedUp, remindMinutes);
     const followUp = () => {
       offerRepeat(courseId, repeats);
-      if (remindMinutes > 0 && !previous?.followedUp) void followUpReminder(notifications, remindMinutes);
+      if (due) void followUpReminder(notifications, remindMinutes);
     };
     onSaved(times[0].weekday);
     if (another) {
@@ -144,7 +146,7 @@ function ClassForm({
         previous: {
           message: addedMessage(choice.name.trim(), times),
           remindMinutes,
-          followedUp: previous?.followedUp || remindMinutes > 0,
+          followedUp: due ? remindMinutes : followedUp,
         },
       });
       followUp();

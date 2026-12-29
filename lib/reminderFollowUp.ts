@@ -5,6 +5,16 @@ import { channelName, requestExactTime } from '@/lib/notifications';
 import { useToast } from '@/lib/toast';
 import { useAppStore, type SavedNotifications } from '@/store/useAppStore';
 
+const HOUR = 60;
+
+/**
+ * Art arda eklenen derslerde yine bakılsın mı? İlk hatırlatmada ve bir saatin altına ilk inişte.
+ * `last`: en son bakılan dersin hatırlatma dakikası, hiç bakılmadıysa 0.
+ */
+export function followUpDue(last: number, minutes: number): boolean {
+  return minutes > 0 && (last === 0 || (minutes < HOUR && last >= HOUR));
+}
+
 /**
  * Hatırlatmalı bir kayıttan sonra: bildirim gelmeyecekse nedenini söyler, gelecekse tam saat iznini sorar.
  * İzin bir kez, bir saatten kısa hatırlatma ilk seçildiğinde bir kez daha sorulur.
@@ -23,7 +33,7 @@ export async function followUpReminder(notifications: SavedNotifications, minute
     ]);
     return;
   }
-  const short = minutes !== undefined && minutes < 60;
+  const short = minutes !== undefined && minutes < HOUR;
   if (await useAppStore.getState().claimExactTimeQuestion(short)) {
     const late = short
       ? `İzin vermezsen Android bildirimi geciktirebilir, ${minutes} dakikalık hatırlatma ders başladıktan sonra gelebilir.`

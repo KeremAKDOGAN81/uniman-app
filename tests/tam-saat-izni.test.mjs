@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { answer, useAsk } from '@/lib/ask';
-import { followUpReminder } from '@/lib/reminderFollowUp';
+import { followUpDue, followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, loseAlarms, refuse, scheduled, setExactAnswer, setExactTime, setPermission } from './helpers/expo-notifications.mjs';
@@ -130,6 +130,20 @@ test('izin varken seçilen kısa hatırlatma soru hakkını harcamaz', async () 
   setExactTime(false);
   await kisaHatirlatma(15);
   assert.deepEqual(sorular(), [SORU]);
+});
+
+test('art arda eklenen derslerde ilk hatırlatmada ve kısaya ilk inişte bakılır', () => {
+  const bakilanlar = (secilenler) => {
+    let son = 0;
+    return secilenler.filter((dakika) => {
+      if (!followUpDue(son, dakika)) return false;
+      son = dakika;
+      return true;
+    });
+  };
+  assert.deepEqual(bakilanlar([0, 60, 120, 10, 30, 60]), [60, 10]);
+  assert.deepEqual(bakilanlar([15, 10, 60]), [15]);
+  assert.deepEqual(bakilanlar([0, 0]), []);
 });
 
 test('izin zaten varsa sorulmaz', async () => {
