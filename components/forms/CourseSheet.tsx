@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { ScaleSheet } from '@/components/forms/ScaleSheet';
 import { SaveButton, Sheet, useSheet, type SheetHandle } from '@/components/Sheet';
+import { SheetFormContext } from '@/components/sheetForm';
 import { ChipRow, Field, Labelled, SoftButton, useColors, type Option } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { ask } from '@/lib/ask';
@@ -42,6 +43,7 @@ function CourseForm({
 }) {
   const c = useColors();
   const scaleSheet = useSheet();
+  const { markEdited } = useContext(SheetFormContext);
   const letterScale = useAppStore((state) => state.letterScale);
   const ownScale = useAppStore((state) => state.calc.ownScale);
   const activeTermId = useAppStore((state) => state.activeTermId);
@@ -62,12 +64,22 @@ function CourseForm({
   });
   const [repeatsId, setRepeatsId] = useState(item?.repeatsId ?? NO_REPEAT);
 
+  /** 100'lük notun harfi; sınırlar bu form açıkken de değişebilir. */
+  const letterOf = (value: string) => {
+    const parsed = parseScore(value);
+    const { letterScale: scale, calc } = useAppStore.getState();
+    return parsed === null ? letter : letterFromScore(parsed, scaleLimits(scale, calc.ownScale));
+  };
   const changeScore = (value: string) => {
     setScore(value);
-    const parsed = parseScore(value);
-    // Sınırlar bu form açıkken de değişebilir.
-    const { letterScale: scale, calc } = useAppStore.getState();
-    if (parsed !== null) setLetter(letterFromScore(parsed, scaleLimits(scale, calc.ownScale)));
+    setLetter(letterOf(value));
+  };
+  const limitsChanged = () => {
+    const next = letterOf(score);
+    if (next === letter) return;
+    // Yazı yazılmadı ama harf değişti; form kaydedilmeden kapatılırsa sorulsun.
+    markEdited();
+    setLetter(next);
   };
 
   const save = async () => {
@@ -155,7 +167,7 @@ function CourseForm({
         </Labelled>
       ) : null}
       <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onSave={save} />
-      <ScaleSheet sheet={scaleSheet} editing={{ courseId: item?.id, onSaved: () => changeScore(score) }} />
+      <ScaleSheet sheet={scaleSheet} editing={{ courseId: item?.id, onSaved: limitsChanged }} />
     </>
   );
 }
