@@ -140,7 +140,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
         </View>
       </View>
       <Text style={[type.small, { color: c.muted }]}>
-        Tarihler isteğe bağlı. Yazarsan bu günlerin dışında ders bildirimi ve sabah özeti gelmez.
+        Tarihler isteğe bağlı. Yazarsan bu günlerin dışında ders bildirimi gelmez.
       </Text>
       {mode === 'start' && current ? <Closing term={current} /> : null}
       <SaveButton label={BUTTONS[mode]} onSave={save} />

@@ -173,11 +173,12 @@ test('dönem tarihi değişince dışarıda kalan derslerin bildirimi kalkar', a
   assert.equal(deliveredAt('2026-11-10T07:30:00').length, 0);
 });
 
-test('biten dönemde ne ders ne özet kalır, sınav hatırlatması kalır', async () => {
+test('biten dönemde derslerin bildirimi ve özeti kalkar, sınavınki kalır', async () => {
   await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await app().addReminder({ courseId: null, title: 'Final', kind: 'sinav', dueAt: new Date('2026-11-16T10:00:00'), leadHours: 0 });
   await app().updateTerm(app().activeTermId, { name: app().terms[0].name, startsOn: null, endsOn: '2026-10-25' });
   assert.deepEqual([dersSaatleri(), ozetler()], [0, 0]);
+  assert.deepEqual(deliveredAt('2026-11-16T07:30:00').map(({ title }) => title), ['Günaydın — 1 sınav']);
   assert.equal(deliveredAt('2026-11-16T10:00:00').length, 1);
 });
 

@@ -123,7 +123,7 @@ export default function SettingsScreen() {
         <SettingsSection title="Bildirimler">
           <SettingsRow
             title="Sabah özeti"
-            detail="Her sabah 07.30'da günün dersleri"
+            detail="07.30'da günün dersleri, sınavları ve ödevleri. Boş günde gelmez"
             end={
               <Switch
                 accessibilityLabel="Sabah özeti"

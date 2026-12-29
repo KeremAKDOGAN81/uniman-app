@@ -38,7 +38,7 @@ test("iPhone'da 60 bildirimden fazlası kurulmaz, en yakın dersler ve özetler 
 test("Android'de yoğun program ve sınavlar birlikte dört haftanın sonuna kadar kurulur", async () => {
   await yogunProgram();
   for (let gun = 1; gun <= 20; gun++) await sinavEkle(`Sınav ${gun}`, `2027-02-${String(gun).padStart(2, '0')}T20:00:00`);
-  assert.deepEqual([dersler(), sinavlar(), scheduledBodies(/^(Günaydın|Bugün ders yok)/).length], [100, 40, 14]);
+  assert.deepEqual([dersler(), sinavlar(), scheduledBodies(/^Günaydın/).length], [100, 40, 14]);
   assert.equal(deliveredAt('2027-02-16T16:00:00').length, 1);
 });
 

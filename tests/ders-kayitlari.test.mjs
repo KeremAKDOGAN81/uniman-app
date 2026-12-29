@@ -24,7 +24,7 @@ test('bahar başlayınca güzün dersleri susar, bütünleme hatırlatması kal�
   assert.deepEqual(dersler(), []);
   assert.equal(deliveredAt('2027-02-02T10:00:00')[0].title, 'Sınav yarın');
   assert.equal(deliveredAt('2027-02-03T10:00:00').length, 1);
-  assert.equal(deliveredAt('2027-01-25T07:30:00')[0].title, 'Bugün ders yok');
+  assert.deepEqual(deliveredAt('2027-01-25T07:30:00'), []);
 
   await app().activateTerm(fizik.termId);
   assert.deepEqual(dersler(), ['Fizik saat 09:00']);

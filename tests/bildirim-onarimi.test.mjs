@@ -129,7 +129,7 @@ test('telefonun kabul etmediği bildirim diğerlerini durdurmaz', async () => {
   scheduled.clear();
   await restart();
   assert.deepEqual([dersler().length, sinavlar().length], [0, 2]);
-  assert.equal(scheduledBodies(/^Günaydın/).length, 2);
+  assert.equal(scheduledBodies(/^Günaydın/).length, 14);
 });
 
 test('kurulamayan bildirim kayıtta söylenir, öne gelince yeniden denenir', async () => {

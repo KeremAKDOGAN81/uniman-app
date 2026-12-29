@@ -81,7 +81,7 @@ export default function HolidaysScreen() {
       <LineBoard marker={{ from: 'bugun', label: 'Bugün' }}>
         {past.map((item, index) => row(item, index, false))}
         <LineRow key="bugun" id="bugun" left="Bugün" height={64} index={past.length}>
-          <LineItem size="small" faded title="Tatilde ders bildirimi ve sabah özeti gelmez" />
+          <LineItem size="small" faded title="Tatilde ders bildirimi gelmez" />
         </LineRow>
         {coming.map((item, index) => row(item, past.length + 1 + index, index === coming.length - 1))}
       </LineBoard>

@@ -12,9 +12,10 @@ import type { Reminder, ScheduleItem } from '@/lib/types';
 const limit = () => (Platform.OS === 'ios' ? 60 : 200);
 /** Sınav ve ödevler önce yer alır; ne kadar çok olurlarsa olsunlar derslere ve sabah özetine bu kadarı kalır. */
 const ROOM_FOR_DAILY = 20;
-/** Uygulama hiç açılmazsa ders hatırlatmaları ve sabah özeti en çok bu kadar gün daha gelir. Tatiller ve dönem dışı bu günlerden sayılmaz. */
+/** Uygulama hiç açılmazsa ders hatırlatmaları en çok bu kadar gün daha gelir. Tatiller ve dönem dışı bu günlerden sayılmaz. */
 const CLASS_DAYS = 28;
-const SUMMARY_DAYS = 14;
+/** Uygulama hiç açılmazsa en çok bu kadar sabah özeti daha gelir. */
+const SUMMARIES = 14;
 const HOUR = 60 * 60 * 1000;
 
 /** Telefonun bildirim ayarında ayrı ayrı kapatılabilen türler. */
@@ -34,7 +35,7 @@ export type PlannedNotification = {
 type Source = {
   /** Etkin dönemin programı. */
   schedule: ScheduleItem[];
-  /** Etkin dönemin tarihleri ve tatiller; dışında kalan günde ders bildirimi ve sabah özeti yok. */
+  /** Etkin dönemin tarihleri ve tatiller; dışında kalan günde ders yok sayılır. */
   calendar: Calendar;
   reminders: Reminder[];
   morningSummary: boolean;
@@ -121,7 +122,7 @@ function summaryNotifications(
   now: Date
 ): PlannedNotification[] {
   const since = new Date(now.getTime() - HOUR);
-  return upcomingMorningSummaries(schedule, calendar, reminders, SUMMARY_DAYS, since).map((summary) => ({
+  return upcomingMorningSummaries(schedule, calendar, reminders, SUMMARIES, since).map((summary) => ({
     id: `uniman-ozet-${toDateInput(summary.at)}`,
     channel: 'uniman-ozet',
     until: new Date(summary.at.getTime() + HOUR),

@@ -40,7 +40,7 @@ test('her bildirim kendi kanalından gelir', async () => {
   await kayitlar();
   assert.deepEqual(kanallar(/^(Sınav|Ödev)/), ['uniman-is']);
   assert.deepEqual(kanallar(/sonra ders$/), ['uniman-ders']);
-  assert.deepEqual(kanallar(/^(Günaydın|Bugün)/), ['uniman-ozet']);
+  assert.deepEqual(kanallar(/^Günaydın/), ['uniman-ozet']);
 });
 
 // Silinmiş kanala bağlı bildirim, paketin kendi açtığı İngilizce adlı "Miscellaneous" kanalından gelir.
