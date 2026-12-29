@@ -27,6 +27,15 @@ export function nextClassTime(schedule: ScheduleItem[], weekday: Weekday): Omit<
   return { startTime: clockText(start), endTime: clockText(start + minutes) };
 }
 
+/** Başlangıç değişince ders süresiyle birlikte kayar. */
+export function moveStart(time: Omit<ClassTime, 'weekday'>, next: string): Omit<ClassTime, 'weekday'> {
+  const from = minutesFromClock(time.startTime);
+  const until = minutesFromClock(time.endTime);
+  const start = minutesFromClock(next);
+  if (from === null || until === null || start === null || until <= from) return { ...time, startTime: next };
+  return { startTime: next, endTime: clockText(Math.min(start + until - from, LATEST)) };
+}
+
 /** Derse başka gün eklenince önerilen gün: önce sıradaki hafta içi, sonra hafta sonu; hepsi yazıldıysa null. */
 export function nextFreeDay(used: Weekday[]): Weekday | null {
   const workdays = WEEKDAYS.slice(0, 5);
@@ -51,6 +60,12 @@ export function clashingClasses(times: ClassTime[], schedule: ScheduleItem[], ex
 export function clashMessage(clashes: ScheduleItem[]): string {
   const list = clashes.map((item) => `${item.weekday} ${item.startTime}–${item.endTime} arasında ${item.title}`);
   return `${list.join(', ')} var.`;
+}
+
+export function addedMessage(title: string, times: ClassTime[]): string {
+  const [{ weekday, startTime, endTime }] = times;
+  const what = times.length === 1 ? `${weekday} ${startTime}–${endTime}` : `${times.length} ders saati`;
+  return `${title} eklendi: ${what}`;
 }
 
 /** Formda aynı güne, üst üste binen iki saat yazıldı. */

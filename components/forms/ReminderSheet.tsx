@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { CourseField } from '@/components/forms/CourseField';
-import { TimeFields } from '@/components/forms/TimeFields';
+import { TimeFields, useOpenTime } from '@/components/forms/TimeFields';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
 import { ChipRow, Field, Labelled } from '@/components/ui';
 import { EARLY_REMINDERS, REMINDER_KINDS } from '@/constants/options';
@@ -43,6 +43,7 @@ function ReminderForm({
   const [choice, setChoice] = useState<CourseChoice>({ courseId: course?.id ?? null, name: course?.name ?? '' });
   const [date, setDate] = useState(due ? toDateInput(due) : comingDateInputs()[1]);
   const [time, setTime] = useState(due ? `${due.getHours()}:${due.getMinutes()}` : '09:00');
+  const [openTime, setOpenTime] = useOpenTime();
   const [leadHours, setLeadHours] = useState<ReminderLeadHours>(item?.leadHours ?? 24);
 
   const days = useMemo(() => {
@@ -96,7 +97,7 @@ function ReminderForm({
       <Labelled label="Gün">
         <ChipRow options={days} value={date} onChange={setDate} />
       </Labelled>
-      <TimeFields fields={[{ label: 'Saat', value: time, onChange: setTime }]} />
+      <TimeFields fields={[{ id: 'saat', label: 'Saat', value: time, onChange: setTime }]} open={openTime} onOpen={setOpenTime} />
       <Labelled label="Erken haber ver">
         <ChipRow options={EARLY_REMINDERS} value={leadHours} onChange={setLeadHours} />
       </Labelled>

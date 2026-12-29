@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { File, Paths } from './helpers/expo-file-system.mjs';
-import { deliveredAt, scheduledBodies, setPermission } from './helpers/expo-notifications.mjs';
+import { deliveredAt, scheduledBodies, setPermission, timesAsked } from './helpers/expo-notifications.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
 const BAHAR = { name: '2026-2027 Bahar', startsOn: null, endsOn: null };
@@ -43,9 +43,30 @@ test('bildirimler kurulmadan kapanan dönem geçişi açılışta tamamlanır', 
 
 test('arşivdeki derse eklenen saat bildirim kurmaz, uyarı da çıkarmaz', async () => {
   await app().startTerm(BAHAR);
-  const result = await app().addScheduleItem({ courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindHours: 1 });
+  const result = await app().addScheduleItems([
+    { courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindHours: 1 },
+  ]);
   assert.deepEqual(result, { notifications: 'ok' });
   assert.deepEqual(dersler(), []);
+});
+
+test('derse birkaç gün birden eklenir, biri yazılamazsa hiçbiri kalmaz', async () => {
+  const saat = (weekday) => ({ courseId: fizik.id, weekday, startTime: '08:00', endTime: '17:00', room: '', remindHours: 1 });
+  assert.deepEqual(await app().addScheduleItems([saat('Salı'), saat('Çarşamba')]), { notifications: 'ok' });
+  // Program saat sırasıyla gelir; Fizik'in pazartesi dersi 09:00'da.
+  const gunler = () => app().slots.map((slot) => slot.weekday);
+  assert.deepEqual(gunler(), ['Salı', 'Çarşamba', 'Pazartesi']);
+  await assert.rejects(app().addScheduleItems([saat('Perşembe'), { ...saat('Cuma'), courseId: 999 }]));
+  await restart();
+  assert.deepEqual(gunler(), ['Salı', 'Çarşamba', 'Pazartesi']);
+});
+
+test('birkaç gün birden eklenince bildirim izni bir kez istenir, kapalıysa söylenir', async () => {
+  setPermission('denied');
+  const saat = (weekday, remindHours) => ({ courseId: fizik.id, weekday, startTime: '08:00', endTime: '17:00', room: '', remindHours });
+  assert.deepEqual(await app().addScheduleItems([saat('Salı', 1), saat('Çarşamba', 1)]), { notifications: 'off' });
+  assert.equal(timesAsked(), 1);
+  assert.deepEqual(await app().addScheduleItems([saat('Perşembe', 0)]), { notifications: 'ok' });
 });
 
 test('bildirim izni kapalıyken de dönem değişir', async () => {

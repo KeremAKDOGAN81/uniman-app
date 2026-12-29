@@ -33,7 +33,7 @@ export function setNow(localTime) {
 /** Etkin dönemde dersi (yoksa açarak) programa ekler. */
 export async function addClass(weekday, name, startTime, endTime, extra = {}) {
   const course = await app().ensureCourse(name);
-  return app().addScheduleItem({ courseId: course.id, weekday, startTime, endTime, room: '', remindHours: 0, ...extra });
+  return app().addScheduleItems([{ courseId: course.id, weekday, startTime, endTime, room: '', remindHours: 0, ...extra }]);
 }
 
 export function exportBackup() {

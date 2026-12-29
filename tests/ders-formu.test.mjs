@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { clashMessage, clashingClasses, nextClassTime, nextFreeDay, overlapEachOther } from '@/lib/classForm';
+import {
+  addedMessage,
+  clashMessage,
+  clashingClasses,
+  moveStart,
+  nextClassTime,
+  nextFreeDay,
+  overlapEachOther,
+} from '@/lib/classForm';
 
 let id = 0;
 const ders = (weekday, title, startTime, endTime) => ({ id: ++id, weekday, title, startTime, endTime, room: '' });
@@ -24,6 +32,19 @@ test('yeni ders o günün son dersinden 10 dakika sonra başlar, son girilen der
 test('güne sığmayan ders gün başına önerilir, bitişi hatalı ders süreyi bozmaz', () => {
   assert.deepEqual(nextClassTime([ders('Salı', 'A', '21:00', '22:50')], 'Salı'), { startTime: '09:00', endTime: '10:50' });
   assert.deepEqual(nextClassTime([ders('Salı', 'A', '10:00', '09:00')], 'Salı'), { startTime: '11:00', endTime: '11:50' });
+});
+
+test('başlangıç kayınca süre değişmez, gece yarısı aşılmaz', () => {
+  const time = { startTime: '09:00', endTime: '10:50' };
+  assert.deepEqual(moveStart(time, '13:00'), { startTime: '13:00', endTime: '14:50' });
+  assert.deepEqual(moveStart(time, '23:00'), { startTime: '23:00', endTime: '23:55' });
+  // Bitiş henüz başlangıçtan önceyse olduğu gibi kalır.
+  assert.deepEqual(moveStart({ startTime: '11:00', endTime: '10:50' }, '10:00'), { startTime: '10:00', endTime: '10:50' });
+});
+
+test('eklenen ders bir sonraki formda söylenir', () => {
+  assert.equal(addedMessage('Fizik', [saat('Salı', '09:00', '10:50')]), 'Fizik eklendi: Salı 09:00–10:50');
+  assert.equal(addedMessage('Fizik', [saat('Salı', '09:00', '10:50'), saat('Cuma', '09:00', '10:50')]), 'Fizik eklendi: 2 ders saati');
 });
 
 test('başka gün önce sıradaki hafta içi, sonra hafta sonu önerilir', () => {
