@@ -37,13 +37,19 @@ export async function configureNotifications(): Promise<void> {
   }
 }
 
-/** Kullanıcının telefonun bildirim ayarından kapattığı türlerin adları. iPhone'da kanal yok, hep boş. */
+/** Kullanıcının telefonun bildirim ayarından kapattığı ve açık bıraktığı türler. iPhone'da kanal yok, hepsi açıktır. */
+async function channelsByState(): Promise<{ muted: ChannelId[]; open: ChannelId[] }> {
+  const ids = Object.keys(CHANNELS) as ChannelId[];
+  if (Platform.OS !== 'android') return { muted: [], open: ids };
+  const off = (await Notifications.getNotificationChannelsAsync())
+    .filter(({ importance }) => importance === Notifications.AndroidImportance.NONE)
+    .map(({ id }) => id);
+  return { muted: ids.filter((id) => off.includes(id)), open: ids.filter((id) => !off.includes(id)) };
+}
+
+/** Telefonun ayarından kapatılmış türlerin adları. */
 export async function mutedChannels(): Promise<string[]> {
-  if (Platform.OS !== 'android') return [];
-  const channels = await Notifications.getNotificationChannelsAsync();
-  const isMuted = (id: string) =>
-    channels.some((channel) => channel.id === id && channel.importance === Notifications.AndroidImportance.NONE);
-  return Object.entries(CHANNELS).flatMap(([id, { name }]) => (isMuted(id) ? name : []));
+  return (await channelsByState()).muted.map((id) => CHANNELS[id].name);
 }
 
 async function hasNotificationPermission(): Promise<boolean> {
@@ -72,6 +78,19 @@ export async function requestExactTime(): Promise<boolean> {
 
 /** `off`: telefon bildirime izin vermiyor. `failed`: en az biri kurulamadı, bir sonraki eşitleme yeniden dener. */
 export type SyncResult = 'ok' | 'off' | 'failed';
+
+/** Beklemeden gelen bir bildirim gösterir. `off`: telefonda bildirimler ya da türlerin hepsi kapalı. Telefon kabul etmezse hata verir. */
+export async function showTestNotification(): Promise<'ok' | 'off'> {
+  if (!(await ensureNotificationPermission())) return 'off';
+  const [channelId] = (await channelsByState()).open;
+  if (!channelId) return 'off';
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'uniman-deneme',
+    content: { title: 'Deneme bildirimi', body: 'Hatırlatmalar da böyle gelecek.', sound: 'default' },
+    trigger: { channelId },
+  });
+  return 'ok';
+}
 
 const isPast = ({ at }: PlannedNotification) => at.getTime() <= Date.now();
 

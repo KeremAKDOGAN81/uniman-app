@@ -11,12 +11,11 @@ import { SaveButton, Sheet, useSheet } from '@/components/Sheet';
 import { ChipRow, PAGE_PADDING, RoundButton, SoftButton, useColors, type Option } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useActiveTerm } from '@/hooks/useTermData';
-import { ask } from '@/lib/ask';
 import { holidayList } from '@/lib/calendar';
 import { cleanProfile } from '@/lib/cleanProfile';
 import { dayFromNow, formatDay, toDateInput } from '@/lib/dates';
 import { LETTER_SCALE_PRESETS, scaleHint, scaleLimits, type LetterScaleId } from '@/lib/gpa';
-import { ensureNotificationPermission } from '@/lib/notifications';
+import { checkPermission, explainMissingNotifications, sendTest } from '@/lib/notificationHelp';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
 import { openExactTime } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
@@ -58,18 +57,6 @@ export default function SettingsScreen() {
     (nextHoliday.startsOn <= today
       ? `Bugün ${nextHoliday.name}`
       : `Sıradaki ${nextHoliday.name}, ${formatDay(nextHoliday.startsOn)}`);
-
-  const checkNotifications = async () => {
-    if (await ensureNotificationPermission()) {
-      void useAppStore.getState().refreshOnFocus();
-      useToast.getState().show('Bildirimler açık');
-      return;
-    }
-    ask('Bildirimler kapalı', 'Hatırlatma alabilmek için telefon ayarlarından UniMan bildirimlerini aç.', [
-      { text: 'Şimdi değil', style: 'cancel' },
-      { text: 'Ayarları aç', onPress: () => void Linking.openSettings() },
-    ]);
-  };
 
   return (
     <Page
@@ -134,7 +121,7 @@ export default function SettingsScreen() {
               />
             }
           />
-          <SettingsRow title="Bildirim izni" detail="Açık mı diye bak" onPress={() => void checkNotifications()} />
+          <SettingsRow title="Bildirim izni" detail="Açık mı diye bak" onPress={() => void checkPermission()} />
           {mutedChannels.length > 0 ? (
             <SettingsRow
               title="Telefonda kapatılmış bildirimler"
@@ -147,6 +134,14 @@ export default function SettingsScreen() {
               title="Tam saatinde bildirim"
               detail={exactTime ? 'Açık' : 'Kapalı, bildirimler gecikebilir'}
               onPress={() => void openExactTime()}
+            />
+          ) : null}
+          <SettingsRow title="Deneme bildirimi gönder" detail="Bildirimler geliyor mu, hemen gör" onPress={() => void sendTest()} />
+          {Platform.OS === 'android' ? (
+            <SettingsRow
+              title="Bildirim gelmiyor mu?"
+              detail="Telefonun pil ayarı durduruyor olabilir"
+              onPress={explainMissingNotifications}
             />
           ) : null}
         </SettingsSection>

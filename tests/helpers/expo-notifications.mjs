@@ -18,6 +18,7 @@ export function breakService(value) {
 }
 export function resetNotifications() {
   scheduled.clear();
+  shown.clear();
   channels.clear();
   deletedChannels.clear();
   alarms.clear();
@@ -90,6 +91,8 @@ export async function requestExactAlarmPermissionsAsync() {
   return { granted: exact };
 }
 
+/** Hemen gösterilen bildirimler: kimlik → istek. Aynı kimlik eskisinin yerine geçer. */
+export const shown = new Map();
 let refused;
 /** Metni uyan bildirimi telefon kabul etmez; boş bırakılırsa hepsini kabul eder. */
 export function refuse(body) {
@@ -98,6 +101,12 @@ export function refuse(body) {
 export async function scheduleNotificationAsync(request) {
   onSchedule();
   const identifier = request.identifier ?? `bildirim-${++nextId}`;
+  // Türü olmayan tetik (null ya da yalnız channelId) beklemeden gösterilir, kurulu listesine girmez.
+  if (!request.trigger?.type) {
+    if (refused?.test(request.content.body)) throw new Error('Bildirim kabul edilmedi');
+    shown.set(identifier, request);
+    return identifier;
+  }
   // Paket önce listesine yazar, alarmı sonra kurar; alarm kurulamazsa kayıt listede kalır.
   scheduled.set(identifier, { ...request, identifier });
   if (refused?.test(request.content.body)) throw new Error('Bildirim kabul edilmedi');
