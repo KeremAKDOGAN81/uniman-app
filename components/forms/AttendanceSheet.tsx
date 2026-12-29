@@ -7,7 +7,7 @@ import { Field, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
-import { changeAbsenceForm, readAbsenceForm, weeklyLoad, type AbsenceForm } from '@/lib/attendance';
+import { absenceHint, changeAbsenceForm, readAbsenceForm, weeklyLoad, type AbsenceForm } from '@/lib/attendance';
 import { chosenCourse, NO_COURSE, offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { parseNumber } from '@/lib/parseNumber';
 import { useToast } from '@/lib/toast';
@@ -104,7 +104,7 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
       <Text style={[type.body, { color: c.muted }]}>
         {right
           ? `Devam zorunluluğu %${right.attendance} ise ${right.total} saatin en çok ${right.missable} saatini kaçırabilirsin. Bu ${right.days > 0 ? `${right.days} güne yetiyor` : 'bir güne yetmiyor'}.`
-          : 'Haftalık ders saatini yazınca hakkın hesaplanır.'}
+          : absenceHint({ weeks: form.weeks, hours, attendance: form.attendance })}
       </Text>
       <Field
         label="Devamsızlık hakkı (gün)"
