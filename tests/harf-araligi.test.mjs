@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { DEFAULT_CALC, readCalc } from '@/lib/calcSettings';
-import { computeGpa100, letterFromScore, LETTER_SCALE_PRESETS, readScale, scaleHint, scaleLimits, scoreEstimate } from '@/lib/gpa';
+import {
+  computeGpa100,
+  letterFromScore,
+  LETTER_SCALE_PRESETS,
+  matchingScale,
+  readScale,
+  scaleHint,
+  scaleLimits,
+  scaleName,
+  scoreEstimate,
+} from '@/lib/gpa';
 
 const kendi = { AA: 88, BA: 81, BB: 74, CB: 67, CC: 60, DC: 55, DD: 50, FD: null };
 
@@ -41,6 +51,20 @@ test('kendi sınırları girilmemişse hazır seçeneğe dönülür', () => {
 test('sınırlar tek satırda özetlenir, olmayan harf yazılmaz', () => {
   assert.equal(scaleHint(scaleLimits('yok', null)), 'AA en az 90, CC en az 70, DD en az 60');
   assert.equal(scaleHint({ ...kendi, AA: 90, CC: null }), 'AA en az 90, DD en az 50');
+});
+
+test('not formu hangi sınırların kullanıldığını adıyla söyler', () => {
+  assert.equal(scaleName('strict', kendi), 'Sıkı');
+  assert.equal(scaleName('own', kendi), 'okulunun');
+  assert.equal(scaleName('own', null), 'YÖK tipik');
+});
+
+test('yazılan sınırlar bir seçenekle aynıysa o bulunur, hazır olan önce gelir', () => {
+  const esnek = { ...scaleLimits('lenient', null) };
+  assert.equal(matchingScale(esnek, null), 'lenient');
+  assert.equal(matchingScale(esnek, esnek), 'lenient');
+  assert.equal(matchingScale({ ...kendi }, kendi), 'own');
+  assert.equal(matchingScale({ ...kendi, AA: 89 }, kendi), null);
 });
 
 test('formdaki sınırlar okunur, boş alan o harfin olmadığını söyler', () => {

@@ -111,6 +111,8 @@ type AppState = AppData & {
   ensureCourse: (name: string) => Promise<Course>;
   addCourse: (termId: number, name: string) => Promise<Course | 'duplicate'>;
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
+  /** Derslerin harfini birlikte değiştirir; 100'lük notları kalır. */
+  setLetters: (letters: Pick<Course, 'id' | 'letter'>[]) => Promise<void>;
   /** Derse bağlı her şeyle siler. */
   removeCourse: (id: number) => Promise<void>;
   /** Bir dersin bir ya da birkaç günü; hepsi birlikte yazılır. */
@@ -518,6 +520,14 @@ export const useAppStore = create<AppState>((set, get) => {
         await reload();
         if (name !== current.name) await refreshNotifications({ mayAsk: false });
         return 'ok';
+      }),
+
+    setLetters: (letters) =>
+      inOrder(async () => {
+        await withTransaction(async () => {
+          for (const { id, letter } of letters) await updateRow('courses', id, { letter });
+        });
+        await reload();
       }),
 
     removeCourse: (id) => inOrder(() => removeWithCourses('courses', id, [id])),

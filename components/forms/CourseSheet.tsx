@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
-import { ChipRow, Field, Labelled, type Option } from '@/components/ui';
+import { ScaleSheet } from '@/components/forms/ScaleSheet';
+import { SaveButton, Sheet, useSheet, type SheetHandle } from '@/components/Sheet';
+import { ChipRow, Field, Labelled, SoftButton, useColors, type Option } from '@/components/ui';
+import { type } from '@/constants/typography';
 import { ask } from '@/lib/ask';
 import { offerRepeat } from '@/lib/courseChoice';
-import { letterFromScore, pointsFromLetter, scaleLimits } from '@/lib/gpa';
+import { letterFromScore, pointsFromLetter, scaleHint, scaleLimits, scaleName } from '@/lib/gpa';
 import { parseNumber, parseScore } from '@/lib/parseNumber';
 import { earlierCourse } from '@/lib/termScope';
 import { useToast } from '@/lib/toast';
@@ -38,6 +40,8 @@ function CourseForm({
   draft: CourseDraft;
   close: SheetHandle<CourseDraft>['close'];
 }) {
+  const c = useColors();
+  const scaleSheet = useSheet();
   const letterScale = useAppStore((state) => state.letterScale);
   const ownScale = useAppStore((state) => state.calc.ownScale);
   const activeTermId = useAppStore((state) => state.activeTermId);
@@ -61,7 +65,9 @@ function CourseForm({
   const changeScore = (value: string) => {
     setScore(value);
     const parsed = parseScore(value);
-    if (parsed !== null) setLetter(letterFromScore(parsed, scaleLimits(letterScale, ownScale)));
+    // Sınırlar bu form açıkken de değişebilir.
+    const { letterScale: scale, calc } = useAppStore.getState();
+    if (parsed !== null) setLetter(letterFromScore(parsed, scaleLimits(scale, calc.ownScale)));
   };
 
   const save = async () => {
@@ -130,6 +136,12 @@ function CourseForm({
           />
         </View>
       </View>
+      <View style={{ gap: 10, alignItems: 'flex-start' }}>
+        <Text style={[type.small, { color: c.muted }]}>
+          {`100'lük notun harfi ${scaleName(letterScale, ownScale)} sınırlarıyla bulunur: ${scaleHint(scaleLimits(letterScale, ownScale))}.`}
+        </Text>
+        <SoftButton label="Sınırları değiştir" onPress={() => scaleSheet.show()} />
+      </View>
       {older ? (
         <Labelled label="Tekrar mı?">
           <ChipRow
@@ -143,6 +155,7 @@ function CourseForm({
         </Labelled>
       ) : null}
       <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onSave={save} />
+      <ScaleSheet sheet={scaleSheet} editing={{ courseId: item?.id, onSaved: () => changeScore(score) }} />
     </>
   );
 }

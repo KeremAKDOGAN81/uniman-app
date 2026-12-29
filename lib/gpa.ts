@@ -56,6 +56,19 @@ export function scaleLimits(id: LetterScaleId, ownScale: ScaleLimits | null): Sc
   return (LETTER_SCALE_PRESETS.find((preset) => preset.id === id) ?? LETTER_SCALE_PRESETS[0]).limits;
 }
 
+/** Seçili sınırların cümle içindeki adı: "Sıkı" ya da "okulunun". */
+export function scaleName(id: LetterScaleId, ownScale: ScaleLimits | null): string {
+  if (id === 'own' && ownScale) return 'okulunun';
+  return (LETTER_SCALE_PRESETS.find((preset) => preset.id === id) ?? LETTER_SCALE_PRESETS[0]).label;
+}
+
+/** Bu sınırlarla birebir aynı olan seçenek: hazırlardan biri ya da kullanıcının kendi okulu; yoksa null. */
+export function matchingScale(limits: ScaleLimits, ownScale: ScaleLimits | null): LetterScaleId | null {
+  const isSame = (other: ScaleLimits) => SCALE_LETTERS.every((letter) => other[letter] === limits[letter]);
+  const preset = LETTER_SCALE_PRESETS.find((item) => isSame(item.limits));
+  return preset?.id ?? (ownScale && isSame(ownScale) ? 'own' : null);
+}
+
 /** "AA en az 90, CC en az 70, DD en az 60"; okulda olmayan harf atlanır. */
 export function scaleHint(limits: ScaleLimits): string {
   return (['AA', 'CC', 'DD'] as const)

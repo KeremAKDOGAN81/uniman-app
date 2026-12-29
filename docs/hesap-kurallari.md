@@ -28,9 +28,13 @@ Kod: `lib/overallGpa.ts`. Testler: `genel-ortalama.test.mjs`.
 
 ## Harf notu sınırları
 
-Kod: `lib/gpa.ts`. Testler: `harf-araligi.test.mjs`.
+Kod: `lib/gpa.ts`, `lib/newLetters.ts`. Testler: `harf-araligi.test.mjs`, `harf-yenileme.test.mjs`.
 
-Üç hazır seçeneğin yanında "Kendi okulum" vardır. AA'dan FD'ye her harfin en düşük puanı yazılır, okulda olmayan harf boş bırakılır. Harflerin 4'lük karşılıkları değişmez. Sınırlar değişince daha önce kaydedilmiş harfler olduğu gibi kalır. 100'lük notu yazılmayan ders, 100'lük ortalamada harfinin aralığının ortasıyla sayılır.
+Üç hazır seçeneğin yanında "Kendi okulum" vardır. AA'dan FD'ye her harfin en düşük puanı yazılır, okulda olmayan harf boş bırakılır. Harflerin 4'lük karşılıkları değişmez. 100'lük notu yazılmayan ders, 100'lük ortalamada harfinin aralığının ortasıyla sayılır.
+
+Sınırlar Ayarlar'dan ya da not formundan değişir. 100'lük notu yazılmış derslerden harfi değişecek olan varsa "2 dersin harfi yeni sınırlara göre değişsin mi?" diye sorulur, arşivdeki dönemler de içindedir. "Kalsın" denirse harfler durur. Harfi elle seçilen dersin 100'lük notu olmadığı için harfi hiç değişmez.
+
+Sınırlar kayıtta ve yedekte harf adıyla durur: `{"AA":90,"BA":85,…}`. Eski sıralı liste de okunur.
 
 ## Tatiller ve dönem tarihleri
 
