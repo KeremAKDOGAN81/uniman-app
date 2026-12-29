@@ -29,7 +29,7 @@ import { buildDayLine, type DayLine } from '@/lib/dayLine';
 import type { RowDirection } from '@/lib/motion';
 import { followUpReminder } from '@/lib/reminderFollowUp';
 import { shareSchedule } from '@/lib/shareSchedule';
-import { WEEKDAYS, type RemindHours, type ScheduleItem, type Weekday } from '@/lib/types';
+import { WEEKDAYS, type RemindMinutes, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 function markerFor(line: DayLine, day: Weekday, label: string): LineMarker | null {
@@ -105,9 +105,9 @@ export default function ScheduleScreen() {
     if (params.ekle) show({ weekday: todayWeekday() ?? 'Pazartesi' });
   }, [params.ekle, show]);
 
-  const changeReminder = async (item: ScheduleItem, hours: RemindHours) => {
-    const { notifications } = await setClassReminder(item.id, hours);
-    if (hours > 0) void followUpReminder(notifications);
+  const changeReminder = async (item: ScheduleItem, minutes: RemindMinutes) => {
+    const { notifications } = await setClassReminder(item.id, minutes);
+    if (minutes > 0) void followUpReminder(notifications);
   };
 
   const rows = (name: Weekday, scale: number, startIndex: number) => (
@@ -123,8 +123,8 @@ export default function ScheduleScreen() {
           <ChipRow
             bleedLeft={false}
             options={CLASS_REMINDERS}
-            value={item.remindHours}
-            onChange={(hours) => void changeReminder(item, hours)}
+            value={item.remindMinutes}
+            onChange={(minutes) => void changeReminder(item, minutes)}
           />
           <Actions>
             <SoftButton label="Düzenle" onPress={() => show({ weekday: item.weekday, item })} />

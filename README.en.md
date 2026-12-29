@@ -28,7 +28,7 @@ It works offline. There is no account, and your records stay on your phone. The 
 ### Timetable
 
 - Shows one day or the whole week, weekends included.
-- Reminds you 1, 2 or 3 hours before a class. It can also list the day's classes in a notification at 07:30 every morning.
+- Reminds you 10, 15 or 30 minutes, or 1, 2 or 3 hours before a class. It can also list the day's classes, exams and homework in a notification at 07:30.
 - Sends no class reminders on Turkish public holidays or outside the term dates. You can add your school's own holidays.
 - Shares your week with a friend as text.
 

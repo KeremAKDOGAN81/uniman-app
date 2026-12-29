@@ -54,8 +54,8 @@ UniMan ders programını, notlarını, ortalamanı ve devamsızlığını tek uy
 PROGRAM
 • Derslerini günü, saati ve sınıfıyla ekle.
 • Günü ya da bütün haftayı gör.
-• Dersten 1, 2 veya 3 saat önce haber al.
-• İstersen her sabah 07.30'da günün derslerini bildirim olarak al.
+• Dersten 10, 15, 30 dakika ya da 1, 2, 3 saat önce haber al.
+• İstersen günün derslerini, sınavlarını ve ödevlerini 07.30'da bildirim olarak al.
 • Haftalık programını arkadaşına yazı olarak gönder.
 
 ORTALAMA VE FİNAL

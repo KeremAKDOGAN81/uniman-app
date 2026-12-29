@@ -28,7 +28,7 @@ UniMan üniversite öğrencileri için bir ders asistanı. Açınca günün ders
 ### Program
 
 - Günü ya da bütün haftayı gösterir. Hafta sonu dersleri de eklenir.
-- Dersten 1, 2 veya 3 saat önce haber verir. İstersen her sabah 07.30'da günün derslerini bildirir.
+- Dersten 10, 15, 30 dakika ya da 1, 2, 3 saat önce haber verir. İstersen 07.30'da günün derslerini, sınavlarını ve ödevlerini bildirir.
 - Resmî tatillerde ve dönem tarihlerinin dışında ders bildirimi göndermez. Okulunun tatillerini de ekleyebilirsin.
 - Haftalık programını arkadaşına yazı olarak gönderebilirsin.
 

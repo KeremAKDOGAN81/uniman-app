@@ -1,4 +1,4 @@
-import { WEEKDAYS, type ScheduleItem, type Weekday } from '@/lib/types';
+import { WEEKDAYS, type Weekday } from '@/lib/types';
 
 const ALL_DAYS: Weekday[] = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
@@ -189,26 +189,4 @@ export function formatCountdown(iso: string, now = new Date()): string {
   const diffMs = new Date(iso).getTime() - now.getTime();
   if (diffMs <= 0) return 'Zamanı geçti';
   return formatDurationMinutes(Math.floor(diffMs / 60000));
-}
-
-export function pickNowAndNext(
-  items: ScheduleItem[],
-  now = new Date()
-): { current: ScheduleItem | null; next: ScheduleItem | null } {
-  const nowMin = minutesOfDay(now);
-  const sorted = [...items].sort((a, b) => a.startTime.localeCompare(b.startTime));
-  const current =
-    sorted.find((item) => {
-      const start = minutesFromClock(item.startTime);
-      const end = minutesFromClock(item.endTime);
-      if (start === null) return false;
-      const finish = end === null || end <= start ? start + 50 : end;
-      return nowMin >= start && nowMin < finish;
-    }) ?? null;
-  const next =
-    sorted.find((item) => {
-      const start = minutesFromClock(item.startTime);
-      return start !== null && start > nowMin && item.id !== current?.id;
-    }) ?? null;
-  return { current, next };
 }

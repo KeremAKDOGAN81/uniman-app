@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { deleteRow, getSetting, initDb, insertRow, readData, updateRow } from '@/lib/database';
-import { rawAll, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
+import { copyNames, fillStorage, openCopies, rawAll, rawAllInCopy, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
 
 beforeEach(() => {
   process.env.TZ = 'Europe/Istanbul';
   resetDatabase();
 });
+
+/** Sürüm 4 ve öncesinde ders hatırlatması saatle yazılıyordu. */
+const HOURS_COLUMN = 'ALTER TABLE class_slots RENAME COLUMN remind_minutes TO remind_hours;';
 
 const dueAts = async () => (await readData()).reminders.map((item) => item.dueAt);
 
@@ -26,6 +29,7 @@ test('eski deneme sürümünün tabloları kalkar, ayarlar kalır', async () => 
 test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları kalkar', async () => {
   await initDb();
   rawExec(`DROP TABLE holidays;
+           ${HOURS_COLUMN}
            ALTER TABLE class_slots ADD COLUMN notification_id TEXT;
            ALTER TABLE tasks ADD COLUMN notification_id TEXT;
            INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, NULL, NULL);
@@ -35,7 +39,7 @@ test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları
            PRAGMA user_version = 1;`);
   await initDb();
   const { slots, reminders } = await readData();
-  assert.deepEqual(slots, [{ id: 1, courseId: 1, weekday: 'Çarşamba', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2 }]);
+  assert.deepEqual(slots, [{ id: 1, courseId: 1, weekday: 'Çarşamba', startTime: '09:00', endTime: '10:00', room: 'B-1', remindMinutes: 120 }]);
   assert.deepEqual(reminders, [{ id: 1, courseId: 1, title: 'Vize', kind: 'sinav', dueAt: '2027-01-25T10:00:00', leadHours: 24, done: false }]);
   for (const table of ['class_slots', 'tasks']) {
     assert.ok(!rawAll(`PRAGMA table_info(${table})`).some(({ name }) => name === 'notification_id'), table);
@@ -45,6 +49,7 @@ test('sürüm 1 tablolarındaki kayıtlar kalır, bildirim numarası sütunları
 test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () => {
   await initDb();
   rawExec(`DROP TABLE holidays;
+           ${HOURS_COLUMN}
            INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, '2026-09-21', NULL);
            INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
            INSERT INTO class_slots VALUES (1, 1, 3, '09:00', '10:00', 'B-1', 2);
@@ -52,7 +57,7 @@ test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () =
            PRAGMA user_version = 2;`);
   await initDb();
   const { terms, slots, holidays } = await readData();
-  assert.deepEqual([terms[0].startsOn, slots[0].remindHours, holidays], ['2026-09-21', 2, []]);
+  assert.deepEqual([terms[0].startsOn, slots[0].remindMinutes, holidays], ['2026-09-21', 120, []]);
   const holiday = { name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' };
   const id = await insertRow('holidays', holiday);
   assert.deepEqual((await readData()).holidays, [{ id, ...holiday }]);
@@ -60,6 +65,7 @@ test('sürüm 2 tablolarındaki kayıtlar kalır, tatil eklenebilir', async () =
 });
 
 const VERSION_3_ROWS = `
+  ${HOURS_COLUMN}
   INSERT INTO tasks VALUES (1, NULL, 'Vize', 'sinav', '2027-01-25T07:00:00.000Z', 24, 0), (2, NULL, 'Ödev', 'odev', '2027-01-26T20:59:00.000Z', 0, 1);
   INSERT INTO notes VALUES (1, NULL, 'Özet', '', '2027-01-25T07:00:00.000Z', 0, '');
   PRAGMA user_version = 3;`;
@@ -78,7 +84,7 @@ test('çevrilmiş zaman ikinci kez çevrilmez', async () => {
   await initDb();
   process.env.TZ = 'Europe/Warsaw';
   await initDb();
-  rawExec('PRAGMA user_version = 3');
+  rawExec(`${HOURS_COLUMN} PRAGMA user_version = 3;`);
   await initDb();
   assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
 });
@@ -95,9 +101,60 @@ test('yarıda kesilen geçiş kayıtları eski haliyle bırakır, sonraki açıl
   assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
 });
 
+test('sürüm 4 programındaki hatırlatma saatleri dakikaya çevrilir', async () => {
+  await initDb();
+  rawExec(`${HOURS_COLUMN}
+           INSERT INTO terms VALUES (1, '2026-2027 Güz', 20261, NULL, NULL);
+           INSERT INTO courses (id, term_id, name) VALUES (1, 1, 'Fizik');
+           INSERT INTO class_slots VALUES (1, 1, 1, '09:00', '10:00', '', 0), (2, 1, 2, '09:00', '10:00', '', 1), (3, 1, 3, '09:00', '10:00', '', 3);
+           PRAGMA user_version = 4;`);
+  await initDb();
+  await initDb();
+  assert.deepEqual((await readData()).slots.map((slot) => slot.remindMinutes), [0, 60, 180]);
+});
+
+const KOPYA = 'uniman-onceki.db';
+const kopyadaki = (sql) => rawAllInCopy(KOPYA, sql).map((row) => Object.values(row)[0]);
+
+test('tablolar güncellenmeden önce eski halinin kopyası alınır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  assert.deepEqual(kopyadaki('PRAGMA user_version'), [3]);
+  assert.deepEqual(kopyadaki('SELECT due_at FROM tasks'), ['2027-01-25T07:00:00.000Z', '2027-01-26T20:59:00.000Z']);
+  assert.equal(openCopies.size, 0);
+});
+
+test('sonraki güncellemede yalnız en son kopya kalır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  rawExec(`${HOURS_COLUMN} DELETE FROM tasks WHERE id = 1; PRAGMA user_version = 4;`);
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  assert.deepEqual(kopyadaki('PRAGMA user_version'), [4]);
+  assert.deepEqual(kopyadaki('SELECT due_at FROM tasks'), ['2027-01-26T23:59:00']);
+});
+
+test('yeni kurulumda ve tablolar değişmeyince kopya alınmaz', async () => {
+  await initDb();
+  await initDb();
+  assert.deepEqual(copyNames(), []);
+});
+
+test('yer yokluğundan kopya alınamasa da güncelleme yapılır', async () => {
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  fillStorage();
+  await initDb();
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+  assert.equal(openCopies.size, 0);
+});
+
 test('boş kurulum son sürümle açılır', async () => {
   await initDb();
-  assert.equal(rawAll('PRAGMA user_version')[0].user_version, 4);
+  assert.equal(rawAll('PRAGMA user_version')[0].user_version, 5);
   assert.deepEqual(await dueAts(), []);
 });
 
@@ -106,7 +163,7 @@ test('yazılan kayıt aynen okunur', async () => {
   const termId = await insertRow('terms', { name: '2026-2027 Güz', position: 20261, startsOn: null, endsOn: null });
   const course = { termId, name: 'Fizik', credits: 5, letter: null, score100: null, absenceLimit: 4, repeatsId: null };
   const courseId = await insertRow('courses', course);
-  const slot = { courseId, weekday: 'Pazar', startTime: '09:00', endTime: '10:00', room: 'B-1', remindHours: 2 };
+  const slot = { courseId, weekday: 'Pazar', startTime: '09:00', endTime: '10:00', room: 'B-1', remindMinutes: 120 };
   const slotId = await insertRow('slots', slot);
   const plan = { courseId, passing: 60, midtermScore: 70, midtermWeight: 40, extras: [{ score: 80, weight: 10 }] };
   await insertRow('finalPlans', plan);

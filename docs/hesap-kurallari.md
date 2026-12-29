@@ -36,12 +36,12 @@ Kod: `lib/gpa.ts`. Testler: `harf-araligi.test.mjs`.
 
 Kod: `lib/calendar.ts`. Testler: `tatiller.test.mjs`.
 
-- Dönemin ilk ders gününden önce, son ders gününden sonra ve tatilde ders bildirimi de sabah özeti de gelmez. Ana sayfa o gün dersleri değil, nedenini gösterir. Tarih yazılmadıysa dönem sınırsızdır.
-- Sınav ve ödev hatırlatmaları tatilden ve dönem tarihlerinden etkilenmez.
+- Dönemin ilk ders gününden önce, son ders gününden sonra ve tatilde ders bildirimi gelmez, sabah özeti ders saymaz. Ana sayfa o gün dersleri değil, nedenini gösterir. Tarih yazılmadıysa dönem sınırsızdır.
+- Sınav ve ödev hatırlatmaları tatilden ve dönem tarihlerinden etkilenmez. Sabah özeti de o günün sınavını ve ödevini tatilde ve dönem dışında söyler.
+- Dersi, sınavı ve ödevi olmayan günde sabah özeti gelmez.
 - Resmî tatiller hazır gelir, silinemez. 28 Ekim'de ve bayram arifelerinde yalnızca 13.00 ve sonrasında başlayan dersler yapılmaz sayılır.
 - Dini bayramların günü her yıl değiştiği için listeye elle eklenir. Şu an 2029 sonuna kadar var. **2030 için `RELIGIOUS` listesine ekleme yapılmalı.**
-- Yarım günde sabah dersi yoksa sabah özeti de gelmez.
-- Uygulama hiç açılmazsa ders bildirimleri 28, sabah özeti 14 gün daha gelir. Tatiller ve dönem dışı bu günlerden sayılmaz: iki haftalık tatilden dönünce ya da dönem aylar sonra başlayınca ilk gün yine haber gelir. En çok 200 gün ileriye bakılır.
+- Uygulama hiç açılmazsa ders bildirimleri 28 gün daha, sabah özeti 14 kez daha gelir. Tatiller ve dönem dışı bunlardan sayılmaz: iki haftalık tatilden dönünce ya da dönem aylar sonra başlayınca ilk gün yine haber gelir. En çok 200 gün ileriye bakılır.
 
 ## Devamsızlık hakkı
 

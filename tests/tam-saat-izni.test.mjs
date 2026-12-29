@@ -28,7 +28,7 @@ beforeEach(async () => {
   useAsk.setState({ queue: [] });
   setExactAnswer(false);
   await newPhone();
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
 });
 
 test('ilk hatırlatmada bir kez sorulur, "Şimdi değil" deyince bir daha sorulmaz', async () => {

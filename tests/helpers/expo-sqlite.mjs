@@ -1,4 +1,7 @@
-import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { backup, DatabaseSync } from 'node:sqlite';
 
 // Telefonda bağ denetimi kapalı başlar, Node'da açık; açan satır kaybolursa testler fark etsin.
 const open = () => new DatabaseSync(':memory:', { enableForeignKeyConstraints: false });
@@ -6,6 +9,9 @@ const open = () => new DatabaseSync(':memory:', { enableForeignKeyConstraints: f
 let connection = open();
 export function resetDatabase() {
   connection = open();
+  copies.clear();
+  openCopies.clear();
+  full = false;
 }
 export function rawExec(sql) {
   connection.exec(sql);
@@ -42,3 +48,32 @@ const database = {
   },
 };
 export const openDatabaseSync = () => database;
+
+/** Uygulamanın ana dosyasının yanında açtığı veritabanları: ad → dosya. */
+const copies = new Map();
+/** Kapatılmamış olanlar. */
+export const openCopies = new Set();
+let full = false;
+/** Telefonda yer kalmadı. */
+export function fillStorage() {
+  full = true;
+}
+export async function openDatabaseAsync(name) {
+  if (!copies.has(name)) copies.set(name, join(mkdtempSync(join(tmpdir(), 'uniman-kopya-')), name));
+  openCopies.add(name);
+  return { name, closeAsync: async () => void openCopies.delete(name) };
+}
+export async function backupDatabaseAsync({ sourceDatabase, destDatabase }) {
+  if (sourceDatabase !== database || !openCopies.has(destDatabase.name)) throw new Error('Veritabanı açık değil');
+  if (full) throw new Error('Yer kalmadı');
+  await backup(connection, copies.get(destDatabase.name));
+}
+export const copyNames = () => [...copies.keys()];
+export function rawAllInCopy(name, sql) {
+  const copy = new DatabaseSync(copies.get(name), { readOnly: true });
+  try {
+    return copy.prepare(sql).all();
+  } finally {
+    copy.close();
+  }
+}

@@ -36,9 +36,9 @@ import {
 import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import { dayFromNow, toLocalDateTime } from '@/lib/dates';
-import { planNotifications } from '@/lib/notificationPlan';
+import { planNotifications, type ChannelId } from '@/lib/notificationPlan';
 import { relinkRepeats } from '@/lib/overallGpa';
-import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
+import { hasExactTime, mutedChannels, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
 import { sweepTemporaryFiles } from '@/lib/temporaryFiles';
@@ -53,7 +53,7 @@ import type {
   Holiday,
   Note,
   Reminder,
-  RemindHours,
+  RemindMinutes,
   Term,
   ThemeName,
   UserProfile,
@@ -64,8 +64,12 @@ export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
 export type HolidayInput = Omit<Holiday, 'id'>;
 export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
-/** `notifications`: kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`. */
-type Saved = { notifications: SyncResult };
+/**
+ * Kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`.
+ * Kanal adıysa bildirim kuruldu ama kullanıcı o türü telefondan kapattığı için görünmeyecek.
+ */
+export type SavedNotifications = SyncResult | ChannelId;
+type Saved = { notifications: SavedNotifications };
 
 type AppState = AppData & {
   ready: boolean;
@@ -78,6 +82,8 @@ type AppState = AppData & {
   morningSummaryEnabled: boolean;
   /** Telefon bildirimleri tam saatinde göstermeye izin veriyor. */
   exactTime: boolean;
+  /** Kullanıcının telefonun bildirim ayarından kapattığı türler. */
+  mutedChannels: ChannelId[];
   letterScale: LetterScaleId;
   calc: CalcSettings;
   backupPlan: BackupPlan;
@@ -116,7 +122,7 @@ type AppState = AppData & {
   addScheduleItem: (input: SlotInput) => Promise<Saved>;
   updateScheduleItem: (id: number, input: SlotInput) => Promise<Saved>;
   removeScheduleItem: (id: number) => Promise<void>;
-  setClassReminder: (id: number, hours: RemindHours) => Promise<Saved>;
+  setClassReminder: (id: number, minutes: RemindMinutes) => Promise<Saved>;
   /** `missedOn` null ise tarihsiz yazılır. */
   addAbsence: (courseId: number, missedOn: string | null) => Promise<'ok' | 'duplicate'>;
   removeAbsence: (id: number) => Promise<void>;
@@ -124,6 +130,7 @@ type AppState = AppData & {
   saveFinalPlan: (plan: FinalPlan) => Promise<void>;
   removeFinalPlan: (courseId: number) => Promise<void>;
   addReminder: (input: ReminderInput) => Promise<Saved>;
+  /** Zamanı ileri bir güne ya da saate alınan yapılmış iş yeniden açılır. */
   updateReminder: (id: number, input: ReminderInput) => Promise<Saved>;
   toggleReminder: (id: number) => Promise<void>;
   removeReminder: (id: number) => Promise<void>;
@@ -262,8 +269,8 @@ export const useAppStore = create<AppState>((set, get) => {
   const refreshNotifications = async ({ mayAsk, renew = false }: { mayAsk: boolean; renew?: boolean }): Promise<SyncResult> => {
     const { slots, courses, terms, holidays, activeTermId, reminders, morningSummaryEnabled } = get();
     try {
-      const exact = await hasExactTime();
-      if (exact !== get().exactTime) set({ exactTime: exact });
+      const [exact, muted] = await Promise.all([hasExactTime(), mutedChannels()]);
+      set({ exactTime: exact, mutedChannels: muted });
       const plan = planNotifications({
         schedule: scheduleOf(slots, courses, activeTermId),
         calendar: calendarOf(terms, activeTermId, holidays),
@@ -277,20 +284,23 @@ export const useAppStore = create<AppState>((set, get) => {
     }
   };
 
+  const orMuted = (result: SyncResult, channel: ChannelId): SavedNotifications =>
+    result === 'ok' && get().mutedChannels.includes(channel) ? channel : result;
+
   const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
 
   const afterSlotSaved = async (id: number): Promise<Saved> => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
     const slot = slotById(id);
-    return { notifications: !slot || slot.remindHours === 0 || isArchived(slot.courseId) ? 'ok' : notifications };
+    return { notifications: !slot || slot.remindMinutes === 0 || isArchived(slot.courseId) ? 'ok' : orMuted(notifications, 'uniman-ders') };
   };
 
   const afterReminderSaved = async (id: number): Promise<Saved> => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
     const reminder = get().reminders.find((item) => item.id === id);
-    return { notifications: !reminder || reminder.done ? 'ok' : notifications };
+    return { notifications: !reminder || reminder.done ? 'ok' : orMuted(notifications, 'uniman-is') };
   };
 
   const afterHolidaysChanged = async () => {
@@ -330,6 +340,7 @@ export const useAppStore = create<AppState>((set, get) => {
     activeTermId: 0,
     morningSummaryEnabled: true,
     exactTime: true,
+    mutedChannels: [],
     letterScale: 'yok',
     calc: DEFAULT_CALC,
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
@@ -537,9 +548,9 @@ export const useAppStore = create<AppState>((set, get) => {
         await refreshNotifications({ mayAsk: false });
       }),
 
-    setClassReminder: (id, hours) =>
+    setClassReminder: (id, minutes) =>
       inOrder(async () => {
-        await updateRow('slots', id, { remindHours: hours });
+        await updateRow('slots', id, { remindMinutes: minutes });
         return afterSlotSaved(id);
       }),
 
@@ -579,7 +590,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
     updateReminder: (id, { dueAt, ...input }) =>
       inOrder(async () => {
-        await updateRow('reminders', id, { ...input, dueAt: toLocalDateTime(dueAt) });
+        const saved = get().reminders.find((item) => item.id === id);
+        const next = toLocalDateTime(dueAt);
+        // Yapılmış iş ileri bir zamana alındıysa yeniden yapılacak demektir. Form saniyeyi saklamaz, ona bakılmaz.
+        const moved = saved?.dueAt.slice(0, 16) !== next.slice(0, 16) && dueAt.getTime() > Date.now();
+        await updateRow('reminders', id, { ...input, dueAt: next, ...(moved ? { done: false } : {}) });
         return afterReminderSaved(id);
       }),
 

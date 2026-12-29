@@ -1,91 +1,57 @@
-import { classDays, classesOn, dayNote, type Calendar } from '@/lib/calendar';
-import { formatDurationMinutes, minutesFromClock, pickNowAndNext, todayWeekday } from '@/lib/dates';
+import { classesOn, LOOK_AHEAD_DAYS, type Calendar } from '@/lib/calendar';
+import { toLocalDateTime } from '@/lib/dates';
 import { findNextExam } from '@/lib/homeInsights';
 import type { Reminder, ScheduleItem } from '@/lib/types';
 
-export type MorningSummary = {
-  title: string;
-  body: string;
-  classCount: number;
-  firstClassTime: string | null;
-};
+type MorningSummary = { at: Date; title: string; body: string };
 
 const SUMMARY_HOUR = 7;
 const SUMMARY_MINUTE = 30;
 
-/** Önümüzdeki sabahların özetleri; her biri geleceği günün programına göre yazılır. Tatilde ve dönem dışında özet yok. */
+/**
+ * Önümüzdeki en çok `count` sabahın özeti; her biri geleceği güne göre yazılır.
+ * Dersi, sınavı ve ödevi olmayan günde özet yok. Tatil ve dönem dışı dersleri kaldırır, sınavı ve ödevi kaldırmaz.
+ */
 export function upcomingMorningSummaries(
   schedule: ScheduleItem[],
   calendar: Calendar,
   reminders: Reminder[],
-  days: number,
+  count: number,
   now = new Date()
-): { at: Date; title: string; body: string }[] {
-  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate(), SUMMARY_HOUR, SUMMARY_MINUTE);
-  if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 1);
-  return classDays(first, calendar, days).flatMap((day) => {
-    const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), SUMMARY_HOUR, SUMMARY_MINUTE);
-    const classes = classesOn(day, schedule, calendar);
-    // Yarım günde sabah dersi yoksa o gün de tatil sayılır.
-    if (classes.length === 0 && dayNote(day, calendar)) return [];
-    const { title, body } = buildMorningSummary(classes, reminders, at);
-    return [{ at, title, body }];
-  });
+): MorningSummary[] {
+  const summaries: MorningSummary[] = [];
+  for (let offset = 0; offset <= LOOK_AHEAD_DAYS && summaries.length < count; offset++) {
+    const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, SUMMARY_HOUR, SUMMARY_MINUTE);
+    if (at <= now) continue;
+    const summary = morningSummary(classesOn(at, schedule, calendar), reminders, at);
+    if (summary) summaries.push(summary);
+  }
+  return summaries;
 }
 
-export function buildMorningSummary(
-  schedule: ScheduleItem[],
-  reminders: Reminder[],
-  now = new Date()
-): MorningSummary {
-  const today = todayWeekday(now);
-  if (!today) {
-    return {
-      title: 'Hafta sonu',
-      body: 'Bugün ders yok. Dinlen veya haftaya hazırlan.',
-      classCount: 0,
-      firstClassTime: null,
-    };
-  }
+function morningSummary(classes: ScheduleItem[], reminders: Reminder[], at: Date): MorningSummary | null {
+  const from = toLocalDateTime(at);
+  const today = reminders
+    .filter(({ done, dueAt }) => !done && dueAt.slice(0, 10) === from.slice(0, 10) && dueAt >= from)
+    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+  const exams = today.filter(({ kind }) => kind === 'sinav');
+  const homework = today.filter(({ kind }) => kind === 'odev');
+  const counts = [
+    exams.length > 0 && `${exams.length} sınav`,
+    homework.length > 0 && `${homework.length} ödev`,
+    classes.length > 0 && `${classes.length} ders`,
+  ].filter(Boolean);
+  if (counts.length === 0) return null;
 
-  const todays = schedule
-    .filter((item) => item.weekday === today)
-    .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const clock = ({ dueAt }: Reminder) => dueAt.slice(11, 16);
+  const parts = [
+    ...exams.map((item) => `Sınav: ${item.title} saat ${clock(item)}.`),
+    ...homework.map((item) => `Ödev: ${item.title} saat ${clock(item)}.`),
+  ];
+  const [first] = [...classes].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  if (first) parts.push(`Bugün ${classes.length} dersin var. İlk ders: ${first.title} saat ${first.startTime}.`);
+  const next = exams.length === 0 && findNextExam(reminders, at);
+  if (next) parts.push(`Sıradaki sınav: ${next.title} (${next.countdown}).`);
 
-  if (todays.length === 0) {
-    return {
-      title: 'Bugün ders yok',
-      body: 'Programa ders ekleyerek sabah özetini zenginleştirebilirsin.',
-      classCount: 0,
-      firstClassTime: null,
-    };
-  }
-
-  const { current, next } = pickNowAndNext(todays, now);
-  const exam = findNextExam(reminders, now);
-
-  const parts: string[] = [`Bugün ${todays.length} dersin var.`];
-  if (current) {
-    const left = minutesFromClock(current.endTime);
-    const nowMin = now.getHours() * 60 + now.getMinutes();
-    const start = minutesFromClock(current.startTime);
-    if (start !== null && left !== null && left > start) {
-      parts.push(`Şu an: ${current.title} (${formatDurationMinutes(left - nowMin)} kaldı).`);
-    } else {
-      parts.push(`Şu an: ${current.title}.`);
-    }
-  } else if (next) {
-    parts.push(`İlk ders: ${next.title} saat ${next.startTime}.`);
-  }
-
-  if (exam) {
-    parts.push(`Sıradaki sınav: ${exam.title} (${exam.countdown}).`);
-  }
-
-  return {
-    title: `Günaydın — ${todays.length} ders`,
-    body: parts.join(' '),
-    classCount: todays.length,
-    firstClassTime: todays[0]?.startTime ?? null,
-  };
+  return { at, title: `Günaydın — ${counts.join(', ')}`, body: parts.join(' ') };
 }

@@ -11,7 +11,7 @@ import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoic
 import { minutesFromClock, padTime } from '@/lib/dates';
 import { followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
-import { WEEKDAYS, type RemindHours, type ScheduleItem, type Weekday } from '@/lib/types';
+import { WEEKDAYS, type RemindMinutes, type ScheduleItem, type Weekday } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 /** Yeni ders için gün, düzenleme için kayıt. */
@@ -52,7 +52,7 @@ function ClassForm({
   const [startTime, setStartTime] = useState(item?.startTime ?? '09:00');
   const [endTime, setEndTime] = useState(item?.endTime ?? '09:50');
   const [room, setRoom] = useState(item?.room ?? '');
-  const [remindHours, setRemindHours] = useState<RemindHours>(item?.remindHours ?? 0);
+  const [remindMinutes, setRemindMinutes] = useState<RemindMinutes>(item?.remindMinutes ?? 0);
 
   const moveStart = (next: string) => {
     const from = minutesFromClock(startTime);
@@ -92,14 +92,14 @@ function ClassForm({
       startTime: padTime(startTime),
       endTime: padTime(endTime),
       room: room.trim(),
-      remindHours,
+      remindMinutes,
     };
     const { notifications } = item ? await updateScheduleItem(item.id, input) : await addScheduleItem(input);
     toast(item ? 'Ders saati güncellendi' : 'Ders eklendi');
     onSaved(day);
     close(() => {
       offerRepeat(courseId, repeats);
-      if (remindHours > 0) void followUpReminder(notifications);
+      if (remindMinutes > 0) void followUpReminder(notifications);
     });
   };
 
@@ -117,7 +117,7 @@ function ClassForm({
       />
       <Field label="Sınıf (isteğe bağlı)" value={room} onChangeText={setRoom} placeholder="B-204" />
       <Labelled label="Hatırlatma">
-        <ChipRow options={CLASS_REMINDERS} value={remindHours} onChange={setRemindHours} />
+        <ChipRow options={CLASS_REMINDERS} value={remindMinutes} onChange={setRemindMinutes} />
       </Labelled>
       <SaveButton label={item ? 'Değişiklikleri kaydet' : 'Dersi ekle'} onSave={save} />
     </>

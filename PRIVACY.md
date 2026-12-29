@@ -1,6 +1,6 @@
 # UniMan gizlilik politikası
 
-Son güncelleme: 28 Aralık 2026
+Son güncelleme: 29 Aralık 2026
 
 UniMan bir üniversite asistanı uygulamasıdır. Hesap açmaz, sunucuya veri göndermez. Uygulamayı Kerem Akdoğan geliştirir.
 
@@ -40,7 +40,7 @@ Uygulama verileri cihazınızın bulut yedeğine (Android’de Google hesabı, i
 
 ## Verileri silme
 
-Kayıtlarınız siz silene kadar cihazınızda kalır. Derslerinizi, notlarınızı ve öteki kayıtlarınızı uygulamanın içinden silebilirsiniz. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Yedek paylaşırken, geri yüklerken ve fotoğraf eklerken oluşan geçici kopyalar, bir gün geçtikten sonra uygulama yeniden başladığında silinir. Uygulamayı kaldırınca hepsi silinir. Seçtiğiniz klasördeki yedek dosyaları kalır, istemiyorsanız onları kendiniz silebilirsiniz.
+Kayıtlarınız siz silene kadar cihazınızda kalır. Derslerinizi, notlarınızı ve öteki kayıtlarınızı uygulamanın içinden silebilirsiniz. Ad, soyad ve bölüm değiştirilebilir ama boş bırakılamaz. Yedek paylaşırken, geri yüklerken ve fotoğraf eklerken oluşan geçici kopyalar, bir gün geçtikten sonra uygulama yeniden başladığında silinir. Kayıtların saklanma biçimini değiştiren bir güncellemeden önce uygulama, kayıtlarınızın o anki halini cihazınızda ayrıca saklar; bu kopya sonraki böyle güncellemede yenisiyle değişir. Sildiğiniz bir kayıt o zamana kadar bu kopyada kalabilir. Uygulamayı kaldırınca hepsi silinir. Seçtiğiniz klasördeki yedek dosyaları kalır, istemiyorsanız onları kendiniz silebilirsiniz.
 
 ## Çocuklar
 

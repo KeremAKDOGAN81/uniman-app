@@ -38,7 +38,7 @@ for (const [season, now, exam] of [
 }
 
 test('ülke değişip uygulama öne gelince bildirimler yeni saate kurulur', async () => {
-  await addClass('Perşembe', 'Kimya', '14:00', '15:00', { remindHours: 1 });
+  await addClass('Perşembe', 'Kimya', '14:00', '15:00', { remindMinutes: 60 });
   await sinavEkle('2027-01-14T10:00:00');
   goTo(TURKIYE);
   assert.equal(deliveredAt('2027-01-14T10:00:00').length, 0, 'öne gelmeden eski ülkenin saatinde');

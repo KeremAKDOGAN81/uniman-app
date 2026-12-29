@@ -131,7 +131,7 @@ CREATE TABLE class_slots (
   start_time TEXT NOT NULL,
   end_time TEXT NOT NULL,
   room TEXT NOT NULL DEFAULT '',
-  remind_hours INTEGER NOT NULL DEFAULT 0
+  remind_minutes INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE absences (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
