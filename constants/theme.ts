@@ -1,4 +1,4 @@
-export type ThemeName = 'light' | 'dark';
+import type { ThemeChoice, ThemeName } from '@/lib/types';
 
 export type ThemeColors = {
   bg: string;
@@ -16,6 +16,12 @@ export type ThemeColors = {
   warning: string;
   danger: string;
 };
+
+/** `phone`: telefonun kendi teması; söylemiyorsa açık. */
+export function themeFor(choice: ThemeChoice, phone: string | null | undefined): ThemeName {
+  if (choice !== 'system') return choice;
+  return phone === 'dark' ? 'dark' : 'light';
+}
 
 /** Gün çizgisi: beyaz zemin, tek vurgu yeşil. Kurallar docs/tasarim-dili.md dosyasında. */
 export const palettes: Record<ThemeName, ThemeColors> = {

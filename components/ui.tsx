@@ -21,17 +21,16 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { SheetFormContext } from '@/components/sheetForm';
 import { palettes, type ThemeColors } from '@/constants/theme';
 import { type } from '@/constants/typography';
+import { useTheme } from '@/hooks/useTheme';
 import { hapticSelect } from '@/lib/haptics';
 import { glide } from '@/lib/motion';
-import { useAppStore } from '@/store/useAppStore';
 
 export const PAGE_PADDING = 20;
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export function useColors(): ThemeColors {
-  const theme = useAppStore((state) => state.theme);
-  return palettes[theme];
+  return palettes[useTheme()];
 }
 
 /** Bütün dokunulabilir parçaların ortak davranışı: titreşim, basınca solma, erişilebilirlik. */

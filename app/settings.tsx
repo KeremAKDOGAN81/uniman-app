@@ -22,10 +22,11 @@ import { ensureNotificationPermission } from '@/lib/notifications';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
 import { openExactTime } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
-import type { ThemeName } from '@/lib/types';
+import type { ThemeChoice } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-const THEMES: Option<ThemeName>[] = [
+const THEMES: Option<ThemeChoice>[] = [
+  { key: 'system', label: 'Telefonla aynı' },
   { key: 'light', label: 'Açık' },
   { key: 'dark', label: 'Koyu' },
 ];

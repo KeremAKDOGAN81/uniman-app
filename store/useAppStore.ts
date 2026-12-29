@@ -55,7 +55,7 @@ import type {
   Reminder,
   RemindHours,
   Term,
-  ThemeName,
+  ThemeChoice,
   UserProfile,
 } from '@/lib/types';
 
@@ -69,7 +69,7 @@ type Saved = { notifications: SyncResult };
 
 type AppState = AppData & {
   ready: boolean;
-  theme: ThemeName;
+  theme: ThemeChoice;
   onboardingDone: boolean;
   introDone: boolean;
   profile: UserProfile | null;
@@ -90,8 +90,7 @@ type AppState = AppData & {
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
-  setTheme: (theme: ThemeName) => Promise<void>;
-  toggleTheme: () => Promise<void>;
+  setTheme: (theme: ThemeChoice) => Promise<void>;
   completeIntro: () => Promise<void>;
   resetIntro: () => Promise<void>;
   saveProfile: (input: UserProfile) => Promise<void>;
@@ -325,7 +324,7 @@ export const useAppStore = create<AppState>((set, get) => {
   return {
     ...NO_DATA,
     ready: false,
-    theme: 'light',
+    theme: 'system',
     onboardingDone: false,
     introDone: false,
     profile: null,
@@ -398,8 +397,6 @@ export const useAppStore = create<AppState>((set, get) => {
         await setSetting('theme', theme);
         set({ theme });
       }),
-
-    toggleTheme: () => get().setTheme(get().theme === 'light' ? 'dark' : 'light'),
 
     completeIntro: () =>
       inOrder(async () => {

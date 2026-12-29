@@ -1,5 +1,11 @@
 export type ThemeName = 'light' | 'dark';
 
+/** `system`: telefonla aynı. */
+export type ThemeChoice = 'system' | ThemeName;
+
+export const isThemeChoice = (value: unknown): value is ThemeChoice =>
+  value === 'system' || value === 'light' || value === 'dark';
+
 export const LETTER_GRADES = ['AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF'] as const;
 export type LetterGrade = (typeof LETTER_GRADES)[number];
 
