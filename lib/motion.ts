@@ -1,6 +1,5 @@
 import {
   Easing,
-  FadeIn,
   FadeInDown,
   FadeInUp,
   FadeOut,
@@ -18,9 +17,22 @@ export const settle = { duration: 320, easing: out };
 /** Satırın yer ve boy değişimi. */
 export const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
 export const rowExit = FadeOut.duration(130);
-export const revealed = FadeIn.duration(220).delay(140);
-/** İşaretin varmasını beklemiş yazı; yeri hazır olduğu için gecikmeden belirir. */
-export const revealedOnArrival = FadeIn.duration(220);
+/** Satır açılınca altından çıkan işlemler. */
+export const revealed = FadeInDown.duration(300)
+  .delay(90)
+  .easing(out)
+  .withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
+
+/** Tanıtımda varılan durağın başlığı büyürken; başta yavaş, yoksa yazı birden büyümüş görünüyor. */
+export const grow = { duration: 560, easing: Easing.bezier(0.45, 0, 0.2, 1) };
+/** İşaret uzaktan gelip durunca çevresinde açılan halka. */
+export const ripple = { duration: 560, easing: out };
+/** Basılan düğmenin çökmesi. */
+export const sink = { duration: 130, easing: out };
+/** Seçilince renk değiştiren parçalar; `usePlay` ile verilir. */
+export const recolor = { transitionProperty: ['backgroundColor', 'borderColor', 'color'], transitionDuration: 200 };
+/** Kullanılan hak dolarken; `usePlay` ile verilir. */
+export const fillUp = { transitionProperty: ['width', 'backgroundColor'], transitionDuration: 380 };
 
 const play = <T>(transition: T): T | undefined => transition;
 const skip = <T>(_transition: T): T | undefined => undefined;

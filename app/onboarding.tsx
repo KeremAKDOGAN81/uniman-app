@@ -2,17 +2,15 @@ import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { ProfileFields } from '@/components/forms/ProfileFields';
-import { LineItem } from '@/components/line/DayRows';
-import { CONTENT_X, LineBoard, LineRow } from '@/components/line/LineBoard';
+import { IntroIcon, IntroStop } from '@/components/line/IntroStop';
+import { LineBoard, LineRow } from '@/components/line/LineBoard';
 import { PAGE_PADDING, PrimaryButton, TextButton, useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { cleanProfile } from '@/lib/cleanProfile';
 import { arriveAt, firstStop, headFor, isLit, isOpen } from '@/lib/introStops';
-import { revealedOnArrival, usePlay } from '@/lib/motion';
 import { ensureNotificationPermission } from '@/lib/notifications';
 import { emptyProfile } from '@/lib/profile';
 import { useAppStore } from '@/store/useAppStore';
@@ -64,7 +62,6 @@ export default function OnboardingScreen() {
 /** Tanıtım adımları çizginin durakları; önce işaret gider, durak işaret varınca açılır. */
 function Intro({ onDone }: { onDone: () => void }) {
   const c = useColors();
-  const play = usePlay();
   const [at, setAt] = useState(firstStop);
   // Yoldayken son durağın düğmesi çıkmaz; art arda dokunan kişiye okumadan izin sorulmasın.
   const last = isOpen(at, STEPS.length - 1);
@@ -76,7 +73,11 @@ function Intro({ onDone }: { onDone: () => void }) {
     if (last) list.current?.scrollToEnd({ animated: !reduced });
   };
 
-  const go = (stop: number) => setAt((now) => headFor(now, stop));
+  const arrived = useSharedValue<string | null>(STEPS[firstStop.stop].id);
+  const go = (stop: number) => {
+    if (stop !== at.stop) arrived.value = null;
+    setAt((now) => headFor(now, stop));
+  };
   const next = async () => {
     if (!last) {
       go(Math.min(at.stop + 1, STEPS.length - 1));
@@ -102,12 +103,12 @@ function Intro({ onDone }: { onDone: () => void }) {
         <LineBoard
           marker={{ from: STEPS[at.stop].id }}
           fill={{ from: STEPS[0].id }}
+          arrived={arrived}
           onArrive={(id) => setAt((now) => arriveAt(now, STEPS.findIndex((item) => item.id === id)))}>
           {STEPS.map((item, index) => {
             const open = isOpen(at, index);
             const lit = isLit(at, index);
             const here = index === at.stop;
-            const going = here && !open;
             return (
               <LineRow
                 key={item.id}
@@ -116,31 +117,16 @@ function Intro({ onDone }: { onDone: () => void }) {
                 height={here ? 150 : 64}
                 line={index < STEPS.length - 1}
                 index={index}>
-                <View style={styles.icon}>
-                  <Ionicons name={item.icon} size={24} color={lit ? c.accent : c.muted} />
-                </View>
-                {/* Yoldayken açık hâli saydam durur: yeri tam ayrılır, varınca alttaki satırlar kaymaz. */}
-                <View collapsable={false} style={{ opacity: going ? 0 : 1 }}>
-                  <LineItem
-                    title={item.title}
-                    size={here ? 'lead' : 'item'}
-                    faded={!open}
-                    onPress={() => go(index)}
-                  />
-                  {here ? (
-                    <Animated.View
-                      key={open ? 'acik' : 'yolda'}
-                      entering={open ? play(revealedOnArrival) : undefined}
-                      style={{ paddingBottom: 30, marginTop: -4 }}>
-                      <Text style={[type.body, { color: c.muted }]}>{item.body}</Text>
-                    </Animated.View>
-                  ) : null}
-                </View>
-                {going ? (
-                  <View pointerEvents="none" style={styles.going}>
-                    <LineItem title={item.title} faded />
-                  </View>
-                ) : null}
+                <IntroIcon id={item.id} arrived={arrived} name={item.icon} lit={lit} />
+                <IntroStop
+                  id={item.id}
+                  arrived={arrived}
+                  title={item.title}
+                  body={item.body}
+                  here={here}
+                  open={open}
+                  onPress={() => go(index)}
+                />
               </LineRow>
             );
           })}
@@ -198,7 +184,4 @@ function Profile() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: PAGE_PADDING, paddingTop: 12, paddingBottom: 34 },
-  // Satırın solunda, çizgiyle kenar arasında durur.
-  icon: { position: 'absolute', left: 30, top: -1 },
-  going: { position: 'absolute', left: CONTENT_X, right: PAGE_PADDING, top: 0 },
 });

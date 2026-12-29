@@ -9,18 +9,20 @@ import {
   type ReactNode,
 } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useFocusEffect } from 'expo-router';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { glide, rowEnter, rowExit, rowLayout, settle, usePlay, type RowDirection } from '@/lib/motion';
+import { glide, recolor, ripple, rowEnter, rowExit, rowLayout, settle, usePlay, type RowDirection } from '@/lib/motion';
 
 const LINE_X = 79;
 export const CONTENT_X = 100;
 /** Çizgi, satırın ilk yazı satırının ortasından geçer. */
 const LINE_TOP = 11;
+/** İşaret bundan uzağa giderse durunca halkası açılır; dakika başı ilerlerken açılmaz. */
+const LONG_WAY = 24;
 /** İşaretin yazısı bu kadar yakındaki satırın sol yazısını gizler. */
 const LABEL_ROOM = 19;
 
@@ -42,6 +44,7 @@ let lastScreenY: number | null = null;
 export function LineBoard({
   marker,
   fill,
+  arrived,
   onArrive,
   children,
   style,
@@ -49,6 +52,8 @@ export function LineBoard({
   marker?: LineMarker | null;
   /** Dolu kısım: `from` satırından işarete ya da işaretten `to` satırına kadar. */
   fill?: { from: string } | { to: string };
+  /** İşaret durunca durduğu satırı alır; varışla başlayan hareket bunu izlerse hiç beklemez. */
+  arrived?: SharedValue<string | null>;
   /** İşaret durunca, durduğu satırla çağrılır; yolda başka yere yönelirse çağrılmaz. */
   onArrive?: (id: string) => void;
   children: ReactNode;
@@ -65,6 +70,7 @@ export function LineBoard({
   const y = useSharedValue(0);
   const edge = useSharedValue(0);
   const shown = useSharedValue(0);
+  const ring = useSharedValue(1);
 
   const place = useCallback(() => {
     const { marker: m, fill: f, onArrive: arrive } = latest.current;
@@ -90,13 +96,21 @@ export function LineBoard({
     setCovered(near);
 
     const id = m.from;
-    const slide = () =>
-      withTiming(target, glide, (finished) => {
-        if (finished && arrive) scheduleOnRN(arrive, id);
+    const slide = (start: number) => {
+      const far = Math.abs(target - start) > LONG_WAY;
+      return withTiming(target, glide, (finished) => {
+        if (!finished) return;
+        if (far) {
+          ring.value = 0;
+          ring.value = withTiming(1, ripple);
+        }
+        if (arrived) arrived.value = id;
+        if (arrive) scheduleOnRN(arrive, id);
       });
+    };
 
     if (!arriving.current) {
-      y.value = slide();
+      y.value = slide(y.value);
       edge.value = withTiming(edgeY, glide);
       shown.value = withTiming(1, settle);
       if (boardTop.current !== null) lastScreenY = boardTop.current + target;
@@ -106,12 +120,13 @@ export function LineBoard({
       arriving.current = false;
       boardTop.current = top;
       edge.value = edgeY;
-      y.value = lastScreenY === null ? target : lastScreenY - top;
-      y.value = slide();
+      const start = lastScreenY === null ? target : lastScreenY - top;
+      y.value = start;
+      y.value = slide(start);
       shown.value = lastScreenY === null ? withTiming(1, settle) : 1;
       lastScreenY = top + target;
     });
-  }, [edge, shown, y]);
+  }, [arrived, edge, ring, shown, y]);
 
   const schedule = useCallback(() => {
     if (frame.current !== null) return;
@@ -157,6 +172,10 @@ export function LineBoard({
   const markerStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: y.value }, { scale: shown.value }],
   }));
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.32 * (1 - ring.value),
+    transform: [{ scale: 1 + 1.5 * ring.value }],
+  }));
   const fillStyle = useAnimatedStyle(() => ({
     opacity: shown.value,
     top: fillsDown ? edge.value : y.value,
@@ -173,6 +192,7 @@ export function LineBoard({
         />
       ) : null}
       <Animated.View pointerEvents="none" style={[styles.marker, markerStyle]}>
+        <Animated.View style={[styles.ripple, { backgroundColor: c.accent }, ringStyle]} />
         <View style={[styles.markerRing, { borderColor: c.accent, backgroundColor: c.bg }]}>
           <View style={[styles.markerDot, { backgroundColor: c.accent }]} />
         </View>
@@ -237,9 +257,10 @@ export function LineRow({
       ) : null}
       {tick ? <View style={[styles.tick, { backgroundColor: c.muted }]} /> : null}
       {node ? (
-        <View
+        <Animated.View
           style={[
             styles.node,
+            play(recolor),
             node === 'filled'
               ? { backgroundColor: c.accent, borderColor: c.accent }
               : { backgroundColor: c.bg, borderColor: c.muted },
@@ -280,6 +301,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   marker: { position: 'absolute', left: LINE_X - 11, top: -11, width: 22, height: 22 },
+  ripple: { position: 'absolute', width: 22, height: 22, borderRadius: 11 },
   markerRing: {
     width: 22,
     height: 22,
