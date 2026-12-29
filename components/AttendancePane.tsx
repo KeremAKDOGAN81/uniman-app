@@ -125,6 +125,7 @@ export function AttendancePane({
                   {count > 0 ? (
                     <Text style={[type.small, { color: c.muted }]}>{`${count} devamsızlık`}</Text>
                   ) : null}
+                  <Text style={[type.smallBold, { color: c.accent }]}>Hakkını yaz</Text>
                 </Press>
               </Animated.View>
             );

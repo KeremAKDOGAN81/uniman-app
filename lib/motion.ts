@@ -1,5 +1,6 @@
 import {
   Easing,
+  FadeIn,
   FadeInDown,
   FadeInUp,
   FadeOut,
@@ -17,11 +18,14 @@ export const settle = { duration: 320, easing: out };
 /** Satırın yer ve boy değişimi. */
 export const rowLayout = LinearTransition.duration(glide.duration).easing(inOut);
 export const rowExit = FadeOut.duration(130);
-/** Satır açılınca altından çıkan işlemler. */
-export const revealed = FadeInDown.duration(300)
-  .delay(90)
+/** Satır açılınca altından çıkan işlemler; alttaki satır yer açmadan görünürse yazıların üstüne biniyor. */
+export const revealed = FadeInDown.duration(260)
+  .delay(190)
   .easing(out)
   .withInitialValues({ opacity: 0, transform: [{ translateY: 10 }] });
+
+/** Listenin yerine gelen yazı; giden satırlar solmadan üstlerine düşmez. */
+export const instead = FadeIn.duration(220).delay(130);
 
 /** Tanıtımda varılan durağın başlığı büyürken; başta yavaş, yoksa yazı birden büyümüş görünüyor. */
 export const grow = { duration: 560, easing: Easing.bezier(0.45, 0, 0.2, 1) };

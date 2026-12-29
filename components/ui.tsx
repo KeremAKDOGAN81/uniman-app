@@ -22,7 +22,7 @@ import { SheetFormContext } from '@/components/sheetForm';
 import { palettes, type ThemeColors } from '@/constants/theme';
 import { type } from '@/constants/typography';
 import { hapticSelect } from '@/lib/haptics';
-import { glide, recolor, sink, usePlay } from '@/lib/motion';
+import { glide, instead, recolor, sink, usePlay } from '@/lib/motion';
 import { useAppStore } from '@/store/useAppStore';
 
 export const PAGE_PADDING = 20;
@@ -150,8 +150,9 @@ export function Empty({
   onAction?: () => void;
 }) {
   const c = useColors();
+  const play = usePlay();
   return (
-    <View style={{ gap: 8, alignItems: 'flex-start' }}>
+    <Animated.View entering={play(instead)} style={{ gap: 8, alignItems: 'flex-start' }}>
       <Text accessibilityRole="header" style={[type.lead, { color: c.text }]}>
         {title}
       </Text>
@@ -161,7 +162,7 @@ export function Empty({
           <PrimaryButton label={action} onPress={onAction} />
         </View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }
 
