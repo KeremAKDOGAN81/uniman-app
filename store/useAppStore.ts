@@ -38,7 +38,7 @@ import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '
 import { dayFromNow, toLocalDateTime } from '@/lib/dates';
 import { planNotifications } from '@/lib/notificationPlan';
 import { relinkRepeats } from '@/lib/overallGpa';
-import { hasExactTime, syncNotifications, type SyncResult } from '@/lib/notifications';
+import { hasExactTime, mutedChannels, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
 import { createQueue } from '@/lib/taskQueue';
 import { sweepTemporaryFiles } from '@/lib/temporaryFiles';
@@ -78,6 +78,8 @@ type AppState = AppData & {
   morningSummaryEnabled: boolean;
   /** Telefon bildirimleri tam saatinde göstermeye izin veriyor. */
   exactTime: boolean;
+  /** Kullanıcının telefonun bildirim ayarından kapattığı türler: "Dersler" gibi. */
+  mutedChannels: string[];
   letterScale: LetterScaleId;
   calc: CalcSettings;
   backupPlan: BackupPlan;
@@ -262,8 +264,8 @@ export const useAppStore = create<AppState>((set, get) => {
   const refreshNotifications = async ({ mayAsk, renew = false }: { mayAsk: boolean; renew?: boolean }): Promise<SyncResult> => {
     const { slots, courses, terms, holidays, activeTermId, reminders, morningSummaryEnabled } = get();
     try {
-      const exact = await hasExactTime();
-      if (exact !== get().exactTime) set({ exactTime: exact });
+      const [exact, muted] = await Promise.all([hasExactTime(), mutedChannels()]);
+      set({ exactTime: exact, mutedChannels: muted });
       const plan = planNotifications({
         schedule: scheduleOf(slots, courses, activeTermId),
         calendar: calendarOf(terms, activeTermId, holidays),
@@ -330,6 +332,7 @@ export const useAppStore = create<AppState>((set, get) => {
     activeTermId: 0,
     morningSummaryEnabled: true,
     exactTime: true,
+    mutedChannels: [],
     letterScale: 'yok',
     calc: DEFAULT_CALC,
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },

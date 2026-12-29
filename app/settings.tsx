@@ -47,6 +47,7 @@ export default function SettingsScreen() {
   const morningSummary = useAppStore((state) => state.morningSummaryEnabled);
   const setMorningSummary = useAppStore((state) => state.setMorningSummaryEnabled);
   const exactTime = useAppStore((state) => state.exactTime);
+  const mutedChannels = useAppStore((state) => state.mutedChannels);
   const resetIntro = useAppStore((state) => state.resetIntro);
   const profileSheet = useSheet();
   const scaleSheet = useSheet();
@@ -134,6 +135,13 @@ export default function SettingsScreen() {
             }
           />
           <SettingsRow title="Bildirim izni" detail="Açık mı diye bak" onPress={() => void checkNotifications()} />
+          {mutedChannels.length > 0 ? (
+            <SettingsRow
+              title="Telefonda kapatılmış bildirimler"
+              detail={`${mutedChannels.join(', ')}. Açmak için dokun`}
+              onPress={() => void Linking.openSettings()}
+            />
+          ) : null}
           {Platform.OS === 'android' ? (
             <SettingsRow
               title="Tam saatinde bildirim"

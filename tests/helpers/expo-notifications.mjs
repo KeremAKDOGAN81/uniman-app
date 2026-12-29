@@ -18,6 +18,8 @@ export function breakService(value) {
 }
 export function resetNotifications() {
   scheduled.clear();
+  channels.clear();
+  deletedChannels.clear();
   alarms.clear();
   stuck.clear();
   beforeSchedule(() => {});
@@ -37,11 +39,31 @@ let asked = 0;
 /** İzin penceresi, izin son ayarlandığından beri kaç kez açıldı. */
 export const timesAsked = () => asked;
 
-export const AndroidImportance = { HIGH: 4 };
+/** Paketin kendi sayıları (NotificationChannelManager.types). */
+export const AndroidImportance = { NONE: 2, HIGH: 6 };
 export const SchedulableTriggerInputTypes = { DATE: 'date', DAILY: 'daily', WEEKLY: 'weekly' };
 export function setNotificationHandler() {}
-export async function setNotificationChannelAsync() {
+/** Telefonun bildirim ayarında görünen kanallar: kimlik → { id, name, importance }. */
+export const channels = new Map();
+const deletedChannels = new Map();
+export async function setNotificationChannelAsync(id, { name, importance }) {
   if (broken) throw new Error('Bildirim servisi cevap vermiyor');
+  // Android var olan kanalın yalnızca adını değiştirir; silineni yeniden kurunca kullanıcının ayarını geri getirir.
+  const known = channels.get(id) ?? deletedChannels.get(id);
+  channels.set(id, { id, name, importance: known?.importance ?? importance });
+}
+export async function deleteNotificationChannelAsync(id) {
+  if (broken) throw new Error('Bildirim servisi cevap vermiyor');
+  if (channels.has(id)) deletedChannels.set(id, channels.get(id));
+  channels.delete(id);
+}
+export async function getNotificationChannelsAsync() {
+  if (broken) throw new Error('Bildirim servisi cevap vermiyor');
+  return [...channels.values()];
+}
+/** Kullanıcının kanalı telefonun bildirim ayarından kapatması ya da açması. */
+export function setChannelOff(id, off) {
+  channels.get(id).importance = off ? AndroidImportance.NONE : AndroidImportance.HIGH;
 }
 export async function getPermissionsAsync() {
   return { status: permission };
