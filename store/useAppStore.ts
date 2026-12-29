@@ -100,7 +100,7 @@ type AppState = AppData & {
   refreshOnFocus: () => Promise<void>;
   setMorningSummaryEnabled: (enabled: boolean) => Promise<void>;
   /** Tam saat izni şimdi sorulmalı mı; izin yoksa ve daha önce sorulmadıysa bir kez `true`. */
-  claimExactTimeQuestion: () => Promise<boolean>;
+  claimExactTimeQuestion: (short: boolean) => Promise<boolean>;
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
@@ -429,10 +429,10 @@ export const useAppStore = create<AppState>((set, get) => {
         await refreshNotifications({ mayAsk: enabled });
       }),
 
-    claimExactTimeQuestion: () =>
+    claimExactTimeQuestion: (short) =>
       queue(async () => {
-        if (get().exactTime || (await getExactTimeAsked())) return false;
-        await setExactTimeAsked();
+        if (get().exactTime || (await getExactTimeAsked(short))) return false;
+        await setExactTimeAsked(short);
         return true;
       }),
 

@@ -107,7 +107,7 @@ export default function ScheduleScreen() {
 
   const changeReminder = async (item: ScheduleItem, minutes: RemindMinutes) => {
     const { notifications } = await setClassReminder(item.id, minutes);
-    if (minutes > 0) void followUpReminder(notifications);
+    if (minutes > 0) void followUpReminder(notifications, minutes);
   };
 
   const rows = (name: Weekday, scale: number, startIndex: number) => (

@@ -5,8 +5,12 @@ import { channelName, requestExactTime } from '@/lib/notifications';
 import { useToast } from '@/lib/toast';
 import { useAppStore, type SavedNotifications } from '@/store/useAppStore';
 
-/** Hatırlatmalı bir kayıttan sonra: bildirim gelmeyecekse nedenini söyler, gelecekse tam saat iznini bir kez sorar. */
-export async function followUpReminder(notifications: SavedNotifications): Promise<void> {
+/**
+ * Hatırlatmalı bir kayıttan sonra: bildirim gelmeyecekse nedenini söyler, gelecekse tam saat iznini sorar.
+ * İzin bir kez, bir saatten kısa hatırlatma ilk seçildiğinde bir kez daha sorulur.
+ * `minutes`: dersten kaç dakika önce haber verileceği.
+ */
+export async function followUpReminder(notifications: SavedNotifications, minutes?: number): Promise<void> {
   if (notifications === 'failed') {
     ask('Bazı bildirimler kurulamadı', 'Kaydın duruyor. UniMan bir sonraki açılışında yeniden dener.');
     return;
@@ -19,10 +23,14 @@ export async function followUpReminder(notifications: SavedNotifications): Promi
     ]);
     return;
   }
-  if (await useAppStore.getState().claimExactTimeQuestion()) {
+  const short = minutes !== undefined && minutes < 60;
+  if (await useAppStore.getState().claimExactTimeQuestion(short)) {
+    const late = short
+      ? `İzin vermezsen Android bildirimi geciktirebilir, ${minutes} dakikalık hatırlatma ders başladıktan sonra gelebilir.`
+      : 'İzin vermezsen Android bildirimleri geciktirebilir.';
     ask(
       'Bildirimler tam saatinde gelsin mi?',
-      "İzin vermezsen Android bildirimleri geciktirebilir. Sonra Ayarlar'dan da açabilirsin.",
+      `${late} Sonra Ayarlar'dan da açabilirsin.`,
       [
         { text: 'Şimdi değil', style: 'cancel' },
         { text: 'İzin ver', onPress: () => void openExactTime() },

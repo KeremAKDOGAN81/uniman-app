@@ -134,7 +134,7 @@ function ClassForm({
     const { notifications } = item ? await updateScheduleItem(item.id, inputs[0]) : await addScheduleItems(inputs);
     const followUp = () => {
       offerRepeat(courseId, repeats);
-      if (remindMinutes > 0 && !previous?.followedUp) void followUpReminder(notifications);
+      if (remindMinutes > 0 && !previous?.followedUp) void followUpReminder(notifications, remindMinutes);
     };
     onSaved(times[0].weekday);
     if (another) {

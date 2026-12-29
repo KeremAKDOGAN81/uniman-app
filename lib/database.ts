@@ -277,12 +277,13 @@ export async function setMorningSummaryEnabled(enabled: boolean): Promise<void> 
   await setSetting('morning_summary', enabled ? '1' : '0');
 }
 
-/** Tam saat izni soruldu mu; telefona özgüdür, yedeğe girmez. */
-export async function getExactTimeAsked(): Promise<boolean> {
-  return (await getSetting('exact_time_asked')) === '1';
+/** Tam saat izni soruldu mu; telefona özgüdür, yedeğe girmez. `short`: bir saatten kısa hatırlatmada. */
+export async function getExactTimeAsked(short: boolean): Promise<boolean> {
+  return (await getSetting(short ? 'exact_time_asked_short' : 'exact_time_asked')) === '1';
 }
 
-export async function setExactTimeAsked(): Promise<void> {
+export async function setExactTimeAsked(short: boolean): Promise<void> {
+  if (short) await setSetting('exact_time_asked_short', '1');
   await setSetting('exact_time_asked', '1');
 }
 

@@ -94,6 +94,44 @@ test('bildirim kurulamadıysa o söylenir, tam saat sorulmaz', async () => {
   assert.deepEqual(sorular(), ['Bazı bildirimler kurulamadı']);
 });
 
+const kisaHatirlatma = async (dakika = 10) => {
+  const { notifications } = await app().setClassReminder(app().slots[0].id, dakika);
+  await followUpReminder(notifications, dakika);
+};
+
+test('bir saatten kısa hatırlatma ilk seçildiğinde izin bir kez daha sorulur', async () => {
+  await hatirlatmaEkle();
+  await cevapla('Şimdi değil');
+  await kisaHatirlatma(60);
+  assert.deepEqual(sorular(), []);
+
+  await kisaHatirlatma();
+  assert.deepEqual(sorular(), [SORU]);
+  assert.match(useAsk.getState().queue[0].message, /10 dakikalık hatırlatma/);
+  await cevapla('Şimdi değil');
+  await kisaHatirlatma(30);
+  await restart();
+  await kisaHatirlatma();
+  assert.deepEqual(sorular(), []);
+});
+
+test('ilk soru kısa hatırlatmada sorulduysa sonra hiç sorulmaz', async () => {
+  await kisaHatirlatma();
+  assert.deepEqual(sorular(), [SORU]);
+  await cevapla('Şimdi değil');
+  await hatirlatmaEkle();
+  await kisaHatirlatma(15);
+  assert.deepEqual(sorular(), []);
+});
+
+test('izin varken seçilen kısa hatırlatma soru hakkını harcamaz', async () => {
+  setExactTime(true);
+  await kisaHatirlatma();
+  setExactTime(false);
+  await kisaHatirlatma(15);
+  assert.deepEqual(sorular(), [SORU]);
+});
+
 test('izin zaten varsa sorulmaz', async () => {
   setExactTime(true);
   await hatirlatmaEkle();
