@@ -13,11 +13,13 @@ const POINTS: Record<LetterGrade, number> = {
   FF: 0.0,
 };
 
-/** Sınırı olan harfler; FF bunların hiçbirine yetmeyen nottur. */
-export const SCALE_LETTERS = LETTER_GRADES.slice(0, -1);
+type ScaleLetter = Exclude<LetterGrade, 'FF'>;
 
-/** SCALE_LETTERS sırasıyla her harfin en düşük puanı; okulda olmayan harf null. */
-export type ScaleLimits = (number | null)[];
+/** Sınırı olan harfler; FF bunların hiçbirine yetmeyen nottur. */
+export const SCALE_LETTERS = LETTER_GRADES.filter((letter): letter is ScaleLetter => letter !== 'FF');
+
+/** Her harfin en düşük puanı; okulda olmayan harf null. Bu haliyle kayda ve yedeğe girer. */
+export type ScaleLimits = Record<ScaleLetter, number | null>;
 
 /** `own`: kullanıcının kendi okulu için girdiği sınırlar. */
 export type LetterScaleId = 'yok' | 'strict' | 'lenient' | 'own';
@@ -30,17 +32,17 @@ export const LETTER_SCALE_PRESETS: {
   {
     id: 'yok',
     label: 'YÖK tipik',
-    limits: [90, 85, 80, 75, 70, 65, 60, 50],
+    limits: { AA: 90, BA: 85, BB: 80, CB: 75, CC: 70, DC: 65, DD: 60, FD: 50 },
   },
   {
     id: 'strict',
     label: 'Sıkı',
-    limits: [93, 88, 83, 78, 73, 68, 63, 53],
+    limits: { AA: 93, BA: 88, BB: 83, CB: 78, CC: 73, DC: 68, DD: 63, FD: 53 },
   },
   {
     id: 'lenient',
     label: 'Esnek',
-    limits: [87, 82, 77, 72, 67, 62, 57, 47],
+    limits: { AA: 87, BA: 82, BB: 77, CB: 72, CC: 67, DC: 62, DD: 57, FD: 47 },
   },
 ];
 
@@ -57,31 +59,28 @@ export function scaleLimits(id: LetterScaleId, ownScale: ScaleLimits | null): Sc
 /** "AA en az 90, CC en az 70, DD en az 60"; okulda olmayan harf atlanır. */
 export function scaleHint(limits: ScaleLimits): string {
   return (['AA', 'CC', 'DD'] as const)
-    .flatMap((letter) => {
-      const limit = limits[SCALE_LETTERS.indexOf(letter)];
-      return limit === null ? [] : [`${letter} en az ${limit}`];
-    })
+    .flatMap((letter) => (limits[letter] === null ? [] : [`${letter} en az ${limits[letter]}`]))
     .join(', ');
 }
 
-/** Formda yazılan sınırlar. Boş alan o harfin okulda olmadığını söyler. */
+/** Formda SCALE_LETTERS sırasıyla yazılan sınırlar. Boş alan o harfin okulda olmadığını söyler. */
 export function readScale(texts: string[]): { limits: ScaleLimits } | { error: string } {
-  const limits: ScaleLimits = [];
+  const read: [ScaleLetter, number | null][] = [];
   let above = { letter: 'AA', limit: Infinity };
   for (const [index, letter] of SCALE_LETTERS.entries()) {
     const text = texts[index].trim();
     if (!text) {
       if (index === 0) return { error: 'AA için en düşük puanı yaz.' };
-      limits.push(null);
+      read.push([letter, null]);
       continue;
     }
     const limit = parseScore(text);
     if (limit === null) return { error: `${letter} için 0 ile 100 arasında bir puan yaz.` };
     if (limit >= above.limit) return { error: `${letter} sınırı, ${above.letter} sınırından düşük olmalı.` };
-    limits.push(limit);
+    read.push([letter, limit]);
     above = { letter, limit };
   }
-  return { limits };
+  return { limits: Object.fromEntries(read) as ScaleLimits };
 }
 
 export function isLetterGrade(value: string): value is LetterGrade {
@@ -93,7 +92,7 @@ export function pointsFromLetter(letter: LetterGrade): number {
 }
 
 export function letterFromScore(score: number, limits: ScaleLimits): LetterGrade {
-  return SCALE_LETTERS.find((_, index) => score >= (limits[index] ?? Infinity)) ?? 'FF';
+  return SCALE_LETTERS.find((letter) => score >= (limits[letter] ?? Infinity)) ?? 'FF';
 }
 
 /** AKTS ağırlıklı ortalama. Notu ya da AKTS'si olmayan ders sayılmaz; sayılacak ders yoksa null. */
@@ -117,10 +116,10 @@ export function computeGpa4(courses: Pick<Course, 'credits' | 'letter'>[]): numb
 
 /** Harfin aralığının ortası: sınırı 80, üstündeki harfin sınırı 85 ise 82. Okulda olmayan harfte tipik sınırlar kullanılır. */
 export function scoreEstimate(letter: LetterGrade, limits: ScaleLimits): number {
-  const index = LETTER_GRADES.indexOf(letter);
-  const lowest = letter === 'FF' ? 0 : limits[index];
+  const lowest = letter === 'FF' ? 0 : limits[letter];
   if (lowest === null) return scoreEstimate(letter, scaleLimits('yok', null));
-  const above = limits.slice(0, index).flatMap((limit) => limit ?? []).pop();
+  const better = SCALE_LETTERS.slice(0, LETTER_GRADES.indexOf(letter));
+  const above = better.flatMap((other) => limits[other] ?? []).pop();
   return Math.round((lowest + (above === undefined ? 100 : above - 1)) / 2);
 }
 

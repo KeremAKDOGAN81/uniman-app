@@ -25,9 +25,10 @@ function ScaleForm({ close }: { close: SheetHandle<never>['close'] }) {
   const setCalc = useAppStore((state) => state.setCalc);
   const setLetterScale = useAppStore((state) => state.setLetterScale);
   // İlk açılışta seçili hazır sınırlar gelir; çoğu okulda birkaçını değiştirmek yetiyor.
-  const [texts, setTexts] = useState(() =>
-    (ownScale ?? scaleLimits(letterScale, null)).map((limit) => (limit === null ? '' : String(limit)))
-  );
+  const [texts, setTexts] = useState(() => {
+    const limits = ownScale ?? scaleLimits(letterScale, null);
+    return SCALE_LETTERS.map((letter) => String(limits[letter] ?? ''));
+  });
 
   const save = async () => {
     const read = readScale(texts);
