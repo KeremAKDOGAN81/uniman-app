@@ -43,7 +43,7 @@ APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinme
 | Sekme | Ne işe yarar? |
 |-------|----------------|
 | **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. |
-| **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. |
+| **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. Bir ders birkaç güne birden eklenir, aynı saate iki ders konabilir. |
 | **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **Ortalama:** etkin dönemin bütün dersleri ve dönem ortalaması (4,00'lük ve 100'lük), altında genel ortalama ve hedefin durumu; notu girilmeyen ders ortalamaya girmez. |
 | **Notlar** | Etkin dönemin notları: ders seçimi, markdown önizleme, isteğe bağlı fotoğraf, sabitleme. Arama bütün dönemlere bakar. |
 | **Takip** | Sınav ve ödev hatırlatmaları (isteğe bağlı erken uyarı) ile devamsızlık hakkı. Hak; hafta sayısı, haftalık saat ve devam yüzdesinden hesaplanır, elle de yazılabilir. |

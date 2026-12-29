@@ -6,7 +6,9 @@ UniMan iPhone'da henüz hiç açılmadı. Aşağıdakiler gerçek cihazda, TestF
 
 - [ ] Tanıtım baştan sona geçiliyor, "Tanıtımı atla" çalışıyor.
 - [ ] Ad alanına ğ, ş, ı, İ yazılıyor.
-- [ ] Klavye açıkken alttaki "Kaydet" düğmesi görünüyor.
+- [ ] Klavye açıkken alttaki "Kaydet" düğmesi klavyenin üstünde görünüyor.
+- [ ] Ders eklerken "Kaydet, bir ders daha" formu kapatmadan boşaltıyor.
+- [ ] Not formundaki "Sınırları değiştir" formun üstünde açılıyor; kapanınca yazılanlar duruyor.
 - [ ] Form yarım doluyken aşağı çekince sormadan kapanmıyor.
 - [ ] Kaydedince çıkan kısa bildirim ("Bilgilerin güncellendi" gibi) Ayarlar açıkken de görünüyor.
 
@@ -15,7 +17,7 @@ UniMan iPhone'da henüz hiç açılmadı. Aşağıdakiler gerçek cihazda, TestF
 - [ ] Ekranın sol kenarından kaydırınca bir önceki ekrana dönülüyor.
 - [ ] Ayarlar, Gizlilik, Dönemler, Tatiller ve Genel ortalama ekranları kapatma düğmesiyle kapanıyor.
 - [ ] Çentik, Dynamic Island ve alttaki çizgi hiçbir yazının üstüne gelmiyor.
-- [ ] Koyu tema ve büyük yazı boyutu bozulmadan görünüyor.
+- [ ] Telefon koyu temaya geçince uygulama da geçiyor; büyük yazı boyutu bozulmadan görünüyor.
 
 ## Bildirimler
 

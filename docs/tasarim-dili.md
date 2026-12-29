@@ -21,17 +21,19 @@
 
 ## Renk
 
-Tek vurgu rengi yeşildir. Kırmızı yalnızca silme ve dolan hak, turuncu yalnızca azalan hak için kullanılır. Değerler `constants/theme.ts` dosyasındadır; ekranlara renk kodu yazılmaz.
+Tek vurgu rengi yeşildir. Kırmızı yalnızca silme ve dolan hak, turuncu yalnızca azalan hak için kullanılır. Tema telefonla aynı gelir, Ayarlar'dan açık ya da koyu seçilebilir. Değerler `constants/theme.ts` dosyasındadır; ekranlara renk kodu yazılmaz.
 
 ## Yazı
 
-Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile değil, `constants/typography.ts` içindeki `type` ile seçilir. Android'de yazı alanlarına özel yazı tipi verilmez.
+Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile değil, `constants/typography.ts` içindeki `type` ile seçilir. Android'de yazı alanlarına özel yazı tipi verilmez. Satır yüksekliği büyük yazıda da harfin altına yetmelidir; `yazi-boylari.test.mjs` denetler.
 
 ## Kurallar
 
 - Kutu içinde kutu yok. İçerik zeminde durur, ayrımı boşluk ve çizgi yapar.
 - Ekranda tek dolu düğme olur; boş ekranda bu düğme boş ekranın kendi düğmesidir, sağ üstteki "+" sade kalır. Diğer işlemler, satıra dokununca açılan sade düğmelerdir.
 - Formlar sayfada açık durmaz, `Sheet` içinde alttan açılır. Klavye açıkken geri tuşu önce klavyeyi indirir. Bir şey yazıldıysa ya da fotoğraf değiştiyse form sormadan, kayıt sürerken de hiç kapanmaz.
+- Formun kaydet düğmesi formla kaymaz, sayfanın altında ve klavyenin üstünde durur. Yanına en çok bir sade düğme gelir.
+- Formda dersler alt satıra geçerek dizilir; gün, saat ve hatırlatma seçenekleri yana kayar.
 - Uyarı ve soru `Alert` ile değil, `lib/ask.ts` içindeki `ask` ile gösterilir. Android'in penceresi düğmeleri büyük harfe çevirir ve Türkçe harfleri bozar.
 - Yeni kayıt kaydedildiği yerde görünür: Program dersin gününe geçer, süzgeç kaydı saklıyorsa kalkar.
 - Emoji, büyük harfli etiket ve başlığın altında sayfa açıklaması yok. İkonlar tek renk Ionicons.
