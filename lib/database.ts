@@ -4,7 +4,16 @@ import { readCalc, type CalcSettings } from '@/lib/calcSettings';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { fromStoredImage, toStoredImage } from '@/lib/noteImages';
 import { migrate } from '@/lib/schema';
-import { WEEKDAYS, type AppData, type BackupPlan, type ExamExtra, type ThemeName, type UserProfile, type Weekday } from '@/lib/types';
+import {
+  isThemeChoice,
+  WEEKDAYS,
+  type AppData,
+  type BackupPlan,
+  type ExamExtra,
+  type ThemeChoice,
+  type UserProfile,
+  type Weekday,
+} from '@/lib/types';
 
 type Value = string | number | null;
 
@@ -294,8 +303,9 @@ export async function setCalc(calc: CalcSettings): Promise<void> {
   await setSetting('calc', JSON.stringify(calc));
 }
 
-export async function getThemeSetting(): Promise<ThemeName> {
-  return (await getSetting('theme')) === 'dark' ? 'dark' : 'light';
+export async function getThemeSetting(): Promise<ThemeChoice> {
+  const value = await getSetting('theme');
+  return isThemeChoice(value) ? value : 'system';
 }
 
 export async function getOnboardingDone(): Promise<boolean> {

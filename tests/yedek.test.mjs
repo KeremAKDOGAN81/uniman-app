@@ -19,7 +19,7 @@ async function doluTelefon() {
   await addClass('Pazartesi', 'Fizik', '11:00', '12:00', { remindMinutes: 60 });
   await app().updateCourse(app().courses[0].id, { repeatsId: guz.id });
   await app().addHoliday({ name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' });
-  await app().setCalc({ ownScale: [88, 81, 74, 67, 60, 55, 50, null], repeats: 'best', prior: { gpa: 2.8, credits: 90 }, target: 3 });
+  await app().setCalc({ ownScale: { AA: 88, BA: 81, BB: 74, CB: 67, CC: 60, DC: 55, DD: 50, FD: null }, repeats: 'best', prior: { gpa: 2.8, credits: 90 }, target: 3 });
   await app().setLetterScale('own');
   await app().addReminder({ courseId: null, title: 'Burs', kind: 'odev', dueAt: new Date('2026-11-01T10:00:00'), leadHours: 0 });
 }

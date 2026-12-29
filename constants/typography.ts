@@ -18,14 +18,15 @@ const style = (
 
 const digits: TextStyle = { fontVariant: ['tabular-nums'] };
 
+/** Satır yükseklikleri büyük yazıda da harfin altına yetmeli: tests/yazi-boylari.test.mjs. */
 export const type = {
   /** Ortalama ve final puanı. */
   figure: style(fonts.bold, 64, 66, -3, digits),
   title: style(fonts.bold, 34, 40, -1.1),
   titleSoft: style(fonts.medium, 34, 40, -1.1),
   /** Şu anki ders, boş ekran ve ders sayfası başlığı. */
-  lead: style(fonts.bold, 28, 32, -0.9),
-  sheetTitle: style(fonts.bold, 24, 30, -0.6),
+  lead: style(fonts.bold, 28, 35, -0.9),
+  sheetTitle: style(fonts.bold, 24, 33, -0.6),
   item: style(fonts.semibold, 19, 24, -0.3),
   itemSmall: style(fonts.semibold, 16.5, 21, -0.1),
   body: style(fonts.regular, 16, 23),
@@ -34,7 +35,7 @@ export const type = {
   smallBold: style(fonts.bold, 15, 21),
   time: style(fonts.regular, 14, 20, 0, digits),
   timeStrong: style(fonts.bold, 14, 20, 0, digits),
-  label: style(fonts.medium, 14, 18),
+  label: style(fonts.medium, 14, 20),
   button: style(fonts.semibold, 16, 21),
   buttonSmall: style(fonts.semibold, 14.5, 19),
   tab: style(fonts.medium, 12, 15),

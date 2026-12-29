@@ -1,7 +1,15 @@
 import { readCalc, type CalcSettings } from '@/lib/calcSettings';
 import { withoutTimeZone } from '@/lib/dates';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
-import { WEEKDAYS, type AppData, type Note, type Reminder, type ThemeName, type UserProfile } from '@/lib/types';
+import {
+  isThemeChoice,
+  WEEKDAYS,
+  type AppData,
+  type Note,
+  type Reminder,
+  type ThemeChoice,
+  type UserProfile,
+} from '@/lib/types';
 
 export const BACKUP_VERSION = 4;
 
@@ -11,7 +19,7 @@ export class BackupError extends Error {}
 /** Yedeğe giren kayıtlar ve ayarlar. */
 export type BackupSource = AppData & {
   activeTermId: number;
-  theme: ThemeName;
+  theme: ThemeChoice;
   profile: UserProfile | null;
   morningSummaryEnabled: boolean;
   letterScale: LetterScaleId;
@@ -107,7 +115,7 @@ export function parseBackup(raw: string): BackupData {
     }
   }
   return {
-    theme: parsed.theme === 'dark' ? 'dark' : 'light',
+    theme: isThemeChoice(parsed.theme) ? parsed.theme : 'system',
     profile: parsed.profile ?? null,
     morningSummaryEnabled: parsed.morningSummaryEnabled !== false,
     letterScale: isLetterScaleId(parsed.letterScale) ? parsed.letterScale : 'yok',

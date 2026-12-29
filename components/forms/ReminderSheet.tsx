@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { CourseField } from '@/components/forms/CourseField';
-import { TimeFields } from '@/components/forms/TimeFields';
+import { TimeFields, useOpenTime } from '@/components/forms/TimeFields';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
 import { ChipRow, Field, Labelled } from '@/components/ui';
 import { EARLY_REMINDERS, REMINDER_KINDS } from '@/constants/options';
@@ -10,6 +10,7 @@ import { ask } from '@/lib/ask';
 import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { comingDateInputs, formatDay, padTime, parseLocalDateTime, toDateInput } from '@/lib/dates';
 import { hapticSuccess } from '@/lib/haptics';
+import { pickDay, reminderDays, savedDay, typeDay } from '@/lib/reminderDay';
 import { followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
 import type { Reminder, ReminderKind, ReminderLeadHours } from '@/lib/types';
@@ -41,25 +42,30 @@ function ReminderForm({
   const activeTermId = useAppStore((state) => state.activeTermId);
   const course = useCourse(item ? item.courseId : startCourseId);
   const [choice, setChoice] = useState<CourseChoice>({ courseId: course?.id ?? null, name: course?.name ?? '' });
-  const [date, setDate] = useState(due ? toDateInput(due) : comingDateInputs()[1]);
+  const [date, setDate] = useState(() => (due ? savedDay(toDateInput(due)) : pickDay(comingDateInputs()[1])));
   const [time, setTime] = useState(due ? `${due.getHours()}:${due.getMinutes()}` : '09:00');
+  const [openTime, setOpenTime] = useOpenTime();
   const [leadHours, setLeadHours] = useState<ReminderLeadHours>(item?.leadHours ?? 24);
 
-  const days = useMemo(() => {
-    const coming = comingDateInputs();
-    const saved = item ? toDateInput(new Date(item.dueAt)) : null;
-    // Zamanı geçmiş kaydın günü de seçeneklerde kalsın.
-    const values = saved && !coming.includes(saved) ? [saved, ...coming] : coming;
-    return values.map((value) => ({ key: value, label: formatDay(value) }));
-  }, [item]);
+  const days = useMemo(
+    () =>
+      reminderDays(item ? toDateInput(new Date(item.dueAt)) : null).map((value) => ({
+        key: value,
+        label: formatDay(value),
+      })),
+    [item]
+  );
 
   const save = async () => {
-    const dueAt = parseLocalDateTime(date, padTime(time));
     if (!title.trim()) {
       ask('Başlık boş', 'Sınavın ya da ödevin adını yaz.');
       return;
     }
-    if (!dueAt) return;
+    const dueAt = date.day && parseLocalDateTime(date.day, padTime(time));
+    if (!dueAt) {
+      ask('Tarih anlaşılmadı', 'Listeden bir gün seç ya da tarihi 31.05.2027 biçiminde yaz.');
+      return;
+    }
     const future = dueAt.getTime() > Date.now();
     if (!item && !future) {
       ask('Zamanı geçmiş', 'İleri bir gün ya da saat seç.');
@@ -94,9 +100,16 @@ function ReminderForm({
         optional
       />
       <Labelled label="Gün">
-        <ChipRow options={days} value={date} onChange={setDate} />
+        <ChipRow options={days} value={date.day} onChange={(day) => setDate(pickDay(day))} />
       </Labelled>
-      <TimeFields fields={[{ label: 'Saat', value: time, onChange: setTime }]} />
+      <Field
+        label="Listede yoksa tarihi yaz"
+        value={date.typed}
+        onChangeText={(text) => setDate(typeDay(text))}
+        keyboardType="number-pad"
+        placeholder="31.05.2027"
+      />
+      <TimeFields fields={[{ id: 'saat', label: 'Saat', value: time, onChange: setTime }]} open={openTime} onOpen={setOpenTime} />
       <Labelled label="Erken haber ver">
         <ChipRow options={EARLY_REMINDERS} value={leadHours} onChange={setLeadHours} />
       </Labelled>

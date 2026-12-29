@@ -55,7 +55,7 @@ import type {
   Reminder,
   RemindMinutes,
   Term,
-  ThemeName,
+  ThemeChoice,
   UserProfile,
 } from '@/lib/types';
 
@@ -73,7 +73,7 @@ type Saved = { notifications: SavedNotifications };
 
 type AppState = AppData & {
   ready: boolean;
-  theme: ThemeName;
+  theme: ThemeChoice;
   onboardingDone: boolean;
   introDone: boolean;
   profile: UserProfile | null;
@@ -96,8 +96,7 @@ type AppState = AppData & {
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
-  setTheme: (theme: ThemeName) => Promise<void>;
-  toggleTheme: () => Promise<void>;
+  setTheme: (theme: ThemeChoice) => Promise<void>;
   completeIntro: () => Promise<void>;
   resetIntro: () => Promise<void>;
   saveProfile: (input: UserProfile) => Promise<void>;
@@ -117,9 +116,12 @@ type AppState = AppData & {
   ensureCourse: (name: string) => Promise<Course>;
   addCourse: (termId: number, name: string) => Promise<Course | 'duplicate'>;
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
+  /** Derslerin harfini birlikte değiştirir; 100'lük notları kalır. */
+  setLetters: (letters: Pick<Course, 'id' | 'letter'>[]) => Promise<void>;
   /** Derse bağlı her şeyle siler. */
   removeCourse: (id: number) => Promise<void>;
-  addScheduleItem: (input: SlotInput) => Promise<Saved>;
+  /** Bir dersin bir ya da birkaç günü; hepsi birlikte yazılır. */
+  addScheduleItems: (inputs: SlotInput[]) => Promise<Saved>;
   updateScheduleItem: (id: number, input: SlotInput) => Promise<Saved>;
   removeScheduleItem: (id: number) => Promise<void>;
   setClassReminder: (id: number, minutes: RemindMinutes) => Promise<Saved>;
@@ -289,11 +291,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
   const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
 
-  const afterSlotSaved = async (id: number): Promise<Saved> => {
+  const afterSlotsSaved = async (ids: number[]): Promise<Saved> => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
-    const slot = slotById(id);
-    return { notifications: !slot || slot.remindMinutes === 0 || isArchived(slot.courseId) ? 'ok' : orMuted(notifications, 'uniman-ders') };
+    const isExpected = (slot?: ClassSlot) => slot && slot.remindMinutes > 0 && !isArchived(slot.courseId);
+    return { notifications: ids.some((id) => isExpected(slotById(id))) ? orMuted(notifications, 'uniman-ders') : 'ok' };
   };
 
   const afterReminderSaved = async (id: number): Promise<Saved> => {
@@ -332,7 +334,7 @@ export const useAppStore = create<AppState>((set, get) => {
   return {
     ...NO_DATA,
     ready: false,
-    theme: 'light',
+    theme: 'system',
     onboardingDone: false,
     introDone: false,
     profile: null,
@@ -406,8 +408,6 @@ export const useAppStore = create<AppState>((set, get) => {
         await setSetting('theme', theme);
         set({ theme });
       }),
-
-    toggleTheme: () => get().setTheme(get().theme === 'light' ? 'dark' : 'light'),
 
     completeIntro: () =>
       inOrder(async () => {
@@ -530,15 +530,29 @@ export const useAppStore = create<AppState>((set, get) => {
         return 'ok';
       }),
 
+    setLetters: (letters) =>
+      inOrder(async () => {
+        await withTransaction(async () => {
+          for (const { id, letter } of letters) await updateRow('courses', id, { letter });
+        });
+        await reload();
+      }),
+
     removeCourse: (id) => inOrder(() => removeWithCourses('courses', id, [id])),
 
-    addScheduleItem: (input) =>
-      inOrder(async () => afterSlotSaved(await insertRow('slots', input))),
+    addScheduleItems: (inputs) =>
+      inOrder(async () => {
+        const ids: number[] = [];
+        await withTransaction(async () => {
+          for (const input of inputs) ids.push(await insertRow('slots', input));
+        });
+        return afterSlotsSaved(ids);
+      }),
 
     updateScheduleItem: (id, input) =>
       inOrder(async () => {
         await updateRow('slots', id, input);
-        return afterSlotSaved(id);
+        return afterSlotsSaved([id]);
       }),
 
     removeScheduleItem: (id) =>
@@ -551,7 +565,7 @@ export const useAppStore = create<AppState>((set, get) => {
     setClassReminder: (id, minutes) =>
       inOrder(async () => {
         await updateRow('slots', id, { remindMinutes: minutes });
-        return afterSlotSaved(id);
+        return afterSlotsSaved([id]);
       }),
 
     addAbsence: (courseId, missedOn) =>

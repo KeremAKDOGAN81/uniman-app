@@ -48,7 +48,7 @@ export function LineItem({
     </>
   );
   return (
-    <View style={[styles.item, size === 'lead' ? { marginTop: -5 } : null, open ? { paddingBottom: 26 } : null]}>
+    <View style={[styles.item, size === 'lead' ? { marginTop: -6.5 } : null, open ? { paddingBottom: 26 } : null]}>
       {onPress ? (
         <Press onPress={onPress} accessibilityState={{ expanded: Boolean(open) }} style={{ gap: size === 'lead' ? 5 : 1 }}>
           {text}

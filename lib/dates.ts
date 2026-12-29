@@ -171,6 +171,11 @@ export function minutesFromClock(time: string): number | null {
   return hour * 60 + minute;
 }
 
+/** 545 → "09:05" */
+export function clockText(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
 export function minutesOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes();
 }

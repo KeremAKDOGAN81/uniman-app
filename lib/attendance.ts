@@ -1,6 +1,7 @@
-import { minutesFromClock } from '@/lib/dates';
+import { classesOn, type Calendar } from '@/lib/calendar';
+import { minutesFromClock, parseDateInput, recentDateInputs } from '@/lib/dates';
 import { parseNumber, parseScore } from '@/lib/parseNumber';
-import type { ClassSlot } from '@/lib/types';
+import type { ClassSlot, ScheduleItem } from '@/lib/types';
 
 /** Kalan devamsızlık hakkı; hak girilmediyse limit null. */
 export function absenceStatus(limit: number | null, used: number): string {
@@ -8,6 +9,11 @@ export function absenceStatus(limit: number | null, used: number): string {
   const left = limit - used;
   if (left > 0) return `${left} hak kaldı`;
   return left === 0 ? 'Hakkın doldu' : `Hakkını ${-left} aştın`;
+}
+
+/** Dersin yapıldığı geçmiş günler, bugünden geriye; tatiller ve dönem dışı atlanır. `schedule` yalnızca o dersin saatleridir. */
+export function daysHeld(schedule: ScheduleItem[], calendar: Calendar): string[] {
+  return recentDateInputs().filter((day) => classesOn(parseDateInput(day)!, schedule, calendar).length > 0);
 }
 
 /** Haftalık ders saati ve en uzun günün saati. */
@@ -50,15 +56,33 @@ export function absenceRight({
   return { total, missable, days: Math.floor(missable / longestDay + 1e-9) };
 }
 
-/** Formda yazılan sayılardan hesaplanan hak; eksik ya da geçersiz sayı varsa null. */
-export function readAbsenceRight(
-  texts: { weeks: string; hours: string; attendance: string },
-  load: WeeklyLoad | null
-): ({ weeks: number; attendance: number } & ReturnType<typeof absenceRight>) | null {
+type RightTexts = { weeks: string; hours: string; attendance: string };
+
+function readRightTexts(texts: RightTexts) {
   const weeks = parseNumber(texts.weeks);
   const hours = parseNumber(texts.hours);
-  const attendance = parseScore(texts.attendance);
-  if (weeks === null || weeks < 1 || weeks > 52 || hours === null || hours <= 0 || attendance === null) return null;
+  return {
+    weeks: weeks !== null && weeks >= 1 && weeks <= 52 ? weeks : null,
+    hours: hours !== null && hours > 0 ? hours : null,
+    attendance: parseScore(texts.attendance),
+  };
+}
+
+/** Hak hesaplanamıyorsa neyin yazılması gerektiği. */
+export function absenceHint(texts: RightTexts): string {
+  const { weeks, attendance } = readRightTexts(texts);
+  if (weeks === null) return 'Hafta sayısı 1 ile 52 arasında olmalı.';
+  if (attendance === null) return 'Devam yüzdesi 0 ile 100 arasında olmalı.';
+  return 'Haftalık ders saatini yazınca hakkın hesaplanır.';
+}
+
+/** Formda yazılan sayılardan hesaplanan hak; eksik ya da geçersiz sayı varsa null. */
+export function readAbsenceRight(
+  texts: RightTexts,
+  load: WeeklyLoad | null
+): ({ weeks: number; attendance: number } & ReturnType<typeof absenceRight>) | null {
+  const { weeks, hours, attendance } = readRightTexts(texts);
+  if (weeks === null || hours === null || attendance === null) return null;
   // Haftalık saat elle değişirse en uzun gün aynı oranda değişir; programda olmayan ders haftada bir gün sayılır.
   const longestDay = load ? (hours * load.longestDay) / load.hours : hours;
   return { weeks, attendance, ...absenceRight({ weeks, hours, attendance, longestDay }) };

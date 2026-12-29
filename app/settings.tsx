@@ -9,28 +9,26 @@ import { Page, PageHeader } from '@/components/Page';
 import { SettingsRow, SettingsSection } from '@/components/SettingsRow';
 import { SaveButton, Sheet, useSheet } from '@/components/Sheet';
 import { ChipRow, PAGE_PADDING, RoundButton, SoftButton, useColors, type Option } from '@/components/ui';
+import { LETTER_SCALES } from '@/constants/options';
 import { type } from '@/constants/typography';
 import { useActiveTerm } from '@/hooks/useTermData';
 import { holidayList } from '@/lib/calendar';
 import { cleanProfile } from '@/lib/cleanProfile';
 import { dayFromNow, formatDay, toDateInput } from '@/lib/dates';
-import { LETTER_SCALE_PRESETS, scaleHint, scaleLimits, type LetterScaleId } from '@/lib/gpa';
+import { scaleHint, scaleLimits } from '@/lib/gpa';
+import { offerNewLetters } from '@/lib/newLetters';
 import { checkPermission, explainMissingNotifications, sendTest } from '@/lib/notificationHelp';
 import { channelName } from '@/lib/notifications';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
 import { openExactTime } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
-import type { ThemeName } from '@/lib/types';
+import type { ThemeChoice } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
-const THEMES: Option<ThemeName>[] = [
+const THEMES: Option<ThemeChoice>[] = [
+  { key: 'system', label: 'Telefonla aynı' },
   { key: 'light', label: 'Açık' },
   { key: 'dark', label: 'Koyu' },
-];
-
-const SCALES: Option<LetterScaleId>[] = [
-  ...LETTER_SCALE_PRESETS.map((preset) => ({ key: preset.id, label: preset.label })),
-  { key: 'own', label: 'Kendi okulum' },
 ];
 
 export default function SettingsScreen() {
@@ -85,12 +83,12 @@ export default function SettingsScreen() {
           <View style={{ gap: 9 }}>
             <Text style={[type.itemSmall, { color: c.text }]}>Harf notu sınırları</Text>
             <ChipRow
-              options={SCALES}
+              options={LETTER_SCALES}
               value={letterScale}
               onChange={(next) => {
                 // Sınırları girilmeden seçilirse form açılır, kaydedince seçili olur.
                 if (next === 'own' && !ownScale) scaleSheet.show();
-                else void setLetterScale(next);
+                else void setLetterScale(next).then(() => offerNewLetters());
               }}
             />
             <Text style={[type.small, { color: c.muted }]}>

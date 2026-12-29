@@ -32,12 +32,15 @@ const isBetween = (value: unknown, min: number, max: number): value is number =>
 
 export const isGpa = (value: unknown): value is number => isBetween(value, 0, 4);
 
-function isScale(value: unknown): value is ScaleLimits {
-  return (
-    Array.isArray(value) &&
-    value.length === SCALE_LETTERS.length &&
-    value.every((limit) => limit === null || isBetween(limit, 0, 100))
-  );
+/** `{"AA": 90, …}`. İlk sürümler harfleri yazmadan, SCALE_LETTERS sırasıyla liste tutuyordu. */
+function readOwnScale(value: unknown): ScaleLimits | null {
+  if (!value || typeof value !== 'object') return null;
+  if (Array.isArray(value) && value.length !== SCALE_LETTERS.length) return null;
+  const limitOf = (letter: string, index: number): unknown =>
+    (Array.isArray(value) ? value[index] : (value as Record<string, unknown>)[letter]) ?? null;
+  const limits = SCALE_LETTERS.map((letter, index) => [letter, limitOf(letter, index)] as const);
+  if (limits[0][1] === null || !limits.every(([, limit]) => limit === null || isBetween(limit, 0, 100))) return null;
+  return Object.fromEntries(limits) as ScaleLimits;
 }
 
 /** Kayıttan ya da yedekten gelen ayarlar; okunamayan alan varsayılanına döner. */
@@ -45,7 +48,7 @@ export function readCalc(value: unknown): CalcSettings {
   const saved = (value && typeof value === 'object' ? value : {}) as Partial<CalcSettings>;
   const { ownScale, repeats, prior, target, weeks, attendance } = saved;
   return {
-    ownScale: isScale(ownScale) ? ownScale : DEFAULT_CALC.ownScale,
+    ownScale: readOwnScale(ownScale),
     repeats: repeats === 'best' ? 'best' : 'last',
     prior: prior && isGpa(prior.gpa) && prior.credits > 0 ? { gpa: prior.gpa, credits: prior.credits } : null,
     target: isGpa(target) ? target : null,

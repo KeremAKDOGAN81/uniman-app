@@ -3,9 +3,19 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { DEFAULT_CALC, readCalc } from '@/lib/calcSettings';
-import { computeGpa100, letterFromScore, LETTER_SCALE_PRESETS, readScale, scaleHint, scaleLimits, scoreEstimate } from '@/lib/gpa';
+import {
+  computeGpa100,
+  letterFromScore,
+  LETTER_SCALE_PRESETS,
+  matchingScale,
+  readScale,
+  scaleHint,
+  scaleLimits,
+  scaleName,
+  scoreEstimate,
+} from '@/lib/gpa';
 
-const kendi = [88, 81, 74, 67, 60, 55, 50, null];
+const kendi = { AA: 88, BA: 81, BB: 74, CB: 67, CC: 60, DC: 55, DD: 50, FD: null };
 
 test('hazır seçenekler kendi sınırlarıyla çalışır', () => {
   assert.equal(letterFromScore(90, scaleLimits('yok', null)), 'AA');
@@ -40,12 +50,28 @@ test('kendi sınırları girilmemişse hazır seçeneğe dönülür', () => {
 
 test('sınırlar tek satırda özetlenir, olmayan harf yazılmaz', () => {
   assert.equal(scaleHint(scaleLimits('yok', null)), 'AA en az 90, CC en az 70, DD en az 60');
-  assert.equal(scaleHint([90, 80, 70, 60, null, null, 50, null]), 'AA en az 90, DD en az 50');
+  assert.equal(scaleHint({ ...kendi, AA: 90, CC: null }), 'AA en az 90, DD en az 50');
+});
+
+test('not formu hangi sınırların kullanıldığını adıyla söyler', () => {
+  assert.equal(scaleName('strict', kendi), 'Sıkı');
+  assert.equal(scaleName('own', kendi), 'okulunun');
+  assert.equal(scaleName('own', null), 'YÖK tipik');
+});
+
+test('yazılan sınırlar bir seçenekle aynıysa o bulunur, hazır olan önce gelir', () => {
+  const esnek = { ...scaleLimits('lenient', null) };
+  assert.equal(matchingScale(esnek, null), 'lenient');
+  assert.equal(matchingScale(esnek, esnek), 'lenient');
+  assert.equal(matchingScale({ ...kendi }, kendi), 'own');
+  assert.equal(matchingScale({ ...kendi, AA: 89 }, kendi), null);
 });
 
 test('formdaki sınırlar okunur, boş alan o harfin olmadığını söyler', () => {
   assert.deepEqual(readScale(['88', '81', '74', '67', '60', '55', '50', '']), { limits: kendi });
-  assert.deepEqual(readScale(['89,5', '', '', '', '', '', '50', '']), { limits: [89.5, null, null, null, null, null, 50, null] });
+  assert.deepEqual(readScale(['89,5', '', '', '', '', '', '50', '']), {
+    limits: { AA: 89.5, BA: null, BB: null, CB: null, CC: null, DC: null, DD: 50, FD: null },
+  });
 });
 
 test('hatalı sınır hangi harfte olduğuyla geri çevrilir', () => {
@@ -59,7 +85,22 @@ test('hesap ayarlarından okunamayan alan varsayılana döner, gerisi kalır', (
   assert.deepEqual(readCalc('bozuk'), DEFAULT_CALC);
   const dolu = { ownScale: kendi, repeats: 'best', prior: { gpa: 2.8, credits: 90 }, target: 3, weeks: 15, attendance: 80 };
   assert.deepEqual(readCalc(dolu), dolu);
-  assert.deepEqual(readCalc({ ...dolu, ownScale: [90], prior: { gpa: 9, credits: 1 }, repeats: 'x', target: '3', weeks: 0 }), {
+  assert.deepEqual(readCalc({ ...dolu, ownScale: { BA: 90 }, prior: { gpa: 9, credits: 1 }, repeats: 'x', target: '3', weeks: 0 }), {
     ...DEFAULT_CALC, attendance: 80,
   });
+});
+
+test('okulun sınırları harf adıyla saklanır, eski sıralı liste de okunur', () => {
+  assert.equal(
+    JSON.stringify(readCalc({ ownScale: kendi }).ownScale),
+    '{"AA":88,"BA":81,"BB":74,"CB":67,"CC":60,"DC":55,"DD":50,"FD":null}'
+  );
+  assert.deepEqual(readCalc({ ownScale: [88, 81, 74, 67, 60, 55, 50, null] }).ownScale, kendi);
+  // Yazılmayan harf okulda yok sayılır; AA'sız ya da puanı bozuk sınırlar kullanılmaz.
+  assert.deepEqual(readCalc({ ownScale: { AA: 90, DD: 50 } }).ownScale, {
+    AA: 90, BA: null, BB: null, CB: null, CC: null, DC: null, DD: 50, FD: null,
+  });
+  assert.equal(readCalc({ ownScale: { ...kendi, CC: '60' } }).ownScale, null);
+  assert.equal(readCalc({ ownScale: { ...kendi, CC: 160 } }).ownScale, null);
+  assert.equal(readCalc({ ownScale: [90] }).ownScale, null);
 });

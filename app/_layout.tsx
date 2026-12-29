@@ -12,6 +12,7 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import 'react-native-reanimated';
 
 import { palettes } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import { configureNotifications } from '@/lib/notifications';
 import { runAutoBackup } from '@/lib/phoneBackup';
 import { timeZoneChanged } from '@/lib/timeZone';
@@ -46,7 +47,7 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const ready = useAppStore((state) => state.ready);
-  const theme = useAppStore((state) => state.theme);
+  const theme = useTheme();
   const hydrate = useAppStore((state) => state.hydrate);
   const refreshOnFocus = useAppStore((state) => state.refreshOnFocus);
   const c = palettes[theme];
