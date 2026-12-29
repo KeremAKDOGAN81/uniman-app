@@ -24,7 +24,7 @@ export function nextClassTime(schedule: ScheduleItem[], weekday: Weekday): Omit<
   const minutes = until - from;
   const after = ends.length > 0 ? Math.max(...ends) + BREAK_MINUTES : FIRST_START;
   const start = after + minutes > LATEST ? FIRST_START : after;
-  return { startTime: clockText(start), endTime: clockText(start + minutes) };
+  return { startTime: clockText(start), endTime: clockText(Math.min(start + minutes, LATEST)) };
 }
 
 /** Başlangıç değişince ders süresiyle birlikte kayar. */

@@ -32,6 +32,7 @@ test('yeni ders o günün son dersinden 10 dakika sonra başlar, son girilen der
 test('güne sığmayan ders gün başına önerilir, bitişi hatalı ders süreyi bozmaz', () => {
   assert.deepEqual(nextClassTime([ders('Salı', 'A', '21:00', '22:50')], 'Salı'), { startTime: '09:00', endTime: '10:50' });
   assert.deepEqual(nextClassTime([ders('Salı', 'A', '10:00', '09:00')], 'Salı'), { startTime: '11:00', endTime: '11:50' });
+  assert.deepEqual(nextClassTime([ders('Salı', 'A', '08:00', '23:55')], 'Cuma'), { startTime: '09:00', endTime: '23:55' });
 });
 
 test('başlangıç kayınca süre değişmez, gece yarısı aşılmaz', () => {

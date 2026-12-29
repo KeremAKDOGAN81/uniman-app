@@ -34,16 +34,21 @@ function AbsenceForm({ course: { id: courseId, termId }, close }: { course: Cour
       ),
     [schedule, terms, holidays, courseId, termId]
   );
-  // Önce yalnızca dersin günleri; telafi gibi başka bir gün için bütün günler açılır.
-  const [everyDay, setEveryDay] = useState(held.length === 0);
-  const days = useMemo(() => {
-    const missed = new Set(absences.filter((item) => item.courseId === courseId).map((item) => item.missedOn));
-    return (everyDay ? recentDateInputs() : held).map((value) => ({
-      key: value,
-      label: formatMissedDay(value),
-      disabled: missed.has(value),
-    }));
-  }, [absences, courseId, everyDay, held]);
+  const missed = useMemo(
+    () => new Set(absences.filter((item) => item.courseId === courseId).map((item) => item.missedOn)),
+    [absences, courseId]
+  );
+  // Önce yalnızca dersin günleri; telafi gibi başka bir gün için, ya da hepsi yazılmışsa, bütün günler açılır.
+  const [everyDay, setEveryDay] = useState(() => held.every((day) => missed.has(day)));
+  const days = useMemo(
+    () =>
+      (everyDay ? recentDateInputs() : held).map((value) => ({
+        key: value,
+        label: formatMissedDay(value),
+        disabled: missed.has(value),
+      })),
+    [everyDay, held, missed]
+  );
   const [date, setDate] = useState(() => days.find((day) => !day.disabled)?.key ?? days[0].key);
 
   const run = useSaving();

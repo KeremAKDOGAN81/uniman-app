@@ -169,16 +169,17 @@ export function Sheet<T>({
 /** Kaydı tek seferde bir kez çalıştırır; sürerken gelen ikinci basış sayılmaz. */
 export function useSaving(): (save: () => Promise<void>) => void {
   const saving = useRef(false);
-  const { whileSaving } = useContext(SheetFormContext);
+  const { whileSaving, isSaving } = useContext(SheetFormContext);
   return useCallback(
     (save) => {
-      if (saving.current) return;
+      // Bir soruya "evet" denince başlayan kayıt da sayılır.
+      if (saving.current || isSaving()) return;
       saving.current = true;
       void whileSaving(save).finally(() => {
         saving.current = false;
       });
     },
-    [whileSaving]
+    [whileSaving, isSaving]
   );
 }
 

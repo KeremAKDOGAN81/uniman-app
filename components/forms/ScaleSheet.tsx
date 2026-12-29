@@ -25,7 +25,9 @@ export function ScaleSheet({
     <Sheet sheet={sheet} title="Harf notu sınırları">
       <ScaleForm
         onSaved={() => {
-          editing?.onSaved();
+          // Arkada açık duran form bilgi satırını örterdi; yeni sınırlar zaten o formda yazar.
+          if (editing) editing.onSaved();
+          else useToast.getState().show('Harf notu sınırları kaydedildi');
           sheet.close(() => offerNewLetters(editing?.courseId));
         }}
       />
@@ -51,7 +53,6 @@ function ScaleForm({ onSaved }: { onSaved: () => void }) {
     }
     if (!same) await setCalc({ ownScale: typed.limits });
     await setLetterScale(same ?? 'own');
-    useToast.getState().show('Harf notu sınırları kaydedildi');
     onSaved();
   };
 
