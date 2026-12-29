@@ -12,6 +12,7 @@ import {
   liveRow,
   nextClassDay,
   shortDuration,
+  shownReminders,
 } from '@/lib/dayLine';
 import { comingWeek } from '@/lib/dates';
 
@@ -154,7 +155,18 @@ test('sınava kalan süre gün gün, sınav günü saatle yazılır', () => {
   assert.deepEqual(kalan('2027-01-10T23:50:00'), { today: false, left: 'Yarın', when: '12:30' });
   assert.deepEqual(kalan('2027-01-04T10:00:00'), { today: false, left: '7 gün kaldı', when: '11 Ocak 12:30' });
   assert.deepEqual(kalan('2027-01-11T10:10:40'), { today: true, left: '2 sa 20 dk kaldı', when: '12:30' });
-  assert.deepEqual(kalan('2027-01-11T12:30:20'), { today: true, left: 'Şimdi başlıyor', when: '12:30' });
+  assert.deepEqual(kalan('2027-01-11T12:30:20'), { today: true, left: 'Şimdi', when: '12:30' });
+});
+
+test('büyük yazılan sınav, önünde çok iş olsa da listede kalır', () => {
+  const isler = ['09:00', '10:00', '11:00', '12:00', '13:00'].map((saat) => is(`Ödev ${saat}`, `2027-01-11T${saat}:00`, 'odev'));
+  const sinav = is('Final', '2027-01-11T14:00:00');
+  const adlar = (list, exam) => shownReminders(list, exam, 4).map(({ title }) => title);
+  assert.deepEqual(adlar([...isler, sinav], sinav), ['Ödev 09:00', 'Ödev 10:00', 'Ödev 11:00', 'Final']);
+  assert.deepEqual(adlar([sinav, ...isler], sinav), ['Final', 'Ödev 09:00', 'Ödev 10:00', 'Ödev 11:00']);
+  assert.deepEqual(adlar(isler, null), ['Ödev 09:00', 'Ödev 10:00', 'Ödev 11:00', 'Ödev 12:00']);
+  // Başka günkü sınav listede değil, şu anın yanında durur.
+  assert.deepEqual(adlar(isler, sinav), ['Ödev 09:00', 'Ödev 10:00', 'Ödev 11:00', 'Ödev 12:00']);
 });
 
 test('sınavlar, dönemin son gününden sonraki son sınav geçince biter', () => {

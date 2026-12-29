@@ -21,6 +21,7 @@ import {
   examsOver,
   nextClassDay,
   shortDuration,
+  shownReminders,
 } from '@/lib/dayLine';
 import { hapticSuccess } from '@/lib/haptics';
 import { recordAbsence } from '@/lib/recordAbsence';
@@ -101,7 +102,7 @@ export default function HomeScreen() {
   const over = note?.kind === 'after' && examsOver(reminders, calendar.endsOn, now);
 
   const listed = exam && untilExam === null ? upcoming.filter((item) => item !== exam) : upcoming;
-  const shown = listed.slice(0, SHOWN_REMINDERS);
+  const shown = shownReminders(listed, exam, SHOWN_REMINDERS);
   const continues = shown.length > 0 || nextDay !== null;
   const beforeNextDay = nextDay ? shown.filter((item) => new Date(item.dueAt) < nextDay.date) : [];
   const afterNextDay = shown.filter((item) => !beforeNextDay.includes(item));
@@ -164,7 +165,7 @@ export default function HomeScreen() {
         height={big ? 96 : 60}
         index={index}
         line={item !== lastReminder}>
-        {big ? examItem(item, left) : reminderItem(item, 'small', `${kind}, ${onTime ? left.left : due.detail}`)}
+        {big ? examItem(item, left) : reminderItem(item, 'small', `${kind}, ${onTime ? left.left.toLocaleLowerCase('tr-TR') : due.detail}`)}
       </LineRow>
     );
   };

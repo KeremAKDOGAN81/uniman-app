@@ -140,11 +140,18 @@ export function countdownTo(dueAt: string, now: Date): { today: boolean; left: s
   const days = calendarDays(now, due);
   if (days <= 0) {
     const minutes = minutesOfDay(due) - minutesOfDay(now);
-    return { today: true, left: minutes > 0 ? `${shortDuration(minutes)} kaldı` : 'Şimdi başlıyor', when: time };
+    return { today: true, left: minutes > 0 ? `${shortDuration(minutes)} kaldı` : 'Şimdi', when: time };
   }
   if (days === 1) return { today: false, left: 'Yarın', when: time };
   const day = due.toLocaleDateString('tr-TR', days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' });
   return { today: false, left: `${days} gün kaldı`, when: `${day} ${time}` };
+}
+
+/** Ana sayfada görünen ilk işler; büyük yazılan sınav daha geride kalmışsa sonuncunun yerini alır. */
+export function shownReminders(listed: Reminder[], exam: Reminder | null, count: number): Reminder[] {
+  const first = listed.slice(0, count);
+  if (!exam || first.includes(exam) || !listed.includes(exam)) return first;
+  return [...first.slice(0, count - 1), exam];
 }
 
 /** Dönemin son ders gününden sonraki sınavların hepsi geçti mi? Hiç yazılmamışsa hayır. */
