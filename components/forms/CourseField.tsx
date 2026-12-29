@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { ChipRow, Field, Labelled, type Option } from '@/components/ui';
+import { Chip, Field, Labelled, type Option } from '@/components/ui';
 import { useTermCourses } from '@/hooks/useTermData';
 import { NO_COURSE, type CourseChoice } from '@/lib/courseChoice';
 import { normalizeCourseName } from '@/lib/courseName';
@@ -38,15 +38,22 @@ export function CourseField({
     .map((course) => ({ key: course.id, label: course.name }));
   if (optional) options.unshift({ key: NONE, label: 'Ders seçilmedi' });
 
+  const shown = selected ?? (optional && !key ? NONE : null);
+  // Dersler yana kaymaz, alt satıra geçer; hepsi bir bakışta görünür.
   const chips = (
-    <ChipRow
-      options={options}
-      value={selected ?? (optional && !key ? NONE : null)}
-      onChange={(id) => {
-        const course = courses.find((item) => item.id === id);
-        onChange(course ? { courseId: course.id, name: course.name } : NO_COURSE);
-      }}
-    />
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {options.map(({ key: id, label: name }) => (
+        <Chip
+          key={id}
+          label={name}
+          selected={id === shown}
+          onPress={() => {
+            const course = courses.find((item) => item.id === id);
+            onChange(course ? { courseId: course.id, name: course.name } : NO_COURSE);
+          }}
+        />
+      ))}
+    </View>
   );
 
   if (!writable) return <Labelled label={label}>{chips}</Labelled>;
