@@ -82,7 +82,7 @@ A backup file (`.uniman`) holds all terms and courses, holidays, schedule, remin
 
 Restoring replaces on-device data after confirmation; a damaged or incomplete file changes nothing. App data is excluded from the phone's cloud backup (Google on Android, iCloud on iPhone), so move the backup file yourself when changing phones. The file format is version 4. Version 3 and 2 files still open: both store class reminders in hours, and version 2 has no holidays or calculation settings; backups from trial builds up to 1.2.0 can't be imported.
 
-Before an update changes the tables, the database is copied to `uniman-onceki.db` on the phone (`lib/schema.ts`). Only the latest copy is kept, without photos. The app does not restore it by itself; if an update damages records, the next version can recover them from there.
+Before an update changes the tables, the database is copied to `uniman-onceki.db` on the phone (`lib/schema.ts`). Only the latest copy is kept, without photos; it is deleted at the first start after 30 days. The app does not restore it by itself; if an update damages records, the next version can recover them from there.
 
 ## Docs
 

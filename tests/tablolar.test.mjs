@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
 import { deleteRow, getSetting, initDb, insertRow, readData, updateRow } from '@/lib/database';
-import { copyNames, fillStorage, openCopies, rawAll, rawAllInCopy, rawExec, resetDatabase } from './helpers/expo-sqlite.mjs';
+import { setNow } from './helpers/app.mjs';
+import { copyNames, fillStorage, openCopies, rawAll, rawAllInCopy, rawExec, resetDatabase, setCopiesBusy } from './helpers/expo-sqlite.mjs';
 
 beforeEach(() => {
   process.env.TZ = 'Europe/Istanbul';
@@ -135,6 +136,47 @@ test('sonraki güncellemede yalnız en son kopya kalır', async () => {
   assert.deepEqual(copyNames(), [KOPYA]);
   assert.deepEqual(kopyadaki('PRAGMA user_version'), [4]);
   assert.deepEqual(kopyadaki('SELECT due_at FROM tasks'), ['2027-01-26T23:59:00']);
+});
+
+test('kopya 30 gün sonra açılışta silinir', async () => {
+  setNow('2027-02-01T12:00:00');
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  setNow('2027-03-03T11:00:00');
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  setNow('2027-03-03T13:00:00');
+  await initDb();
+  assert.deepEqual(copyNames(), []);
+  assert.deepEqual(await dueAts(), ['2027-01-25T10:00:00', '2027-01-26T23:59:00']);
+});
+
+test('silinemeyen kopya sonraki açılışta yeniden denenir', async () => {
+  setNow('2027-02-01T12:00:00');
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  setNow('2027-03-10T12:00:00');
+  setCopiesBusy(true);
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
+  setCopiesBusy(false);
+  await initDb();
+  assert.deepEqual(copyNames(), []);
+});
+
+test('yeni kopya alınınca 30 gün baştan sayılır', async () => {
+  setNow('2027-02-01T12:00:00');
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  setNow('2027-02-25T12:00:00');
+  rawExec(`${HOURS_COLUMN} PRAGMA user_version = 4;`);
+  await initDb();
+  setNow('2027-03-10T12:00:00');
+  await initDb();
+  assert.deepEqual(copyNames(), [KOPYA]);
 });
 
 test('yeni kurulumda ve tablolar değişmeyince kopya alınmaz', async () => {

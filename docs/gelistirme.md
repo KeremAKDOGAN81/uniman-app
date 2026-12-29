@@ -88,7 +88,7 @@ Geri yükleyince, onayından sonra telefondaki mevcut verilerin yerine yedekteki
 
 Dosyanın ilk satırı kayıtların JSON'u, devamı fotoğraflardır (`lib/backupFile.ts`). Biçimi sürüm 4'tür. Sürüm 3 ve 2 dosyaları da açılır: ikisinde ders hatırlatması saatle yazılıdır, sürüm 2'de tatiller ve hesap ayarları da yoktur; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
 
-Tabloları değiştiren bir güncelleme, kayıtlara dokunmadan önce veritabanını telefonda `uniman-onceki.db` adıyla kopyalar (`lib/schema.ts`). Yalnızca son kopya kalır, fotoğraflar içinde yoktur. Kopyayı uygulama kendisi geri yüklemez; güncelleme kayıtları bozarsa sonraki sürüm oradan kurtarabilir.
+Tabloları değiştiren bir güncelleme, kayıtlara dokunmadan önce veritabanını telefonda `uniman-onceki.db` adıyla kopyalar (`lib/schema.ts`). Yalnızca son kopya kalır, fotoğraflar içinde yoktur; 30 gün sonraki ilk açılışta silinir. Kopyayı uygulama kendisi geri yüklemez; güncelleme kayıtları bozarsa sonraki sürüm oradan kurtarabilir.
 
 ## Belgeler
 

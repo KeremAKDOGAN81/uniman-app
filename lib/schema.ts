@@ -1,4 +1,4 @@
-import { backupDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { backupDatabaseAsync, deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { withoutTimeZone } from '@/lib/dates';
 
@@ -112,6 +112,9 @@ const VERSION_5 = `
 
 /** Son güncellemeden önceki kayıtlar. Güncelleme bir kaydı bozarsa sonraki sürüm buradan geri alabilir. */
 const PREVIOUS_DATABASE = 'uniman-onceki.db';
+/** Kopyanın alındığı an; ayarlarda durur, yedeğe girmez. */
+const PREVIOUS_AT = 'previous_database_at';
+const KEEP_PREVIOUS = 30 * 24 * 60 * 60 * 1000;
 
 /**
  * Tablolar güncellenmeden önceki hali ayrı dosyaya kopyalar; eski kopyanın yerine geçer.
@@ -125,9 +128,22 @@ async function keepPrevious(database: SQLiteDatabase): Promise<void> {
     } finally {
       await copy.closeAsync();
     }
+    await database.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', PREVIOUS_AT, String(Date.now()));
   } catch (error) {
     // Güncelleme yarıda kalırsa kendini geri alıyor; kopya yok diye uygulama açılmaz kalmamalı.
     console.warn('Güncellemeden önceki kopya alınamadı', error);
+  }
+}
+
+/** Süresi dolan kopyayı siler; silinemezse sonraki açılışta yeniden denenir. */
+async function dropPrevious(database: SQLiteDatabase): Promise<void> {
+  const row = await database.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', PREVIOUS_AT);
+  if (!row || Date.now() - Number(row.value) < KEEP_PREVIOUS) return;
+  try {
+    await deleteDatabaseAsync(PREVIOUS_DATABASE);
+    await database.runAsync('DELETE FROM settings WHERE key = ?', PREVIOUS_AT);
+  } catch (error) {
+    console.warn('Güncellemeden önceki kopya silinemedi', error);
   }
 }
 
@@ -137,7 +153,10 @@ export async function migrate(database: SQLiteDatabase): Promise<void> {
 
   const row = await database.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const version = row?.user_version ?? 0;
-  if (version >= SCHEMA_VERSION) return;
+  if (version >= SCHEMA_VERSION) {
+    await dropPrevious(database);
+    return;
+  }
   if (version > 0) await keepPrevious(database);
 
   await database.withTransactionAsync(async () => {

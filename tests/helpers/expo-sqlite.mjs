@@ -79,6 +79,15 @@ export async function backupDatabaseAsync({ sourceDatabase, destDatabase }) {
   if (full) throw new Error('Yer kalmadı');
   await backup(connection, copies.get(destDatabase.name));
 }
+export async function deleteDatabaseAsync(name) {
+  if (openCopies.has(name)) throw new Error('Veritabanı açık');
+  if (busy || !copies.delete(name)) throw new Error('Veritabanı silinemedi');
+}
+let busy = false;
+/** Dosya silinemez; `false` ile düzelir. */
+export function setCopiesBusy(value) {
+  busy = value;
+}
 export const copyNames = () => [...copies.keys()];
 export function rawAllInCopy(name, sql) {
   const copy = new DatabaseSync(copies.get(name), { readOnly: true });
