@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { TimeFields } from '@/components/forms/TimeFields';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
+import { SheetFormContext } from '@/components/sheetForm';
 import { ChipRow, Field, Labelled } from '@/components/ui';
 import { CLASS_REMINDERS } from '@/constants/options';
 import { useCourse, useSchedule } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
+import { clashingClasses, clashMessage, type ClassTime } from '@/lib/classForm';
 import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { minutesFromClock, padTime } from '@/lib/dates';
 import { followUpReminder } from '@/lib/reminderFollowUp';
@@ -47,6 +49,7 @@ function ClassForm({
   const addScheduleItem = useAppStore((state) => state.addScheduleItem);
   const updateScheduleItem = useAppStore((state) => state.updateScheduleItem);
   const toast = useToast((state) => state.show);
+  const { whileSaving } = useContext(SheetFormContext);
   const [choice, setChoice] = useState<CourseChoice>({ courseId: item?.courseId ?? null, name: item?.title ?? '' });
   const [day, setDay] = useState<Weekday>(item?.weekday ?? weekday);
   const [startTime, setStartTime] = useState(item?.startTime ?? '09:00');
@@ -68,29 +71,28 @@ function ClassForm({
       ask('Ders adı boş', 'Dersin adını yaz.');
       return;
     }
-    const start = minutesFromClock(padTime(startTime)) ?? 0;
-    const end = minutesFromClock(padTime(endTime)) ?? 0;
-    if (end <= start) {
+    const time = { weekday: day, startTime: padTime(startTime), endTime: padTime(endTime) };
+    if ((minutesFromClock(time.endTime) ?? 0) <= (minutesFromClock(time.startTime) ?? 0)) {
       ask('Saatler uyuşmuyor', 'Bitiş saati başlangıçtan sonra olmalı.');
       return;
     }
-    const clash = schedule.find((other) => {
-      if (other.weekday !== day || other.id === item?.id) return false;
-      const otherStart = minutesFromClock(other.startTime);
-      const otherEnd = minutesFromClock(other.endTime);
-      return otherStart !== null && otherEnd !== null && start < otherEnd && otherStart < end;
-    });
-    if (clash) {
-      ask('Saatler çakışıyor', `${day} ${clash.startTime}–${clash.endTime} arasında ${clash.title} var.`);
+    const clashes = clashingClasses([time], schedule, item?.id);
+    if (clashes.length > 0) {
+      ask('Saatler çakışıyor', clashMessage(clashes), [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: item ? 'Yine de kaydet' : 'Yine de ekle', onPress: () => void whileSaving(() => write(time)) },
+      ]);
       return;
     }
+    await write(time);
+  };
+
+  const write = async (time: ClassTime) => {
     const { courseId, repeats } = await resolveCourse(choice);
     if (courseId === null) return;
     const input = {
       courseId,
-      weekday: day,
-      startTime: padTime(startTime),
-      endTime: padTime(endTime),
+      ...time,
       room: room.trim(),
       remindHours,
     };

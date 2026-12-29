@@ -1,5 +1,5 @@
 import { classesOn, LOOK_AHEAD_DAYS, type Calendar } from '@/lib/calendar';
-import { calendarDays, minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
+import { calendarDays, clockText, minutesFromClock, minutesOfDay, todayWeekday } from '@/lib/dates';
 import { pointsFromLetter } from '@/lib/gpa';
 import { LETTER_GRADES, type LetterGrade, type ScheduleItem } from '@/lib/types';
 
@@ -23,10 +23,6 @@ export type DayLine = {
   marker: { row: string; ratio: number } | 'before' | 'after' | null;
   endTime: string | null;
 };
-
-function clock(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-}
 
 /** Bir günün derslerini boş saatlerle birlikte tek çizgiye dizer. Gün bugün değilse `now` null verilir. */
 export function buildDayLine(items: ScheduleItem[], now: Date | null): DayLine {
@@ -72,7 +68,7 @@ export function buildDayLine(items: ScheduleItem[], now: Date | null): DayLine {
   }
 
   if (at !== null && marker === null) marker = at < classes[0].start ? 'before' : 'after';
-  return { rows, marker, endTime: clock(lineEnd) };
+  return { rows, marker, endTime: clockText(lineEnd) };
 }
 
 export function shortDuration(minutes: number): string {
@@ -114,7 +110,7 @@ export function dayLabel(date: Date, now: Date): string {
 
 export function dueLabel(iso: string, now: Date): { day: string; detail: string } {
   const due = new Date(iso);
-  const time = clock(minutesOfDay(due));
+  const time = clockText(minutesOfDay(due));
   const day = dayLabel(due, now);
   const minutes = Math.floor((due.getTime() - now.getTime()) / 60000);
   if (minutes < 0) return { day, detail: `${time}, zamanı geçti` };
