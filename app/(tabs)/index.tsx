@@ -149,7 +149,7 @@ export default function HomeScreen() {
         {line.rows.length === 0 ? (
           <LineRow id="simdi" left={time} height={schedule.length === 0 ? 0 : 96} line={continues}>
             {schedule.length === 0 ? (
-              <View style={{ gap: 8, marginTop: -5, paddingBottom: 34, alignItems: 'flex-start' }}>
+              <View style={{ gap: 8, marginTop: -6.5, paddingBottom: 34, alignItems: 'flex-start' }}>
                 <Text style={[type.lead, { color: c.text }]}>Programın boş</Text>
                 <Text style={[type.body, { color: c.muted }]}>Derslerini ekle, bugünün bu çizgide görünsün.</Text>
                 <View style={{ marginTop: 8 }}>

@@ -65,6 +65,8 @@ export function LineBoard({
   const latest = useRef({ marker, fill, onArrive });
   const boardTop = useRef<number | null>(null);
   const arriving = useRef(true);
+  /** İşaretin gittiği ya da durduğu yer. */
+  const aim = useRef<{ id: string; target: number } | null>(null);
   const frame = useRef<number | null>(null);
   const [covered, setCovered] = useState<string | null>(null);
   const y = useSharedValue(0);
@@ -78,6 +80,7 @@ export function LineBoard({
     const to = m?.to ? rows.current.get(m.to) : from;
     if (!m || !from || !to) {
       if (!m) {
+        aim.current = null;
         shown.value = withTiming(0, settle);
         setCovered(null);
       }
@@ -109,8 +112,13 @@ export function LineBoard({
       });
     };
 
+    const last = aim.current;
+    aim.current = { id, target };
+    // Yarım kalan yol, yeni yola çıkmadan bitmiş olabilir.
+    if (arrived && last && last.id !== id) arrived.value = null;
     if (!arriving.current) {
-      y.value = slide(y.value);
+      // Yer değişmediyse yeniden yola çıkmaz; yoksa her çizimde bir daha varmış sayılır.
+      if (last?.id !== id || last.target !== target) y.value = slide(y.value);
       edge.value = withTiming(edgeY, glide);
       shown.value = withTiming(1, settle);
       if (boardTop.current !== null) lastScreenY = boardTop.current + target;

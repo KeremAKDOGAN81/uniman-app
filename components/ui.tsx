@@ -197,15 +197,30 @@ export function Chip({
   onPress,
   disabled,
   onLayout,
+  still,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
   disabled?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
+  /** Çok seçenekli satırda her birine ayrı hareket ağır gelir. */
+  still?: boolean;
 }) {
   const c = useColors();
   const play = usePlay();
+  if (still) {
+    return (
+      <Press
+        onPress={onPress}
+        onLayout={onLayout}
+        disabled={disabled}
+        accessibilityState={{ selected: Boolean(selected), disabled }}
+        style={[styles.chip, { backgroundColor: selected ? c.accent : c.soft }]}>
+        <Text style={[type.buttonSmall, { color: selected ? c.onAccent : c.text }]}>{label}</Text>
+      </Press>
+    );
+  }
   return (
     <PushButton
       onPress={onPress}
@@ -219,6 +234,9 @@ export function Chip({
     </PushButton>
   );
 }
+
+/** Bundan uzun satırda seçenekler hareketsizdir; sınav formunun gün şeridinde 60 gün var. */
+const MOST_MOVING = 14;
 
 export type Option<K extends string | number> = { key: K; label: string; disabled?: boolean };
 
@@ -273,6 +291,7 @@ export function ChipRow<K extends string | number>({
           key={option.key}
           label={option.label}
           disabled={option.disabled}
+          still={options.length > MOST_MOVING}
           selected={option.key === value}
           onPress={() => onChange(option.key)}
           onLayout={(event) => {

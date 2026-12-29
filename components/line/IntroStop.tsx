@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type TextLayoutEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, {
   interpolate,
@@ -15,10 +15,11 @@ import { Press, useColors, type IconName } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { grow, rowExit, settle, usePlay } from '@/lib/motion';
 
-/** Kapalı başlığın boyunun açık başlığınkine oranı. */
-const RATIO = type.item.fontSize! / type.lead.fontSize!;
-/** İki boyda da ilk satırın ortası aynı yerde kalsın diye kayma. */
-const DROP = 5;
+/** İlk satırın ortası buradan, yani çizginin durağından geçer. */
+const MIDDLE = 11;
+/** İki boyun satır yüksekliği ve harf boyu; çizilince ölçülenle değişir. */
+const SMALL = { line: type.item.lineHeight!, letter: type.item.fontSize! };
+const BIG = { line: type.lead.lineHeight!, letter: type.lead.fontSize! };
 
 /**
  * Tanıtım durağı. İşaret varınca başlık yerinde büyür, yazısı altından açılır. Yoldayken (`here`,
@@ -46,6 +47,13 @@ export function IntroStop({
   const c = useColors();
   const play = usePlay();
   const progress = useSharedValue(open ? 1 : 0);
+  // Android büyük yazıda küçük yazıyı daha çok büyütür; oran sabit olsa başlık büyümeden önce küçülürdü.
+  const small = useSharedValue(SMALL);
+  const big = useSharedValue(BIG);
+  const measure = (size: typeof small) => (event: TextLayoutEvent) => {
+    const first = event.nativeEvent.lines[0];
+    if (first && first.capHeight > 0) size.value = { line: first.height, letter: first.capHeight };
+  };
 
   useAnimatedReaction(
     () => arrived.value === id,
@@ -56,32 +64,37 @@ export function IntroStop({
   );
 
   // Başlığın iki boyu üst üste durur. Büyüyen, küçüğün boyundan başladığı için yer değiştirme görünmez.
-  const big = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0, 0.25], [0, 1], 'clamp'),
-    transform: [
-      { translateY: DROP * (1 - progress.value) },
-      { scale: interpolate(progress.value, [0, 1], [RATIO, 1]) },
-    ],
-  }));
-  const small = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.value, [0.05, 0.3], [1, 0], 'clamp'),
-    transform: [
-      { translateY: -DROP * progress.value },
-      { scale: interpolate(progress.value, [0, 1], [1, 1 / RATIO]) },
-    ],
-  }));
+  // Yazı sol üst köşesinden büyür; `translateY` ilk satırın ortasını hep aynı yerde tutar.
+  const bigStyle = useAnimatedStyle(() => {
+    const scale = interpolate(progress.value, [0, 1], [small.value.letter / big.value.letter, 1]);
+    return {
+      opacity: interpolate(progress.value, [0, 0.25], [0, 1], 'clamp'),
+      transform: [{ translateY: MIDDLE - (big.value.line / 2) * scale }, { scale }],
+    };
+  });
+  const smallStyle = useAnimatedStyle(() => {
+    const scale = interpolate(progress.value, [0, 1], [1, big.value.letter / small.value.letter]);
+    return {
+      opacity: interpolate(progress.value, [0.05, 0.3], [1, 0], 'clamp'),
+      transform: [{ translateY: MIDDLE - (small.value.line / 2) * scale }, { scale }],
+    };
+  });
   const text = useAnimatedStyle(() => ({
     opacity: interpolate(progress.value, [0.4, 1], [0, 1], 'clamp'),
-    transform: [{ translateY: 14 * (1 - progress.value) }],
+    transform: [{ translateY: MIDDLE - big.value.line / 2 + 14 * (1 - progress.value) }],
   }));
 
   return (
-    <View style={{ marginTop: here ? -5 : -1, paddingBottom: 12 }}>
+    <View style={{ paddingBottom: 12 }}>
       <Press onPress={onPress} accessibilityLabel={title} accessibilityState={{ expanded: open }}>
-        <Animated.Text style={[type.lead, styles.grow, { color: c.text }, here ? null : styles.overBig, big]}>
+        <Animated.Text
+          onTextLayout={measure(big)}
+          style={[type.lead, styles.grow, { color: c.text }, here ? null : styles.over, bigStyle]}>
           {title}
         </Animated.Text>
-        <Animated.Text style={[type.item, styles.grow, { color: c.muted }, here ? styles.overSmall : null, small]}>
+        <Animated.Text
+          onTextLayout={measure(small)}
+          style={[type.item, styles.grow, { color: c.muted }, here ? styles.over : null, smallStyle]}>
           {title}
         </Animated.Text>
       </Press>
@@ -90,7 +103,7 @@ export function IntroStop({
           exiting={play(rowExit)}
           accessibilityElementsHidden={!open}
           importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
-          style={[{ paddingTop: 8, paddingBottom: 18 }, text]}>
+          style={[{ paddingTop: 8, paddingBottom: 12 }, text]}>
           <Text style={[type.body, { color: c.muted }]}>{body}</Text>
         </Animated.View>
       ) : null}
@@ -142,8 +155,7 @@ export function IntroIcon({
 
 const styles = StyleSheet.create({
   grow: { transformOrigin: 'left top' },
-  overBig: { position: 'absolute', left: 0, right: 0, top: -4 },
-  overSmall: { position: 'absolute', left: 0, right: 0, top: 4 },
+  over: { position: 'absolute', left: 0, right: 0, top: 0 },
   // Satırın solunda, çizgiyle kenar arasında durur.
   icon: { position: 'absolute', left: 30, top: -1 },
 });
