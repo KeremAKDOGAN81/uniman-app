@@ -6,6 +6,7 @@ import {
   dueLabel,
   gpaBetweenStops,
   gradeStops,
+  liveRow,
   nextClassDay,
   shortDuration,
 } from '@/lib/dayLine';
@@ -92,6 +93,14 @@ test('çakışan derslerde işaret geriye sıçramadan, sonraki ders başlayınc
 test('aynı saatte başlayan iki derste işaret alttakinin satırındadır', () => {
   const line = buildDayLine([ders('Salı', 'A', '09:00', '10:00'), ders('Salı', 'B', '09:00', '10:00')], an('09:30'));
   assert.deepEqual(line.marker, { row: line.rows[1].key, ratio: 0.5 });
+});
+
+test('çakışan derslerden yalnız son başlayan büyük yazılır, o bitince öteki', () => {
+  const buyuk = (saat) => {
+    const { rows } = buildDayLine([ders('Salı', 'Uzun', '09:00', '12:00'), ders('Salı', 'Kısa', '10:00', '11:00')], an(saat));
+    return rows.find((row) => row.key === liveRow(rows))?.item.title ?? null;
+  };
+  assert.deepEqual(['08:00', '09:30', '10:30', '11:30', '12:30'].map(buyuk), [null, 'Uzun', 'Kısa', 'Uzun', null]);
 });
 
 test('süre kısa yazılır', () => {

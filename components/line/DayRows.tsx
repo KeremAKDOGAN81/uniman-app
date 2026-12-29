@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { LineRow } from '@/components/line/LineBoard';
 import { Press, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
-import { shortDuration, type DayLine } from '@/lib/dayLine';
+import { liveRow, shortDuration, type DayLine } from '@/lib/dayLine';
 import { revealed, usePlay, type RowDirection } from '@/lib/motion';
 import type { ScheduleItem } from '@/lib/types';
 
@@ -88,6 +88,7 @@ export function DayRows({
   children: (item: ScheduleItem) => ReactNode;
 }) {
   const c = useColors();
+  const current = live ? liveRow(line.rows) : null;
   return line.rows.map((row, index) => {
     if (row.kind === 'gap') {
       const height = Math.min(row.minutes, LONGEST_GAP) * scale;
@@ -102,7 +103,7 @@ export function DayRows({
       );
     }
     const { item, state } = row;
-    const big = live && state === 'live';
+    const big = row.key === current;
     const place = [item.room.trim(), shortDuration(row.minutes)].filter(Boolean).join(', ');
     return (
       <LineRow
@@ -120,7 +121,7 @@ export function DayRows({
           open={openKey === row.key}
           onPress={() => onToggle(row.key)}
           detail={
-            big ? (
+            live && state === 'live' ? (
               <>
                 <Text style={[type.smallBold, { color: c.accent }]}>{shortDuration(row.minutesLeft)} kaldı</Text>
                 {`   ${place}`}

@@ -71,6 +71,11 @@ export function buildDayLine(items: ScheduleItem[], now: Date | null): DayLine {
   return { rows, marker, endTime: clockText(lineEnd) };
 }
 
+/** Büyük yazılacak ders: süren son başlamış ders. Çakışan ötekiler küçük kalır. */
+export function liveRow(rows: LineRow[]): string | null {
+  return rows.filter((row) => row.kind === 'class' && row.state === 'live').pop()?.key ?? null;
+}
+
 export function shortDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
