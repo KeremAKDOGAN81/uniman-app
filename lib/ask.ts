@@ -28,6 +28,14 @@ export function answer(id: number, picked: Answer): void {
   picked.onPress?.();
 }
 
+const NOT_SAVED = 'Değişiklik kaydedilemedi';
+
+/** Bir kayıt yazılamadı. Uyarı zaten ekrandaysa ikincisi çıkmaz. */
+export function tellNotSaved(): void {
+  if (useAsk.getState().queue.some(({ title }) => title === NOT_SAVED)) return;
+  ask(NOT_SAVED, 'Telefonda boş yer kaldığından emin ol, sonra yeniden dene.');
+}
+
 /** Geri tuşunun ve boşluğa dokunmanın yerine geçen cevap. */
 export function quietAnswer({ answers }: Question): Answer | null {
   return answers.find((item) => item.style === 'cancel') ?? (answers.length === 1 ? answers[0] : null);

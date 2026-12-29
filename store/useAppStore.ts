@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { tellNotSaved } from '@/lib/ask';
 import { parseBackup, type BackupData } from '@/lib/backup';
 import { DEFAULT_CALC, type CalcSettings } from '@/lib/calcSettings';
 import { calendarOf } from '@/lib/calendar';
@@ -73,6 +74,8 @@ type Saved = { notifications: SavedNotifications };
 
 type AppState = AppData & {
   ready: boolean;
+  /** Açılışta kayıtlar okunamadı; `hydrate` yeniden çağrılınca bir daha denenir. */
+  unreadable: boolean;
   theme: ThemeChoice;
   onboardingDone: boolean;
   introDone: boolean;
@@ -159,7 +162,19 @@ const NO_DATA: AppData = {
 };
 
 /** Yazma işleri sırayla çalışır: hızlı iki basış iki ders açmaz, veritabanı işlemleri birbirine karışmaz. */
-const inOrder = createQueue();
+const queue = createQueue();
+
+/** Kullanıcının bir değişikliği. Yazılamazsa burada söylenir; hata, form açık kalsın diye yukarı da gider. */
+const inOrder = <T>(task: () => Promise<T>): Promise<T> =>
+  queue(async () => {
+    try {
+      return await task();
+    } catch (error) {
+      console.warn('Değişiklik kaydedilemedi', error);
+      tellNotSaved();
+      throw error;
+    }
+  });
 
 const sameName = (a: string, b: string) => normalizeCourseName(a) === normalizeCourseName(b);
 
@@ -334,6 +349,7 @@ export const useAppStore = create<AppState>((set, get) => {
   return {
     ...NO_DATA,
     ready: false,
+    unreadable: false,
     theme: 'system',
     onboardingDone: false,
     introDone: false,
@@ -349,10 +365,16 @@ export const useAppStore = create<AppState>((set, get) => {
 
     hydrate: () => {
       // Üst üste iki kez çağrılabilir; tablo güncellemeleri aynı anda iki kez çalışmamalı.
-      hydrating ??= inOrder(async () => {
-        await initDb();
-        await rescueNoteImages();
-        set({ ...(await loadAll()), ready: true });
+      hydrating ??= queue(async () => {
+        try {
+          await initDb();
+          await rescueNoteImages();
+          set({ ...(await loadAll()), ready: true, unreadable: false });
+        } catch (error) {
+          console.error('Kayıtlar okunamadı', error);
+          set({ unreadable: true });
+          return;
+        }
         sweepNoteImages(get().notes);
         sweepTemporaryFiles(get().notes);
         await refreshNotifications({ mayAsk: false, renew: true });
@@ -363,7 +385,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     refreshOnFocus: () =>
-      inOrder(async () => {
+      queue(async () => {
         // Kayıtlar okunmadıysa liste boştur; ona eşitlemek kurulu bildirimleri silerdi.
         if (get().activeTermId === 0) return;
         await refreshNotifications({ mayAsk: false });
@@ -377,7 +399,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }),
 
     claimExactTimeQuestion: () =>
-      inOrder(async () => {
+      queue(async () => {
         if (get().exactTime || (await getExactTimeAsked())) return false;
         await setExactTimeAsked();
         return true;
@@ -397,7 +419,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }),
 
     setBackupPlan: (patch) =>
-      inOrder(async () => {
+      queue(async () => {
         const backupPlan = { ...get().backupPlan, ...patch };
         await persistBackupPlan(backupPlan);
         set({ backupPlan });
@@ -666,7 +688,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }),
 
     importBackup: (raw, nextPhoto) =>
-      inOrder(async () => {
+      queue(async () => {
         const data = parseBackup(raw);
         const previousImages = new Set(get().notes.map((note) => note.imageUri));
         const images: string[] = [];

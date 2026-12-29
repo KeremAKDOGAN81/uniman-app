@@ -7,7 +7,7 @@ import { reloadAppAsync } from 'expo';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
 import 'react-native-reanimated';
 
@@ -18,6 +18,7 @@ import { runAutoBackup } from '@/lib/phoneBackup';
 import { timeZoneChanged } from '@/lib/timeZone';
 import { useAppStore } from '@/store/useAppStore';
 import { AskHost } from '@/components/AskHost';
+import { RecordsUnreadable } from '@/components/RecordsUnreadable';
 import { ToastHost } from '@/components/ToastHost';
 
 export { ErrorBoundary } from 'expo-router';
@@ -47,34 +48,34 @@ function OnboardingGate({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const ready = useAppStore((state) => state.ready);
+  const unreadable = useAppStore((state) => state.unreadable);
   const theme = useTheme();
   const hydrate = useAppStore((state) => state.hydrate);
   const refreshOnFocus = useAppStore((state) => state.refreshOnFocus);
   const c = palettes[theme];
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     HankenGrotesk_400Regular,
     HankenGrotesk_500Medium,
     HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
   });
 
-  useEffect(() => {
-    (async () => {
-      try {
-        await configureNotifications();
-        await hydrate();
-      } catch (error) {
-        console.error('App hydrate failed', error);
-        useAppStore.setState({ ready: true });
-      }
-      void runAutoBackup();
-    })();
+  // Yazı tipi yüklenemezse telefonunkiyle açılır.
+  const fontsReady = fontsLoaded || fontError !== null;
+
+  const open = useCallback(async () => {
+    await hydrate();
+    void runAutoBackup();
   }, [hydrate]);
+
+  useEffect(() => {
+    void configureNotifications().then(open);
+  }, [open]);
 
   // `ready`, kayıtlar okununca gelir; açılış ekranı bildirimlerin yeniden kurulmasını beklemez.
   useEffect(() => {
-    if (ready && fontsLoaded) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready, fontsLoaded]);
+    if ((ready || unreadable) && fontsReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, unreadable, fontsReady]);
 
   // Hiç kapatılmayan uygulamada da sabah özeti ileri günlere uzasın, günü gelen yedek alınsın.
   useEffect(() => {
@@ -91,7 +92,16 @@ export default function RootLayout() {
     return () => listener.remove();
   }, [refreshOnFocus]);
 
-  if (!ready || !fontsLoaded) {
+  if (unreadable && fontsReady) {
+    return (
+      <>
+        <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+        <RecordsUnreadable onRetry={open} />
+      </>
+    );
+  }
+
+  if (!ready || !fontsReady) {
     return (
       <View style={{ flex: 1, backgroundColor: palettes.light.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={palettes.light.accent} />

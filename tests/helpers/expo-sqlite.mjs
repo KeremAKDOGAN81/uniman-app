@@ -12,6 +12,7 @@ export function resetDatabase() {
   copies.clear();
   openCopies.clear();
   full = false;
+  down = false;
 }
 export function rawExec(sql) {
   connection.exec(sql);
@@ -19,20 +20,30 @@ export function rawExec(sql) {
 
 export const rawAll = (sql) => connection.prepare(sql).all();
 
+let down = false;
+/** Kayıtlar okunamaz ve yazılamaz; `false` ile düzelir. */
+export function setDatabaseDown(value) {
+  down = value;
+}
+const live = () => {
+  if (down) throw new Error('database or disk is full');
+  return connection;
+};
+
 const bind = (params) => params.map((value) => (value === undefined ? null : value));
 
 const database = {
   async execAsync(sql) {
-    connection.exec(sql);
+    live().exec(sql);
   },
   async getAllAsync(sql, ...params) {
-    return connection.prepare(sql).all(...bind(params));
+    return live().prepare(sql).all(...bind(params));
   },
   async getFirstAsync(sql, ...params) {
-    return connection.prepare(sql).get(...bind(params)) ?? null;
+    return live().prepare(sql).get(...bind(params)) ?? null;
   },
   async runAsync(sql, ...params) {
-    const result = connection.prepare(sql).run(...bind(params));
+    const result = live().prepare(sql).run(...bind(params));
     return { lastInsertRowId: Number(result.lastInsertRowid), changes: Number(result.changes) };
   },
   // expo-sqlite 57 SQLiteDatabase.js ile aynı akış
