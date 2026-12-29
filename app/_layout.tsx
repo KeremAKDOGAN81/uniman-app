@@ -103,8 +103,8 @@ export default function RootLayout() {
 
   if (!ready || !fontsReady) {
     return (
-      <View style={{ flex: 1, backgroundColor: palettes.light.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={palettes.light.accent} />
+      <View style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={c.accent} />
       </View>
     );
   }
