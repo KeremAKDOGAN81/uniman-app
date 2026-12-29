@@ -126,6 +126,7 @@ type AppState = AppData & {
   saveFinalPlan: (plan: FinalPlan) => Promise<void>;
   removeFinalPlan: (courseId: number) => Promise<void>;
   addReminder: (input: ReminderInput) => Promise<Saved>;
+  /** Zamanı ileri bir güne ya da saate alınan yapılmış iş yeniden açılır. */
   updateReminder: (id: number, input: ReminderInput) => Promise<Saved>;
   toggleReminder: (id: number) => Promise<void>;
   removeReminder: (id: number) => Promise<void>;
@@ -582,7 +583,11 @@ export const useAppStore = create<AppState>((set, get) => {
 
     updateReminder: (id, { dueAt, ...input }) =>
       inOrder(async () => {
-        await updateRow('reminders', id, { ...input, dueAt: toLocalDateTime(dueAt) });
+        const saved = get().reminders.find((item) => item.id === id);
+        const next = toLocalDateTime(dueAt);
+        // Yapılmış iş ileri bir zamana alındıysa yeniden yapılacak demektir. Form saniyeyi saklamaz, ona bakılmaz.
+        const moved = saved?.dueAt.slice(0, 16) !== next.slice(0, 16) && dueAt.getTime() > Date.now();
+        await updateRow('reminders', id, { ...input, dueAt: next, ...(moved ? { done: false } : {}) });
         return afterReminderSaved(id);
       }),
 

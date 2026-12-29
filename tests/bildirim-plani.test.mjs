@@ -166,3 +166,28 @@ test('eski sürümün her hafta tekrarlayan bildirimi kalkar, ders bir kez haber
   await restart();
   assert.equal(deliveredAt('2027-01-25T08:00:00').length, 1);
 });
+
+/** Yapıldı işaretli sınavı formdan geçirir gibi günceller. */
+async function yapilmisSinaviDegistir(changes) {
+  await sinavEkle('Vize', '2027-02-03T10:00:00');
+  const { id, courseId, title, kind, leadHours, dueAt } = app().reminders[0];
+  await app().toggleReminder(id);
+  assert.equal(sinavlar(), 0);
+  await app().updateReminder(id, { courseId, title, kind, leadHours, dueAt: new Date(dueAt), ...changes });
+  return app().reminders[0].done;
+}
+
+test('yapılmış sınav yeni tarihe alınınca yeniden açılır ve bildirimi kurulur', async () => {
+  assert.equal(await yapilmisSinaviDegistir({ dueAt: new Date('2027-02-10T10:00:00') }), false);
+  assert.deepEqual(deliveredAt('2027-02-09T10:00:00').map(({ title }) => title), ['Sınav yarın']);
+  assert.equal(deliveredAt('2027-02-10T10:00:00').length, 1);
+});
+
+test('yapılmış sınavın yalnız adı ya da haber verme süresi değişince yapılmış kalır', async () => {
+  assert.equal(await yapilmisSinaviDegistir({ title: 'Ara sınav', leadHours: 1 }), true);
+  assert.equal(sinavlar(), 0);
+});
+
+test('yapılmış sınav geçmiş bir güne alınınca yapılmış kalır', async () => {
+  assert.equal(await yapilmisSinaviDegistir({ dueAt: new Date('2027-01-18T10:00:00') }), true);
+});
