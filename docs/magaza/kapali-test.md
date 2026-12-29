@@ -1,6 +1,6 @@
 # Kapalı test
 
-Kişiler 15 Şubat 2027'de aranmaya başlanacak. Google en az 12 kişinin 14 gün aralıksız testte kalmasını istiyor. Ayrılıp dönen kişinin 14 günü baştan başlar, bu yüzden 15–20 kişi hedeflenir.
+Kişiler 1 Şubat 2027'de aranmaya başlanacak. Google en az 12 kişinin 14 gün aralıksız testte kalmasını istiyor. Ayrılıp dönen kişinin 14 günü baştan başlar, bu yüzden 15–20 kişi hedeflenir.
 
 ## Sıra
 

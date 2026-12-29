@@ -81,6 +81,7 @@ DÖNEMLER
 VERİLERİN TELEFONUNDA KALIR
 • Hesap açman, e-posta ya da okul şifresi vermen gerekmez.
 • İnternetsiz çalışır, kayıtların bir sunucuya gönderilmez.
+• Uygulamada reklam yok.
 • Yedeğini kendin alır, yeni telefonuna kendin taşırsın.
 
 UniMan bağımsız bir uygulamadır, hiçbir üniversiteyle ya da OBS sistemiyle bağlantısı yoktur. Hesapladığı ortalama bilgi içindir; resmî notun okulunun sistemindekidir.

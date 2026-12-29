@@ -83,7 +83,7 @@ Kurallar ve kaynakları: [hesap-kurallari.md](hesap-kurallari.md).
 
 ### 5. Yayından sonra
 
-1. Ana ekran widget'ı: sıradaki ders
+1. Ana ekran widget'ı: sıradaki ders. Expo'nun Android widget'ı kendini zamanı gelince yenileyemiyor, bunun için Android'e özel kod gerekebilir.
 2. Programı fotoğraftan ekleme
 3. Telefon takvimine aktarma
 4. Sınava çalışma planı
@@ -95,7 +95,7 @@ Bu sıra kullanıcı geri bildirimine göre değişebilir.
 
 Çoğu okulda bahar dönemi 25 Ocak ile 15 Şubat 2027 arasında başlıyor. Öğrenci programını o hafta kuruyor. İlk yayın bu haftalara yetişmiyor; sonraki dönem başı eylülde.
 
-Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. **Kişiler 15 Şubat 2027'de aranmaya başlanacak** (28 Aralık 2026'da karar verildi). Hepsi o gün katılırsa test 1 Mart'ta biter, yayın 8 Mart civarında olur; kişileri bulmak kaç gün sürerse yayın da o kadar kayar.
+Kapalı test 14 gün, Google'ın incelemesi genellikle en fazla 7 gün sürüyor. **Kişiler 1 Şubat 2027'de aranmaya başlanacak.** İlk denemenin yapılacağı SAÜ'de derslere yazılma 1-3 Şubat'ta, dersler 8 Şubat'ta; SUBÜ'de dersler 15 Şubat'ta başlıyor (tarihler arama sonuçlarından, okulların kendi belgelerinden doğrulanmadı). Hepsi o gün katılırsa test 15 Şubat'ta biter, yayın 22 Şubat civarında olur; kişileri bulmak kaç gün sürerse yayın da o kadar kayar.
 
 ## Yapmayacaklarımız
 
@@ -123,5 +123,6 @@ Bunlar kodla çözülmez, erken başlamak gerekir.
 - [Apple geliştirici forumu: 64 bildirim sınırı](https://developer.apple.com/forums/thread/811171)
 - [Expo 58 duyurusu](https://expo.dev/changelog/sdk-58)
 - [Expo 58 bildirim belgeleri](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/)
+- [Expo 58 widget belgeleri](https://docs.expo.dev/versions/v58.0.0/sdk/widgets/)
 - [Expo 58 fotoğraf seçici: mikrofon izni](https://docs.expo.dev/versions/v58.0.0/sdk/imagepicker/)
 - [Gazi Üniversitesi](https://webupload.gazi.edu.tr/upload/12/2026/7/6/16a4f169-3fd7-4302-b8b2-4d4893aa059c-2026-2027-akademik-takvim-on-lisans-ve-lisans.pdf) ve [ÇOMÜ](https://cdn.comu.edu.tr/cms/ogrenciisleri/files/852-genel-2026-2027-comu-akademik-takvimi.pdf) 2026-2027 akademik takvimleri

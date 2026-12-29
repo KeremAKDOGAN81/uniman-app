@@ -37,6 +37,8 @@ Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile deği
 - Uyarı ve soru `Alert` ile değil, `lib/ask.ts` içindeki `ask` ile gösterilir. Android'in penceresi düğmeleri büyük harfe çevirir ve Türkçe harfleri bozar.
 - Yeni kayıt kaydedildiği yerde görünür: Program dersin gününe geçer, süzgeç kaydı saklıyorsa kalkar.
 - Emoji, büyük harfli etiket ve başlığın altında sayfa açıklaması yok. İkonlar tek renk Ionicons.
+- Kayıt yazılamazsa "Değişiklik kaydedilemedi" uyarısı çıkar, form açık kalır. Kayıtlar açılışta okunamazsa boş uygulama yerine "Kayıtların okunamadı" ekranı çıkar.
+- Çakışan derslerden yalnız son başlayan büyük yazılır.
 - Boş ekran tek cümleyle ne yapılacağını söyler ve düğmesini verir.
 
 ## Hareket
