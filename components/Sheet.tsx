@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -14,9 +14,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { SheetFormContext, type SheetForm } from '@/components/sheetForm';
-import { PAGE_PADDING, PrimaryButton, RoundButton, useColors } from '@/components/ui';
+import { SheetFooterContext, SheetFormContext, type SheetForm } from '@/components/sheetForm';
+import { PAGE_PADDING, PrimaryButton, RoundButton, SoftButton, useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { ask } from '@/lib/ask';
 import { settle } from '@/lib/motion';
 import { createSheetTurns } from '@/lib/sheetTurns';
@@ -87,6 +88,8 @@ export function Sheet<T>({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [mounted, setMounted] = useState(open);
+  const [footer, setFooter] = useState<ReactNode>(null);
+  const typing = useKeyboardVisible();
   const progress = useSharedValue(0);
 
   if (open && !mounted) setMounted(true);
@@ -145,9 +148,18 @@ export function Sheet<T>({
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             style={{ flexGrow: 0, flexShrink: 1 }}
-            contentContainerStyle={{ gap: 18, paddingHorizontal: PAGE_PADDING, paddingBottom: insets.bottom + 20 }}>
-            <SheetFormContext.Provider value={form}>{children}</SheetFormContext.Provider>
+            contentContainerStyle={{
+              gap: 18,
+              paddingHorizontal: PAGE_PADDING,
+              paddingBottom: footer ? 8 : insets.bottom + 20,
+            }}>
+            <SheetFormContext.Provider value={form}>
+              <SheetFooterContext.Provider value={setFooter}>{children}</SheetFooterContext.Provider>
+            </SheetFormContext.Provider>
           </ScrollView>
+          {footer ? (
+            <View style={[styles.footer, { paddingBottom: typing ? 10 : insets.bottom + 20 }]}>{footer}</View>
+          ) : null}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -170,15 +182,33 @@ export function useSaving(): (save: () => Promise<void>) => void {
   );
 }
 
-/** Formun kaydet düğmesi. */
-export function SaveButton({ label, onSave }: { label: string; onSave: () => Promise<void> }) {
+type SaveAction = { label: string; onSave: () => Promise<void> };
+
+/** Formun kaydet düğmesi; sayfanın altında sabit durur. `second`, yanındaki sade düğmedir. */
+export function SaveButton({ label, onSave, second }: SaveAction & { second?: SaveAction }) {
   const run = useSaving();
-  return <PrimaryButton label={label} onPress={() => run(onSave)} />;
+  const place = useContext(SheetFooterContext);
+  const buttons = (
+    <View style={styles.saves}>
+      {second ? <SoftButton label={second.label} onPress={() => run(second.onSave)} /> : null}
+      <View style={{ flexGrow: 1 }}>
+        <PrimaryButton label={label} onPress={() => run(onSave)} />
+      </View>
+    </View>
+  );
+
+  // Düğme formun son yazılanlarını kaydetsin diye her çizimde yenilenir.
+  useLayoutEffect(() => place?.(buttons));
+  useLayoutEffect(() => () => place?.(null), [place]);
+
+  return place ? null : buttons;
 }
 
 const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: 'flex-end' },
   panel: { borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', flexShrink: 1 },
+  footer: { paddingHorizontal: PAGE_PADDING, paddingTop: 10 },
+  saves: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',

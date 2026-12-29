@@ -1,4 +1,4 @@
-import { createContext } from 'react';
+import { createContext, type ReactNode } from 'react';
 
 /** Alttan açılan sayfanın içindeki forma verdikleri; sayfa dışındaki alanlarda etkisizdir. */
 export type SheetForm = {
@@ -6,6 +6,9 @@ export type SheetForm = {
   markEdited: () => void;
   whileSaving: <T>(work: () => Promise<T>) => Promise<T>;
 };
+
+/** Kaydet düğmesinin yeri: formla birlikte kaymaz, klavyenin üstünde durur. Sayfa dışında yoktur. */
+export const SheetFooterContext = createContext<((footer: ReactNode) => void) | null>(null);
 
 export const SheetFormContext = createContext<SheetForm>({
   markEdited: () => {},
