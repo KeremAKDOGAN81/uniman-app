@@ -49,15 +49,15 @@ function NoteForm({
     body: item?.body ?? '',
     imageUri: item?.imageUri ?? '',
   };
-  const [unsaved, setUnsaved] = useState(() => {
-    const note = useAppStore.getState().unsavedNote;
-    return note?.itemId === blank.itemId ? note : null;
-  });
+  const [unsaved, setUnsaved] = useState(
+    () => useAppStore.getState().unsavedNotes.find(({ itemId }) => itemId === blank.itemId) ?? null
+  );
   const [note, setNote] = useState(unsaved ?? blank);
   const { title, body, imageUri } = note;
   const choice: CourseChoice = { courseId: note.courseId, name: note.courseName };
   const change = (part: Partial<UnsavedNote>) => setNote((last) => ({ ...last, ...part }));
-  useUnsavedNote(JSON.stringify(note) === JSON.stringify(blank) ? null : note);
+  const isBlank = JSON.stringify(note) === JSON.stringify(blank);
+  const forget = useUnsavedNote(blank.itemId, isBlank ? null : note, unsaved !== null);
 
   const { markEdited } = useContext(SheetFormContext);
   useEffect(() => {
@@ -85,6 +85,7 @@ function NoteForm({
     const input = { courseId, title: title.trim(), body: body.trim(), imageUri };
     if (item) await updateNote(item.id, input);
     else await addNote(input);
+    forget();
     hapticSuccess();
     toast(item ? 'Not güncellendi' : 'Not eklendi');
     if (!item) onAdded?.(courseId);

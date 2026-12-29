@@ -1,39 +1,35 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { UnsavedNote } from '@/lib/types';
+import { createNoteKeeper } from '@/lib/unsavedNote';
 import { useAppStore } from '@/store/useAppStore';
 
-/** Yazmaya ara verilince saklanır; her harfte yazmak gereksiz. */
-const PAUSE = 600;
-
 /**
- * Formdaki notu, kaydedilmeden uygulama kapanırsa kaybolmasın diye saklar. Form kapanınca, yani not
- * kaydedilince ya da vazgeçilince siler; uygulama kapatılırken form kapanmadığı için not kalır.
- * `note`, formda değişiklik yoksa null; o zaman başka bir notun yarım kalanına dokunulmaz.
+ * Formdaki notu, kaydedilmeden uygulama kapanırsa kaybolmasın diye saklar. Form kapanınca siler;
+ * uygulama kapatılırken form kapanmadığı için not kalır. Dönen işlev not kaydedilir edilmez çağrılır.
  */
-export function useUnsavedNote(note: UnsavedNote | null): void {
-  const keep = useAppStore((state) => state.keepUnsavedNote);
-  const latest = useRef<UnsavedNote | null>(null);
-  const kept = useRef(false);
+export function useUnsavedNote(itemId: number | null, note: UnsavedNote | null, restored: boolean): () => void {
+  const [keeper] = useState(() => {
+    const { keepUnsavedNote, dropUnsavedNote } = useAppStore.getState();
+    return createNoteKeeper(itemId, restored, { keep: keepUnsavedNote, drop: dropUnsavedNote });
+  });
   const text = JSON.stringify(note);
 
   useEffect(() => {
-    latest.current = JSON.parse(text) as UnsavedNote | null;
-    if (latest.current) kept.current = true;
-    if (!kept.current) return;
-    const timer = setTimeout(() => void keep(latest.current), PAUSE);
-    return () => clearTimeout(timer);
-  }, [keep, text]);
+    keeper.change(JSON.parse(text) as UnsavedNote | null);
+  }, [keeper, text]);
 
   useEffect(() => {
     // Arka plandaki uygulamayı telefon haber vermeden kapatabilir.
     const listener = AppState.addEventListener('change', (state) => {
-      if (state !== 'active' && kept.current) void keep(latest.current);
+      if (state !== 'active') keeper.flush();
     });
     return () => {
       listener.remove();
-      if (kept.current) void keep(null);
+      keeper.finish();
     };
-  }, [keep]);
+  }, [keeper]);
+
+  return keeper.finish;
 }

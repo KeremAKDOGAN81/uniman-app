@@ -325,15 +325,21 @@ export async function setIntroDone(done: boolean): Promise<void> {
   await setSetting('intro_done', done ? '1' : '0');
 }
 
-export async function getUnsavedNote(): Promise<UnsavedNote | null> {
-  const raw = await getSetting('unsaved_note');
-  if (!raw) return null;
-  const note = JSON.parse(raw) as UnsavedNote;
-  return { ...note, imageUri: fromStoredImage(note.imageUri) };
+/** Okunamazsa boş döner; yarım not yüzünden öteki kayıtlar açılmaz kalmasın. */
+export async function getUnsavedNotes(): Promise<UnsavedNote[]> {
+  const raw = await getSetting('unsaved_notes');
+  try {
+    const notes = JSON.parse(raw ?? '[]') as UnsavedNote[];
+    return notes.map((note) => ({ ...note, imageUri: fromStoredImage(note.imageUri) }));
+  } catch (error) {
+    console.warn('Yarım kalan notlar okunamadı', error);
+    return [];
+  }
 }
 
-export async function setUnsavedNote(note: UnsavedNote | null): Promise<void> {
-  await setSetting('unsaved_note', note ? JSON.stringify({ ...note, imageUri: toStoredImage(note.imageUri) }) : '');
+export async function setUnsavedNotes(notes: UnsavedNote[]): Promise<void> {
+  const stored = notes.map((note) => ({ ...note, imageUri: toStoredImage(note.imageUri) }));
+  await setSetting('unsaved_notes', JSON.stringify(stored));
 }
 
 export async function getBackupPlan(): Promise<BackupPlan | null> {

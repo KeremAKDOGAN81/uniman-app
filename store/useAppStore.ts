@@ -16,7 +16,7 @@ import {
   getMorningSummaryEnabled,
   getOnboardingDone,
   getThemeSetting,
-  getUnsavedNote,
+  getUnsavedNotes,
   getUserProfile,
   initDb,
   insertRow,
@@ -31,7 +31,7 @@ import {
   setMorningSummaryEnabled as persistMorningSummaryEnabled,
   setOnboardingDone,
   setSetting,
-  setUnsavedNote,
+  setUnsavedNotes,
   setUserProfile,
   updateRow,
   withTransaction,
@@ -93,7 +93,8 @@ type AppState = AppData & {
   letterScale: LetterScaleId;
   calc: CalcSettings;
   backupPlan: BackupPlan;
-  unsavedNote: UnsavedNote | null;
+  /** Kaydedilmeden kalan notlar; yeni notun ve düzenlenen her notun yeri ayrıdır. */
+  unsavedNotes: UnsavedNote[];
   hydrate: () => Promise<void>;
   /** Uygulama arka plandan öne gelince ya da izin açılınca çağrılır: eksik bildirimleri kurar, listeyi ileri günlere uzatır. */
   refreshOnFocus: () => Promise<void>;
@@ -103,8 +104,9 @@ type AppState = AppData & {
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
-  /** Not formu yazılırken çağırır; kaydedilince ya da vazgeçilince null verir. */
-  keepUnsavedNote: (note: UnsavedNote | null) => Promise<void>;
+  /** Not formu yazılırken çağırır; kaydedilince ya da vazgeçilince `dropUnsavedNote` ile siler. */
+  keepUnsavedNote: (note: UnsavedNote) => Promise<void>;
+  dropUnsavedNote: (itemId: number | null) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
   completeIntro: () => Promise<void>;
   resetIntro: () => Promise<void>;
@@ -216,20 +218,23 @@ async function rescueNoteImages(): Promise<void> {
 }
 
 /** Notu silinmiş düzenleme bırakılır; dersi silinmiş, seçilen fotoğrafı da telefondan gitmiş olabilir. */
-function checkUnsaved(note: UnsavedNote | null, { notes, courses }: AppData): UnsavedNote | null {
-  if (!note || (note.itemId !== null && !notes.some((item) => item.id === note.itemId))) return null;
-  const courseGone = note.courseId !== null && !courses.some((course) => course.id === note.courseId);
-  return {
-    ...note,
-    ...(courseGone ? { courseId: null, courseName: '' } : {}),
-    imageUri: imageExists(note.imageUri) ? note.imageUri : '',
-  };
+function checkUnsaved(unsaved: UnsavedNote[], { notes, courses }: AppData): UnsavedNote[] {
+  return unsaved
+    .filter(({ itemId }) => itemId === null || notes.some((note) => note.id === itemId))
+    .map((note) => {
+      const courseGone = note.courseId !== null && !courses.some((course) => course.id === note.courseId);
+      return {
+        ...note,
+        ...(courseGone ? { courseId: null, courseName: '' } : {}),
+        imageUri: imageExists(note.imageUri) ? note.imageUri : '',
+      };
+    });
 }
 
 async function loadAll() {
   const activeTermId = await ensureActiveTerm();
   const backupPlan = await ensureBackupPlan();
-  const [data, theme, onboardingDone, introDone, profile, morningSummaryEnabled, letterScale, calc, unsavedNote] = await Promise.all([
+  const [data, theme, onboardingDone, introDone, profile, morningSummaryEnabled, letterScale, calc, unsavedNotes] = await Promise.all([
     readData(),
     getThemeSetting(),
     getOnboardingDone(),
@@ -238,7 +243,7 @@ async function loadAll() {
     getMorningSummaryEnabled(),
     getLetterScale(),
     getCalc(),
-    getUnsavedNote(),
+    getUnsavedNotes(),
   ]);
   const profileComplete = isProfileComplete(profile);
   return {
@@ -253,7 +258,7 @@ async function loadAll() {
     morningSummaryEnabled,
     letterScale,
     calc,
-    unsavedNote: checkUnsaved(unsavedNote, data),
+    unsavedNotes: checkUnsaved(unsavedNotes, data),
   };
 }
 
@@ -264,7 +269,7 @@ async function restoreBackup(data: BackupData, images: string[]): Promise<void> 
   await persistMorningSummaryEnabled(data.morningSummaryEnabled);
   await persistLetterScale(data.letterScale);
   await persistCalc(data.calc);
-  await setUnsavedNote(null);
+  await setUnsavedNotes([]);
   if (data.profile && isProfileComplete(data.profile)) {
     await setUserProfile(data.profile);
     await setOnboardingDone(true);
@@ -345,6 +350,11 @@ export const useAppStore = create<AppState>((set, get) => {
     await refreshNotifications({ mayAsk: false });
   };
 
+  const saveUnsaved = async (unsavedNotes: UnsavedNote[]) => {
+    await setUnsavedNotes(unsavedNotes);
+    set({ unsavedNotes });
+  };
+
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
     await refreshNotifications({ mayAsk: true });
@@ -382,7 +392,7 @@ export const useAppStore = create<AppState>((set, get) => {
     letterScale: 'yok',
     calc: DEFAULT_CALC,
     backupPlan: { folder: '', auto: false, next: '', files: [], writing: '' },
-    unsavedNote: null,
+    unsavedNotes: [],
 
     hydrate: () => {
       // Üst üste iki kez çağrılabilir; tablo güncellemeleri aynı anda iki kez çalışmamalı.
@@ -397,7 +407,7 @@ export const useAppStore = create<AppState>((set, get) => {
           return;
         }
         sweepNoteImages(get().notes);
-        sweepTemporaryFiles([...get().notes, get().unsavedNote].map((note) => note?.imageUri ?? ''));
+        sweepTemporaryFiles([...get().notes, ...get().unsavedNotes].map((note) => note.imageUri));
         await refreshNotifications({ mayAsk: false, renew: true });
       }).finally(() => {
         hydrating = null;
@@ -447,10 +457,10 @@ export const useAppStore = create<AppState>((set, get) => {
       }),
 
     keepUnsavedNote: (note) =>
-      queue(async () => {
-        await setUnsavedNote(note);
-        set({ unsavedNote: note });
-      }),
+      queue(() => saveUnsaved([...get().unsavedNotes.filter(({ itemId }) => itemId !== note.itemId), note])),
+
+    dropUnsavedNote: (id) =>
+      queue(() => saveUnsaved(get().unsavedNotes.filter(({ itemId }) => itemId !== id))),
 
     setTheme: (theme) =>
       inOrder(async () => {
