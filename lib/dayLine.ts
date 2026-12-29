@@ -50,7 +50,7 @@ export function buildDayLine(items: ScheduleItem[], now: Date | null): DayLine {
   };
 
   let lineEnd = classes[0].start;
-  for (const { item, start, end } of classes) {
+  for (const [index, { item, start, end }] of classes.entries()) {
     if (start > lineEnd) {
       const key = `bos-${item.id}`;
       rows.push({ kind: 'gap', key, minutes: start - lineEnd });
@@ -66,8 +66,9 @@ export function buildDayLine(items: ScheduleItem[], now: Date | null): DayLine {
       state,
       minutesLeft: at === null ? end - start : end - at,
     });
-    mark(key, start, end);
     lineEnd = Math.max(lineEnd, end);
+    // Çakışan derslerde satırın çizgisi, sıradaki ders başlayınca biter.
+    mark(key, start, Math.min(lineEnd, classes[index + 1]?.start ?? lineEnd));
   }
 
   if (at !== null && marker === null) marker = at < classes[0].start ? 'before' : 'after';

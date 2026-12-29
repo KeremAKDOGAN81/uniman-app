@@ -67,7 +67,31 @@ test('yedekten gelen çakışan ya da bitişi hatalı ders çizgiyi bozmaz', () 
   const line = buildDayLine([ders('Salı', 'A', '09:00', '11:00'), ders('Salı', 'B', '10:00', '09:00')], an('10:30'));
   assert.deepEqual(ozet(line), ['A live', 'B live']);
   assert.equal(line.endTime, '11:00');
-  assert.equal(line.marker.row, line.rows[0].key);
+  assert.deepEqual(line.marker, { row: line.rows[1].key, ratio: 0.5 });
+});
+
+test('çakışan derslerde işaret geriye sıçramadan, sonraki ders başlayınca onun satırına geçer', () => {
+  const line = (saat) =>
+    buildDayLine(
+      [ders('Salı', 'Uzun', '09:00', '13:00'), ders('Salı', 'Kısa', '10:00', '11:00'), ders('Salı', 'Son', '14:00', '15:00')],
+      an(saat)
+    );
+  const yer = (saat) => {
+    const { rows, marker } = line(saat);
+    const at = rows.find((row) => row.key === marker.row);
+    return [at.kind === 'gap' ? 'boş' : at.item.title, marker.ratio];
+  };
+  assert.deepEqual(yer('09:30'), ['Uzun', 0.5]);
+  assert.deepEqual(yer('10:00'), ['Kısa', 0]);
+  // Kısa ders bitti, uzun olan 13:00'e kadar sürüyor: gün bitmiş sayılmaz.
+  assert.deepEqual(yer('11:30'), ['Kısa', 0.5]);
+  assert.deepEqual(yer('13:30'), ['boş', 0.5]);
+  assert.deepEqual(ozet(line('11:30')), ['Uzun live', 'Kısa past', 'boş 60', 'Son next']);
+});
+
+test('aynı saatte başlayan iki derste işaret alttakinin satırındadır', () => {
+  const line = buildDayLine([ders('Salı', 'A', '09:00', '10:00'), ders('Salı', 'B', '09:00', '10:00')], an('09:30'));
+  assert.deepEqual(line.marker, { row: line.rows[1].key, ratio: 0.5 });
 });
 
 test('süre kısa yazılır', () => {
