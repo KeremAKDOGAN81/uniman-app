@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { InkTabBar } from '@/components/InkTabBar';
+import { CapsuleTabBar } from '@/components/CapsuleTabBar';
 import { useColors } from '@/components/ui';
 
 export default function TabLayout() {
@@ -10,7 +10,7 @@ export default function TabLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <InkTabBar {...props} />}
+      tabBar={(props) => <CapsuleTabBar {...props} />}
       screenOptions={{
         headerShown: false,
         // Yeni sekme, çubuktaki yönünden hafifçe kayarak gelir.

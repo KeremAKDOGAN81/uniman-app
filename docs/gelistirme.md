@@ -42,7 +42,7 @@ APK'yı Expo derleme sayfasından indir ve telefona kur. Telefon sorarsa bilinme
 
 | Sekme | Ne işe yarar? |
 |-------|----------------|
-| **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. |
+| **Ana Sayfa** | Selamlama, şu anki veya sıradaki ders, bugünün programı. Ders olmayan günde sıradaki sınav ve kalan süre. |
 | **Program** | Günlük ve haftalık görünüm (Pzt–Paz), derslik, ders hatırlatması, haftayı metin olarak paylaşma. Bir ders birkaç güne birden eklenir, aynı saate iki ders konabilir. |
 | **Hesap** | **Final:** vize ve ağırlıklı etkinliklere göre finalden alman gereken not. **Ortalama:** etkin dönemin bütün dersleri ve dönem ortalaması (4,00'lük ve 100'lük), altında genel ortalama ve hedefin durumu; notu girilmeyen ders ortalamaya girmez. |
 | **Notlar** | Etkin dönemin notları: ders seçimi, markdown önizleme, isteğe bağlı fotoğraf (uzun kenarı en çok 2000 piksel saklanır; uzun ekran görüntüsü ve PNG olduğu gibi kalır), sabitleme. Arama bütün dönemlere bakar. Kaydedilmeden uygulama kapanırsa form kaldığı yerden açılır. |
@@ -74,7 +74,7 @@ Expo Router ekranları
   → expo-notifications (yalnızca yerel)
 ```
 
-Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (genel ortalama ve hedef), `lib/calendar.ts` (tatiller ve ders günleri), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (hangi bildirim ne zaman gelecek), `lib/notifications.ts` (telefondakileri plana eşitler), `components/InkTabBar.tsx`.
+Önemli modüller: `lib/schema.ts` (tablolar ve sürüm geçişi), `lib/termScope.ts` (hangi kayıt hangi dönemde görünür), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (genel ortalama ve hedef), `lib/calendar.ts` (tatiller ve ders günleri), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (hangi bildirim ne zaman gelecek), `lib/notifications.ts` (telefondakileri plana eşitler), `components/CapsuleTabBar.tsx`.
 
 ## Yedek
 

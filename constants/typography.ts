@@ -38,6 +38,5 @@ export const type = {
   label: style(fonts.medium, 14, 20),
   button: style(fonts.semibold, 16, 21),
   buttonSmall: style(fonts.semibold, 14.5, 19),
-  tab: style(fonts.medium, 12, 15),
-  tabStrong: style(fonts.semibold, 12, 15),
+  tab: style(fonts.semibold, 14, 19),
 } as const;

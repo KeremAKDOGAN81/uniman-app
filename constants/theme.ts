@@ -13,6 +13,9 @@ export type ThemeColors = {
   muted: string;
   accent: string;
   onAccent: string;
+  /** Alt çubuk ve üstündeki kapalı sekmelerin simgeleri. */
+  bar: string;
+  onBar: string;
   warning: string;
   danger: string;
 };
@@ -35,6 +38,8 @@ export const palettes: Record<ThemeName, ThemeColors> = {
     muted: '#5E6F67',
     accent: '#00805A',
     onAccent: '#FFFFFF',
+    bar: '#10221B',
+    onBar: '#A9BDB3',
     warning: '#B45309',
     danger: '#C0291F',
   },
@@ -48,6 +53,8 @@ export const palettes: Record<ThemeName, ThemeColors> = {
     muted: '#93A69D',
     accent: '#45CF9D',
     onAccent: '#06251A',
+    bar: '#22342C',
+    onBar: '#93A69D',
     warning: '#F0A44B',
     danger: '#FF8A7E',
   },

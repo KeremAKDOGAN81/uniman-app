@@ -8,7 +8,7 @@
 
 | Ekran | Çizgi neyi gösterir | İşaret |
 | --- | --- | --- |
-| Ana | Bugünün dersleri, süreleriyle orantılı; altında yaklaşanlar | Şu an |
+| Ana | Bugünün dersleri, süreleriyle orantılı; altında yaklaşanlar. Ders yokken sıradaki sınav | Şu an |
 | Program | Seçilen gün; "Hafta" görünümünde bütün günler. Gün şeridi bugünden başlar, geçmiş gün göstermez | Bugünse şu an |
 | Hesap, Ortalama | Harf notu cetveli; dersler notlarının yanında durur | Dönem ortalaması |
 | Genel ortalama | Dönemler, yeniden eskiye; yanlarında ortalamaları | Etkin dönem |
@@ -40,11 +40,14 @@ Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile deği
 - Kayıt yazılamazsa "Değişiklik kaydedilemedi" uyarısı çıkar, form açık kalır. Kayıtlar açılışta okunamazsa boş uygulama yerine "Kayıtların okunamadı" ekranı çıkar.
 - Çakışan derslerden yalnız son başlayan büyük yazılır.
 - Boş ekran tek cümleyle ne yapılacağını söyler ve düğmesini verir.
+- Ders olmayan günde, sıradaki dersli günden önce sınav varsa Ana sayfada ders gibi büyük yazılır; kalan süre yeşildir. Sınav günü bugünün işleri saatinde durur. Dönem bittikten sonraki sınavların hepsi geçince "Sınavlar bitti" ve "Yeni dönem başlat" çıkar (29 Aralık 2026'da üç örnekten seçildi).
+- Alt çubuk ekranın üstünde yüzen koyu bir kapsüldür, yalnızca açık sekmenin adı yazar (29 Aralık 2026'da altı örnekten seçildi). İçerik altına doğru solar; sayfanın sonunda çubuk kadar boşluk bırakılır (`Page`). Ekranın altına konan her şey yerini `barSpace` ile bulur.
 
 ## Hareket
 
 - Hareket bir dokunuşa cevap verir: satır açılır, ders yeni notuna kayar, işaret yerine gider.
 - Süre ve eğriler `lib/motion.ts` dosyasındadır.
+- Sekme değişince çubuktaki yeşil parça yeni sekmeye kayar, sekme adına yer açar, simgesi dolar.
 - Sekme değişince ekran çubuktaki yönünden hafifçe kayarak gelir, işaret eski sekmedeki yerinden yenisine gider.
 - Tanıtımda önce işaret gider. Varınca durağın başlığı yerinde büyür, yazısı altından açılır; yazı bir boydan ötekine atlamaz.
 - İşaret uzaktan gelip durunca çevresinde bir halka açılır. Dakika başı ilerlerken açılmaz.

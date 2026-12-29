@@ -1,4 +1,5 @@
 import {
+  cubicBezier,
   Easing,
   FadeIn,
   FadeInDown,
@@ -6,6 +7,7 @@ import {
   FadeOut,
   LinearTransition,
   useReducedMotion,
+  type CSSTransitionProperties,
 } from 'react-native-reanimated';
 
 const inOut = Easing.bezier(0.76, 0, 0.24, 1);
@@ -37,6 +39,19 @@ export const sink = { duration: 130, easing: out };
 export const recolor = { transitionProperty: ['backgroundColor', 'borderColor', 'color'], transitionDuration: 200 };
 /** Kullanılan hak dolarken; `usePlay` ile verilir. */
 export const fillUp = { transitionProperty: ['width', 'backgroundColor'], transitionDuration: 380 };
+
+/** Alt çubukta sekme yer açarken yeşil parça da aynı eğriyle kayar; `usePlay` ile verilir. */
+export const spread: CSSTransitionProperties = {
+  transitionProperty: ['width', 'transform', 'opacity'],
+  transitionDuration: glide.duration,
+  transitionTimingFunction: cubicBezier(0.76, 0, 0.24, 1),
+};
+/** Açılan sekmenin simgesi dolarken; hafifçe taşıp yerine oturur. */
+export const iconSwap: CSSTransitionProperties = {
+  transitionProperty: ['opacity', 'transform'],
+  transitionDuration: 400,
+  transitionTimingFunction: cubicBezier(0.34, 1.56, 0.64, 1),
+};
 
 const play = <T>(transition: T): T | undefined => transition;
 const skip = <T>(_transition: T): T | undefined => undefined;

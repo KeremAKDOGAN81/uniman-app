@@ -42,7 +42,7 @@ Download the APK from the Expo build page, install on the phone (allow unknown s
 
 | Tab | What it does |
 |-----|----------------|
-| **Home** | Greeting, current/next class, today’s timetable rows. |
+| **Home** | Greeting, current/next class, today’s timetable rows. On days without classes, the next exam and the time left. |
 | **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. A course can be added to several days at once, and two classes may share the same hour. |
 | **Calc** | **Final:** required score from midterm + weighted activities. **Average:** all courses of the active term and the term GPA (4.00 / 100), with the overall GPA and your target below; ungraded courses don't count. |
 | **Notes** | Notes of the active term: course picker, markdown preview, optional photo (stored at up to 2000 pixels on the long side; long screenshots and PNGs are kept as they are), pin. Search covers every term. If the app closes before saving, the form reopens where you left off. |
@@ -74,7 +74,7 @@ Expo Router screens
   → expo-notifications (local only)
 ```
 
-Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (overall GPA and target), `lib/calendar.ts` (holidays and class days), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (which notification fires when), `lib/notifications.ts` (syncs the phone to that plan), `components/InkTabBar.tsx`.
+Key modules: `lib/schema.ts` (tables and migrations), `lib/termScope.ts` (which record shows in which term), `lib/terms.ts`, `lib/gpa.ts`, `lib/overallGpa.ts` (overall GPA and target), `lib/calendar.ts` (holidays and class days), `lib/attendance.ts`, `lib/finalGrade.ts`, `lib/morningSummary.ts`, `lib/notificationPlan.ts` (which notification fires when), `lib/notifications.ts` (syncs the phone to that plan), `components/CapsuleTabBar.tsx`.
 
 ## Backup
 

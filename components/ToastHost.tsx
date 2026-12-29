@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { barSpace } from '@/components/CapsuleTabBar';
 import { useColors } from '@/components/ui';
 import { type } from '@/constants/typography';
 import { usePlay } from '@/lib/motion';
@@ -20,7 +21,7 @@ export function ToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 82, alignItems: 'center' }}>
+      style={{ position: 'absolute', left: 20, right: 20, bottom: barSpace(insets.bottom) + 14, alignItems: 'center' }}>
       <Animated.View
         key={message}
         entering={play(FadeInDown.duration(260))}

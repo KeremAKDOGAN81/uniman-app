@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PAGE_PADDING, useColors } from '@/components/ui';
@@ -8,13 +9,15 @@ import { type } from '@/constants/typography';
 /** Ekranın kendisi: sabit başlık, altında kayan içerik. */
 export function Page({ header, children }: { header: ReactNode; children: ReactNode }) {
   const c = useColors();
+  /** Alt çubuk sekmelerin üstünde yüzer; son satır altında kalmasın. */
+  const bar = useContext(BottomTabBarHeightContext) ?? 0;
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }} edges={['top']}>
       {header}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 14, paddingBottom: 56 }}>
+        contentContainerStyle={{ paddingTop: 14, paddingBottom: bar + 56 }}>
         {children}
       </ScrollView>
     </SafeAreaView>
