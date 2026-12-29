@@ -9,6 +9,8 @@ const CHANNELS: Record<ChannelId, { name: string; description: string }> = {
   'uniman-ders': { name: 'Dersler', description: 'Derse az kala gelen hatırlatmalar' },
   'uniman-ozet': { name: 'Sabah özeti', description: "Günün özeti, 07.30'da" },
 };
+export const channelName = (id: ChannelId): string => CHANNELS[id].name;
+
 /** Eskiden her şey bu tek kanaldan geliyordu. */
 const OLD_CHANNEL = 'uniman-reminders';
 
@@ -47,10 +49,10 @@ async function channelsByState(): Promise<{ muted: ChannelId[]; open: ChannelId[
   return { muted: ids.filter((id) => off.includes(id)), open: ids.filter((id) => !off.includes(id)) };
 }
 
-/** Telefonun ayarından kapatılmış türlerin adları. Yalnızca bilgi içindir; okunamazsa boştur, bildirimlerin kurulmasını durdurmaz. */
-export async function mutedChannels(): Promise<string[]> {
+/** Telefonun ayarından kapatılmış türler. Yalnızca bilgi içindir; okunamazsa boştur, bildirimlerin kurulmasını durdurmaz. */
+export async function mutedChannels(): Promise<ChannelId[]> {
   try {
-    return (await channelsByState()).muted.map((id) => CHANNELS[id].name);
+    return (await channelsByState()).muted;
   } catch (error) {
     console.warn('Bildirim kanalları okunamadı', error);
     return [];

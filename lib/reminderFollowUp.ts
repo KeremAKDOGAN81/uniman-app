@@ -1,18 +1,19 @@
 import { Linking } from 'react-native';
 
 import { ask } from '@/lib/ask';
-import { requestExactTime, type SyncResult } from '@/lib/notifications';
+import { channelName, requestExactTime } from '@/lib/notifications';
 import { useToast } from '@/lib/toast';
-import { useAppStore } from '@/store/useAppStore';
+import { useAppStore, type SavedNotifications } from '@/store/useAppStore';
 
 /** Hatırlatmalı bir kayıttan sonra: bildirim gelmeyecekse nedenini söyler, gelecekse tam saat iznini bir kez sorar. */
-export async function followUpReminder(notifications: SyncResult): Promise<void> {
+export async function followUpReminder(notifications: SavedNotifications): Promise<void> {
   if (notifications === 'failed') {
     ask('Bazı bildirimler kurulamadı', 'Kaydın duruyor. UniMan bir sonraki açılışında yeniden dener.');
     return;
   }
-  if (notifications === 'off') {
-    ask('Kaydedildi, bildirim gelmeyecek', 'Telefonda UniMan için bildirimler kapalı.', [
+  if (notifications !== 'ok') {
+    const what = notifications === 'off' ? 'UniMan için bildirimler' : `"${channelName(notifications)}" bildirimleri`;
+    ask('Kaydedildi, bildirim gelmeyecek', `Telefonda ${what} kapalı.`, [
       { text: 'Tamam', style: 'cancel' },
       { text: 'Ayarları aç', onPress: () => void Linking.openSettings() },
     ]);

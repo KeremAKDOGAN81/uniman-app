@@ -16,6 +16,7 @@ import { cleanProfile } from '@/lib/cleanProfile';
 import { dayFromNow, formatDay, toDateInput } from '@/lib/dates';
 import { LETTER_SCALE_PRESETS, scaleHint, scaleLimits, type LetterScaleId } from '@/lib/gpa';
 import { checkPermission, explainMissingNotifications, sendTest } from '@/lib/notificationHelp';
+import { channelName } from '@/lib/notifications';
 import { displayName, emptyProfile, profileSubtitle } from '@/lib/profile';
 import { openExactTime } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
@@ -125,7 +126,7 @@ export default function SettingsScreen() {
           {mutedChannels.length > 0 ? (
             <SettingsRow
               title="Telefonda kapatılmış bildirimler"
-              detail={`${mutedChannels.join(', ')}. Açmak için dokun`}
+              detail={`${mutedChannels.map(channelName).join(', ')}. Açmak için dokun`}
               onPress={() => void Linking.openSettings()}
             />
           ) : null}

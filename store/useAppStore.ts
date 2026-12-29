@@ -36,7 +36,7 @@ import {
 import type { LetterScaleId } from '@/lib/gpa';
 import { deleteNoteImage, keepNoteImage, saveNoteImage, sweepNoteImages } from '@/lib/noteImages';
 import { dayFromNow, toLocalDateTime } from '@/lib/dates';
-import { planNotifications } from '@/lib/notificationPlan';
+import { planNotifications, type ChannelId } from '@/lib/notificationPlan';
 import { relinkRepeats } from '@/lib/overallGpa';
 import { hasExactTime, mutedChannels, syncNotifications, type SyncResult } from '@/lib/notifications';
 import { isProfileComplete } from '@/lib/profile';
@@ -64,8 +64,12 @@ export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
 export type HolidayInput = Omit<Holiday, 'id'>;
 export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
-/** `notifications`: kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`. */
-type Saved = { notifications: SyncResult };
+/**
+ * Kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`.
+ * Kanal adıysa bildirim kuruldu ama kullanıcı o türü telefondan kapattığı için görünmeyecek.
+ */
+export type SavedNotifications = SyncResult | ChannelId;
+type Saved = { notifications: SavedNotifications };
 
 type AppState = AppData & {
   ready: boolean;
@@ -78,8 +82,8 @@ type AppState = AppData & {
   morningSummaryEnabled: boolean;
   /** Telefon bildirimleri tam saatinde göstermeye izin veriyor. */
   exactTime: boolean;
-  /** Kullanıcının telefonun bildirim ayarından kapattığı türler: "Dersler" gibi. */
-  mutedChannels: string[];
+  /** Kullanıcının telefonun bildirim ayarından kapattığı türler. */
+  mutedChannels: ChannelId[];
   letterScale: LetterScaleId;
   calc: CalcSettings;
   backupPlan: BackupPlan;
@@ -280,20 +284,23 @@ export const useAppStore = create<AppState>((set, get) => {
     }
   };
 
+  const orMuted = (result: SyncResult, channel: ChannelId): SavedNotifications =>
+    result === 'ok' && get().mutedChannels.includes(channel) ? channel : result;
+
   const slotById = (id: number) => get().slots.find((slot) => slot.id === id);
 
   const afterSlotSaved = async (id: number): Promise<Saved> => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
     const slot = slotById(id);
-    return { notifications: !slot || slot.remindMinutes === 0 || isArchived(slot.courseId) ? 'ok' : notifications };
+    return { notifications: !slot || slot.remindMinutes === 0 || isArchived(slot.courseId) ? 'ok' : orMuted(notifications, 'uniman-ders') };
   };
 
   const afterReminderSaved = async (id: number): Promise<Saved> => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
     const reminder = get().reminders.find((item) => item.id === id);
-    return { notifications: !reminder || reminder.done ? 'ok' : notifications };
+    return { notifications: !reminder || reminder.done ? 'ok' : orMuted(notifications, 'uniman-is') };
   };
 
   const afterHolidaysChanged = async () => {

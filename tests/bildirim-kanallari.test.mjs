@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { Platform } from 'react-native';
 
+import { useAsk } from '@/lib/ask';
 import { configureNotifications } from '@/lib/notifications';
+import { followUpReminder } from '@/lib/reminderFollowUp';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import {
   channels,
@@ -62,13 +64,35 @@ test('telefonda kapatılan kanal öne gelince fark edilir, açılınca unutulur'
   setChannelOff('uniman-ders', true);
   setChannelOff('uniman-ozet', true);
   await app().refreshOnFocus();
-  assert.deepEqual(app().mutedChannels, ['Dersler', 'Sabah özeti']);
+  assert.deepEqual(app().mutedChannels, ['uniman-ders', 'uniman-ozet']);
   await restart();
-  assert.deepEqual(app().mutedChannels, ['Dersler', 'Sabah özeti']);
+  assert.deepEqual(app().mutedChannels, ['uniman-ders', 'uniman-ozet']);
   setChannelOff('uniman-ders', false);
   await configureNotifications();
   await app().refreshOnFocus();
-  assert.deepEqual(app().mutedChannels, ['Sabah özeti']);
+  assert.deepEqual(app().mutedChannels, ['uniman-ozet']);
+});
+
+const vize = { courseId: null, title: 'Vize', kind: 'sinav', dueAt: new Date('2027-02-03T10:00:00'), leadHours: 24 };
+
+test('kapalı türe kaydedilen hatırlatmanın gelmeyeceği söylenir', async () => {
+  useAsk.setState({ queue: [] });
+  setChannelOff('uniman-is', true);
+  const { notifications } = await app().addReminder(vize);
+  await followUpReminder(notifications);
+  const [soru, ...digerleri] = useAsk.getState().queue;
+  assert.equal(soru.title, 'Kaydedildi, bildirim gelmeyecek');
+  assert.equal(soru.message, 'Telefonda "Sınav ve ödev" bildirimleri kapalı.');
+  assert.deepEqual(digerleri, []);
+});
+
+test('ders hatırlatması yalnızca kendi türü kapalıysa uyarır', async () => {
+  const dersEkle = (weekday, remindMinutes) => addClass(weekday, 'Fizik', '09:00', '10:00', { remindMinutes });
+  setChannelOff('uniman-is', true);
+  assert.deepEqual(await dersEkle('Pazartesi', 15), { notifications: 'ok' });
+  setChannelOff('uniman-ders', true);
+  assert.deepEqual(await dersEkle('Salı', 15), { notifications: 'uniman-ders' });
+  assert.deepEqual(await dersEkle('Cuma', 0), { notifications: 'ok' });
 });
 
 test('uygulamanın olmayan kanal, kapalı olsa da söylenmez', async () => {

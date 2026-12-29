@@ -1,6 +1,6 @@
 # UniMan gizlilik politikası
 
-Son güncelleme: 28 Aralık 2026
+Son güncelleme: 29 Aralık 2026
 
 UniMan bir üniversite asistanı uygulamasıdır. Hesap açmaz, sunucuya veri göndermez. Uygulamayı Kerem Akdoğan geliştirir.
 

@@ -40,7 +40,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [x] **Yeni dönem başlat:** eski dönem arşive kaydedilir ve açılabilir kalır, yeni dönem boş açılır.
 - [x] Veritabanına sürüm numarası ver. Sonraki değişiklikler sırayla uygulanır.
 - [x] Yedek dosyasını sürüm 2 yap. Korunacak gerçek veri olmadığı için eski veri ve sürüm 1 yedeği taşınmaz.
-- [x] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam iPhone'da 60'ı, Android'de 200'ü geçmeden, uygulama her açıldığında yenilenerek. Sınav ve ödevler önce yer alır, çünkü kaçırılması en pahalı olan onlar; en az 20 yer derslere ve sabah özetlerine kalır. Uygulama hiç açılmazsa ders hatırlatmaları en çok 28, sabah özeti 14 gün daha gelir; iPhone'da program yoğunsa ikisi de daha erken biter.
+- [x] Bildirimleri tek yerden kur: en yakın bildirimler önce, toplam iPhone'da 60'ı, Android'de 200'ü geçmeden, uygulama her açıldığında yenilenerek. Sınav ve ödevler önce yer alır, çünkü kaçırılması en pahalı olan onlar; en az 20 yer derslere ve sabah özetlerine kalır. Uygulama hiç açılmazsa ders hatırlatmaları en çok 28 gün, sabah özeti 14 kez daha gelir; iPhone'da program yoğunsa ikisi de daha erken biter.
 
 **Bitti sayılır:** Bahar başlatılınca güzün hiçbir kaydı kaybolmuyor. Aynı adlı iki ders karışmıyor. Bir dersin adı tek yerden değişiyor. 60'tan fazla bildirim gereken durum testle deneniyor.
 
@@ -50,7 +50,7 @@ Sıra önemli: her aşama bir öncekinin üstüne kurulur.
 - [x] **Ortalama:** dönem ortalaması ve genel ortalama ayrı gösterilir. Tekrar alınan derste son notun mu yüksek notun mu sayılacağı seçilir. Uygulamaya girilmeyen eski dönemler için önceki ortalama ve AKTS yazılabilir.
 - [x] **Hedef ortalama:** "Genel ortalamam 3,00 olsun, bu dönem kaç lazım?" Notu girilen dersler düşülür, kalanlardan gereken ortalama yazılır.
 - [x] **Harf notları:** kullanıcı kendi okulunun sınırlarını girebilir. Üç hazır seçenek kaldı.
-- [x] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi de sabah özeti de gelmez. Resmî tatiller hazır gelir, kullanıcı kendi tatillerini ekler.
+- [x] **Dönem tarihleri ve tatiller:** dönem dışında ve tatilde ders bildirimi gelmez, sabah özeti yalnızca o günün sınavını ve ödevini söyler. Resmî tatiller hazır gelir, kullanıcı kendi tatillerini ekler.
 - [x] **Devamsızlık hakkı:** hafta sayısı, haftalık ders saati ve devam yüzdesinden hesaplanır. Oran okula göre değiştiği için elle düzeltilebilir.
 - [x] **Not araması:** "istatistik" yazınca "İstatistik" bulunuyor.
 

@@ -3,7 +3,7 @@ import { beforeEach, mock, test } from 'node:test';
 import { Linking, Platform } from 'react-native';
 
 import { answer, useAsk } from '@/lib/ask';
-import { explainMissingNotifications, sendTest } from '@/lib/notificationHelp';
+import { checkPermission, explainMissingNotifications, sendTest } from '@/lib/notificationHelp';
 import { configureNotifications } from '@/lib/notifications';
 import { useToast } from '@/lib/toast';
 import { addClass, app, newPhone, setNow } from './helpers/app.mjs';
@@ -67,11 +67,33 @@ test('izin yeni açıldıysa eksik hatırlatmalar da kurulur', async () => {
   useToast.getState().hide();
 });
 
-test('kapatılmış türden değil, açık olandan gönderilir', async () => {
+test('bir tür kapatılmışsa açık olandan gönderilir, kapalı olanın adı söylenir', async () => {
   setChannelOff('uniman-is', true);
   await sendTest();
   assert.deepEqual([...shown.values()].map(({ trigger }) => trigger.channelId), ['uniman-ders']);
+  const [soru] = useAsk.getState().queue;
+  assert.equal(soru.title, 'Deneme bildirimi gönderildi');
+  assert.match(soru.message, /^Telefonda kapattıkların gelmez: Sınav ve ödev\./);
+});
+
+test('tür kapatılmışken izne bakınca her şey açık denmez', async () => {
+  for (const id of channels.keys()) setChannelOff(id, true);
+  await checkPermission();
+  assert.equal(mesaj(), null);
+  assert.deepEqual(sorular(), ['Bazı bildirimler kapalı']);
+  for (const id of channels.keys()) setChannelOff(id, false);
+  await checkPermission();
+  assert.equal(mesaj(), 'Bildirimler açık');
   useToast.getState().hide();
+});
+
+test('tür kapatılmışken gelmeyen bildirim için pil ayarı suçlanmaz', async () => {
+  setChannelOff('uniman-ders', true);
+  await app().refreshOnFocus();
+  explainMissingNotifications();
+  const [soru] = useAsk.getState().queue;
+  assert.match(soru.message, /Dersler/);
+  assert.doesNotMatch(soru.message, /Pil/);
 });
 
 test('bütün türler kapatılmışsa gönderildi denmez', async () => {
