@@ -90,9 +90,16 @@ export function Sheet<T>({
   const [mounted, setMounted] = useState(open);
   const [footer, setFooter] = useState<ReactNode>(null);
   const typing = useKeyboardVisible();
+  const heights = useRef({ shown: 0, whole: 0 });
+  const [overflows, setOverflows] = useState(false);
   const progress = useSharedValue(0);
 
   if (open && !mounted) setMounted(true);
+
+  const measure = (part: Partial<typeof heights.current>) => {
+    Object.assign(heights.current, part);
+    setOverflows(heights.current.whole > heights.current.shown + 1);
+  };
 
   const finish = useCallback(() => {
     setMounted(false);
@@ -147,6 +154,8 @@ export function Sheet<T>({
             key={turn}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            onLayout={({ nativeEvent }) => measure({ shown: nativeEvent.layout.height })}
+            onContentSizeChange={(_, whole) => measure({ whole })}
             style={{ flexGrow: 0, flexShrink: 1 }}
             contentContainerStyle={{
               gap: 18,
@@ -158,7 +167,14 @@ export function Sheet<T>({
             </SheetFormContext.Provider>
           </ScrollView>
           {footer ? (
-            <View style={[styles.footer, { paddingBottom: typing ? 10 : insets.bottom + 20 }]}>{footer}</View>
+            <View
+              style={[
+                styles.footer,
+                // Çizgi, formun düğmenin altında sürdüğünü söyler.
+                { borderColor: overflows ? c.line : 'transparent', paddingBottom: typing ? 10 : insets.bottom + 20 },
+              ]}>
+              {footer}
+            </View>
           ) : null}
         </Animated.View>
       </KeyboardAvoidingView>
@@ -208,7 +224,7 @@ export function SaveButton({ label, onSave, second }: SaveAction & { second?: Sa
 const styles = StyleSheet.create({
   bottom: { flex: 1, justifyContent: 'flex-end' },
   panel: { borderTopLeftRadius: 26, borderTopRightRadius: 26, overflow: 'hidden', flexShrink: 1 },
-  footer: { paddingHorizontal: PAGE_PADDING, paddingTop: 10 },
+  footer: { paddingHorizontal: PAGE_PADDING, paddingTop: 10, borderTopWidth: 1 },
   saves: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   head: {
     flexDirection: 'row',
