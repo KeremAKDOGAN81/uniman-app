@@ -7,7 +7,7 @@ import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import { deliveredAt, scheduled, scheduledBodies } from './helpers/expo-notifications.mjs';
 
 let id = 0;
-const ders = (weekday, title, startTime, endTime) => ({ id: ++id, courseId: id, weekday, title, startTime, endTime, room: '', remindHours: 0 });
+const ders = (weekday, title, startTime, endTime) => ({ id: ++id, courseId: id, weekday, title, startTime, endTime, room: '', remindMinutes: 0 });
 const gun = (day) => new Date(`${day}T12:00:00`);
 const takvim = (part = {}) => ({ startsOn: null, endsOn: null, holidays: [], ...part });
 const adlar = (day, schedule, calendar = takvim()) => classesOn(gun(day), schedule, calendar).map((item) => item.title);
@@ -111,7 +111,7 @@ beforeEach(async () => {
 });
 
 test('tatil gününde ders bildirimi ve sabah özeti gelmez', async () => {
-  await addClass('Perşembe', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Perşembe', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   assert.deepEqual(deliveredAt('2026-10-29T08:00:00'), []);
   assert.deepEqual(deliveredAt('2026-10-29T07:30:00'), []);
   assert.equal(deliveredAt('2026-11-05T08:00:00').length, 1);
@@ -119,15 +119,15 @@ test('tatil gününde ders bildirimi ve sabah özeti gelmez', async () => {
 });
 
 test('yarım günde yalnızca sabahki ders haber verir, özet onu sayar', async () => {
-  await addClass('Çarşamba', 'Fizik', '09:00', '10:00', { remindHours: 1 });
-  await addClass('Çarşamba', 'Tarih', '14:00', '15:00', { remindHours: 1 });
+  await addClass('Çarşamba', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
+  await addClass('Çarşamba', 'Tarih', '14:00', '15:00', { remindMinutes: 60 });
   assert.equal(deliveredAt('2026-10-28T08:00:00').length, 1);
   assert.equal(deliveredAt('2026-10-28T13:00:00').length, 0);
   assert.match(deliveredAt('2026-10-28T07:30:00')[0].body, /^Bugün 1 dersin var/);
 });
 
 test('yarım günde bütün dersler öğleden sonraysa özet de gelmez', async () => {
-  await addClass('Çarşamba', 'Tarih', '14:00', '15:00', { remindHours: 1 });
+  await addClass('Çarşamba', 'Tarih', '14:00', '15:00', { remindMinutes: 60 });
   assert.equal(deliveredAt('2026-10-28T07:30:00').length, 0);
   assert.match(deliveredAt('2026-11-04T07:30:00')[0].body, /^Bugün 1 dersin var/);
 });
@@ -135,7 +135,7 @@ test('yarım günde bütün dersler öğleden sonraysa özet de gelmez', async (
 test('uzun tatilde uygulama hiç açılmasa da dönüşte bildirimler gelir', async () => {
   // 19 Mart 2027 Cuma
   setNow('2027-03-19T18:00:00');
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await app().addHoliday({ name: 'Ara tatil', startsOn: '2027-03-20', endsOn: '2027-04-04' });
   assert.equal(deliveredAt('2027-03-22T07:30:00').length, 0);
   assert.equal(deliveredAt('2027-04-05T07:30:00').length, 1);
@@ -145,7 +145,7 @@ test('uzun tatilde uygulama hiç açılmasa da dönüşte bildirimler gelir', as
 });
 
 test('tatil eklenince o günün bildirimi kalkar, silinince geri gelir', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   assert.equal(deliveredAt('2026-11-16T08:00:00').length, 1);
   await app().addHoliday({ name: 'Ara tatil', startsOn: '2026-11-16', endsOn: '2026-11-20' });
   assert.equal(deliveredAt('2026-11-16T08:00:00').length, 0);
@@ -163,7 +163,7 @@ test('tatil eklenince o günün bildirimi kalkar, silinince geri gelir', async (
 });
 
 test('dönem tarihi değişince dışarıda kalan derslerin bildirimi kalkar', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   const { id: termId, name } = app().terms[0];
   await app().updateTerm(termId, { name, startsOn: '2026-11-02', endsOn: '2026-11-09' });
   assert.equal(deliveredAt('2026-10-26T08:00:00').length, 0);
@@ -174,7 +174,7 @@ test('dönem tarihi değişince dışarıda kalan derslerin bildirimi kalkar', a
 });
 
 test('biten dönemde ne ders ne özet kalır, sınav hatırlatması kalır', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await app().addReminder({ courseId: null, title: 'Final', kind: 'sinav', dueAt: new Date('2026-11-16T10:00:00'), leadHours: 0 });
   await app().updateTerm(app().activeTermId, { name: app().terms[0].name, startsOn: null, endsOn: '2026-10-25' });
   assert.deepEqual([dersSaatleri(), ozetler()], [0, 0]);
@@ -182,7 +182,7 @@ test('biten dönemde ne ders ne özet kalır, sınav hatırlatması kalır', asy
 });
 
 test('aylar sonra başlayacak dönemin ilk haftaları şimdiden kurulur', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await app().updateTerm(app().activeTermId, { name: app().terms[0].name, startsOn: '2027-02-08', endsOn: null });
   assert.equal(deliveredAt('2027-02-08T08:00:00').length, 1);
   assert.equal(deliveredAt('2027-02-08T07:30:00').length, 1);

@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { withoutTimeZone } from '@/lib/dates';
 
 /** Tablolar değişince bir artar; `migrate` içine o sürümün adımı eklenir. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Yayından önceki deneme sürümünün tabloları. Korunacak veri olmadığı için taşınmaz. */
 const TRIAL_TABLES = ['courses', 'schedule', 'reminders', 'exam_targets', 'attendance', 'notes'];
@@ -104,6 +104,12 @@ async function dropDueTimeZones(database: SQLiteDatabase): Promise<void> {
   }
 }
 
+/** Ders hatırlatması saatle yazılıyordu; bir saatten kısa süre seçilemiyordu. */
+const VERSION_5 = `
+  ALTER TABLE class_slots RENAME COLUMN remind_hours TO remind_minutes;
+  UPDATE class_slots SET remind_minutes = remind_minutes * 60;
+`;
+
 export async function migrate(database: SQLiteDatabase): Promise<void> {
   // İkisi de işlem (transaction) içinde etkisizdir, bu yüzden en başta çalışır.
   await database.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -122,6 +128,7 @@ export async function migrate(database: SQLiteDatabase): Promise<void> {
     if (version < 2) await database.execAsync(VERSION_2);
     if (version < 3) await database.execAsync(VERSION_3);
     if (version < 4) await dropDueTimeZones(database);
+    if (version < 5) await database.execAsync(VERSION_5);
     await database.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
   });
 }

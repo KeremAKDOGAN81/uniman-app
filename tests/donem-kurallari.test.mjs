@@ -26,7 +26,7 @@ const not = (id, courseId, title, body = '') => ({ id, courseId, title, body, cr
 const ids = (rows) => rows.map((row) => row.id);
 
 test('programda yalnızca o dönemin dersleri kendi adıyla görünür', () => {
-  const slot = (id, courseId) => ({ id, courseId, weekday: 'Pazartesi', startTime: '09:00', endTime: '10:00', room: '', remindHours: 0 });
+  const slot = (id, courseId) => ({ id, courseId, weekday: 'Pazartesi', startTime: '09:00', endTime: '10:00', room: '', remindMinutes: 0 });
   assert.deepEqual(scheduleOf([slot(1, 1), slot(2, 2)], courses, BAHAR).map((item) => [item.id, item.title]), [[2, 'FİZİK']]);
 });
 

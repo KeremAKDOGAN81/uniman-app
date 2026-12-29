@@ -3,7 +3,7 @@ import { withoutTimeZone } from '@/lib/dates';
 import { isLetterGrade, isLetterScaleId, type LetterScaleId } from '@/lib/gpa';
 import { WEEKDAYS, type AppData, type Note, type Reminder, type ThemeName, type UserProfile } from '@/lib/types';
 
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
 
 /** İletisi kullanıcıya olduğu gibi gösterilir. */
 export class BackupError extends Error {}
@@ -41,10 +41,16 @@ const FIELDS: Partial<Record<(typeof LISTS)[number], Record<string, Check>>> = {
     score100: orEmpty(isNumber),
     absenceLimit: orEmpty(isNumber),
   },
-  slots: { remindHours: isNumber },
+  slots: { remindMinutes: isNumber },
   finalPlans: { passing: isNumber, midtermScore: isNumber, midtermWeight: isNumber, extras: areExtras },
   reminders: { dueAt: (value) => !Number.isNaN(Date.parse(String(value))), leadHours: isNumber },
 };
+
+/** Sürüm 3 ve öncesinde ders hatırlatması saatle yazılıyordu. Sayı değilse bırakılır, aşağıdaki denetim reddeder. */
+const hoursToMinutes = ({ remindHours, ...slot }: Record<string, unknown>) => ({
+  ...slot,
+  remindMinutes: typeof remindHours === 'number' ? remindHours * 60 : remindHours,
+});
 
 /** Tek satır döner. Fazla alanları olan bir nesne de verilebilir; yalnızca BackupSource alanları yazılır. */
 export function stringifyBackup(data: BackupSource, { withPhotos = false } = {}): string {
@@ -80,7 +86,10 @@ export function parseBackup(raw: string): BackupData {
     throw new BackupError("Bu yedek UniMan'ın daha yeni bir sürümünden. Önce uygulamayı güncelle.");
   }
   // Sürüm 2'de tatiller ve hesap ayarları yoktu.
-  if (parsed?.version === 2) parsed = { ...parsed, version: BACKUP_VERSION, holidays: [] };
+  if (parsed?.version === 2) parsed = { ...parsed, version: 3, holidays: [] };
+  if (parsed?.version === 3 && Array.isArray(parsed.slots)) {
+    parsed = { ...parsed, version: BACKUP_VERSION, slots: parsed.slots.map(hoursToMinutes) };
+  }
   if (parsed?.version !== BACKUP_VERSION) {
     throw new BackupError('Bu dosya UniMan yedeği değil ya da eski bir deneme sürümünden.');
   }

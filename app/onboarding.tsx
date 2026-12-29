@@ -28,7 +28,7 @@ const STEPS: { id: string; icon: IconName; title: string; body: string }[] = [
     id: 'program',
     icon: 'calendar-outline',
     title: 'Haftalık program',
-    body: 'Derslerini saatleri ve sınıflarıyla ekle. İstersen dersten 1, 2 ya da 3 saat önce haber verelim.',
+    body: 'Derslerini saatleri ve sınıflarıyla ekle. İstersen dersten 10 dakika önce, istersen 3 saat önce haber verelim.',
   },
   {
     id: 'hesap',

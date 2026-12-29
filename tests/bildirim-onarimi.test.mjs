@@ -26,7 +26,7 @@ const sinavEkle = () =>
   app().addReminder({ courseId: app().courses[0].id, title: 'Fizik vizesi', kind: 'sinav', dueAt: new Date(SINAV), leadHours: 24 });
 
 async function kayitlar() {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await sinavEkle();
 }
 
@@ -133,7 +133,7 @@ test('telefonun kabul etmediği bildirim diğerlerini durdurmaz', async () => {
 });
 
 test('kurulamayan bildirim kayıtta söylenir, öne gelince yeniden denenir', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   refuse(/^Fizik vizesi/);
   assert.deepEqual(await sinavEkle(), { notifications: 'failed' });
   refuse(undefined);
@@ -142,7 +142,7 @@ test('kurulamayan bildirim kayıtta söylenir, öne gelince yeniden denenir', as
 });
 
 test('servis hatası "bildirimler kapalı" sanılmaz', async () => {
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   breakService(true);
   assert.deepEqual(await sinavEkle(), { notifications: 'failed' });
 });

@@ -53,7 +53,7 @@ import type {
   Holiday,
   Note,
   Reminder,
-  RemindHours,
+  RemindMinutes,
   Term,
   ThemeName,
   UserProfile,
@@ -116,7 +116,7 @@ type AppState = AppData & {
   addScheduleItem: (input: SlotInput) => Promise<Saved>;
   updateScheduleItem: (id: number, input: SlotInput) => Promise<Saved>;
   removeScheduleItem: (id: number) => Promise<void>;
-  setClassReminder: (id: number, hours: RemindHours) => Promise<Saved>;
+  setClassReminder: (id: number, minutes: RemindMinutes) => Promise<Saved>;
   /** `missedOn` null ise tarihsiz yazılır. */
   addAbsence: (courseId: number, missedOn: string | null) => Promise<'ok' | 'duplicate'>;
   removeAbsence: (id: number) => Promise<void>;
@@ -283,7 +283,7 @@ export const useAppStore = create<AppState>((set, get) => {
     await reload();
     const notifications = await refreshNotifications({ mayAsk: true });
     const slot = slotById(id);
-    return { notifications: !slot || slot.remindHours === 0 || isArchived(slot.courseId) ? 'ok' : notifications };
+    return { notifications: !slot || slot.remindMinutes === 0 || isArchived(slot.courseId) ? 'ok' : notifications };
   };
 
   const afterReminderSaved = async (id: number): Promise<Saved> => {
@@ -537,9 +537,9 @@ export const useAppStore = create<AppState>((set, get) => {
         await refreshNotifications({ mayAsk: false });
       }),
 
-    setClassReminder: (id, hours) =>
+    setClassReminder: (id, minutes) =>
       inOrder(async () => {
-        await updateRow('slots', id, { remindHours: hours });
+        await updateRow('slots', id, { remindMinutes: minutes });
         return afterSlotSaved(id);
       }),
 

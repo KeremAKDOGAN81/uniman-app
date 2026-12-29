@@ -48,7 +48,8 @@ export type Course = {
   repeatsId: number | null;
 };
 
-export type RemindHours = 0 | 1 | 2 | 3;
+/** Dersten kaç dakika önce haber verileceği; 0 ise hatırlatma yok. */
+export type RemindMinutes = 0 | 10 | 15 | 30 | 60 | 120 | 180;
 
 export type ClassSlot = {
   id: number;
@@ -57,7 +58,7 @@ export type ClassSlot = {
   startTime: string;
   endTime: string;
   room: string;
-  remindHours: RemindHours;
+  remindMinutes: RemindMinutes;
 };
 
 /** Ekranda görünen program satırı: adı dersten gelir. */

@@ -14,7 +14,7 @@ let fizik;
 beforeEach(async () => {
   setNow('2027-01-20T10:00:00');
   await newPhone();
-  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindHours: 1 });
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   fizik = app().courses[0];
   await app().addReminder({ courseId: fizik.id, title: 'Fizik bütünleme', kind: 'sinav', dueAt: new Date('2027-02-03T10:00:00'), leadHours: 24 });
 });
@@ -43,7 +43,7 @@ test('bildirimler kurulmadan kapanan dönem geçişi açılışta tamamlanır', 
 
 test('arşivdeki derse eklenen saat bildirim kurmaz, uyarı da çıkarmaz', async () => {
   await app().startTerm(BAHAR);
-  const result = await app().addScheduleItem({ courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindHours: 1 });
+  const result = await app().addScheduleItem({ courseId: fizik.id, weekday: 'Salı', startTime: '09:00', endTime: '10:00', room: '', remindMinutes: 60 });
   assert.deepEqual(result, { notifications: 'ok' });
   assert.deepEqual(dersler(), []);
 });
@@ -54,7 +54,7 @@ test('bildirim izni kapalıyken de dönem değişir', async () => {
   await app().activateTerm(fizik.termId);
   await restart();
   assert.equal(app().activeTermId, fizik.termId);
-  assert.equal(app().slots[0].remindHours, 1);
+  assert.equal(app().slots[0].remindMinutes, 60);
 });
 
 test('ders adı değişince kurulu bildirim yeni adla gelir', async () => {

@@ -1,12 +1,15 @@
 import type { Option } from '@/components/ui';
-import type { ReminderKind, ReminderLeadHours, RemindHours } from '@/lib/types';
+import type { ReminderKind, ReminderLeadHours, RemindMinutes } from '@/lib/types';
 
 /** Dersten ne kadar önce haber verileceği. */
-export const CLASS_REMINDERS: Option<RemindHours>[] = [
+export const CLASS_REMINDERS: Option<RemindMinutes>[] = [
   { key: 0, label: 'Hatırlatma yok' },
-  { key: 1, label: '1 saat önce' },
-  { key: 2, label: '2 saat önce' },
-  { key: 3, label: '3 saat önce' },
+  { key: 10, label: '10 dakika önce' },
+  { key: 15, label: '15 dakika önce' },
+  { key: 30, label: '30 dakika önce' },
+  { key: 60, label: '1 saat önce' },
+  { key: 120, label: '2 saat önce' },
+  { key: 180, label: '3 saat önce' },
 ];
 
 /** Sınav ve ödevde, zamanı gelince verilen habere ek olarak. */

@@ -86,7 +86,7 @@ Yedek dosyası (`.uniman`) Ayarlar'dan alınır. İçinde bütün dönemler ve d
 
 Geri yükleyince, onayından sonra telefondaki mevcut verilerin yerine yedektekiler geçer. Dosya bozuk ya da eksikse telefondaki veriler değişmez. Kayıtlar telefonun bulut yedeğine (Android'de Google, iPhone'da iCloud) girmez; telefon değiştirirken yedek dosyası elle taşınır.
 
-Dosyanın ilk satırı kayıtların JSON'u, devamı fotoğraflardır (`lib/backupFile.ts`). Biçimi sürüm 3'tür. Sürüm 2 dosyaları da açılır, onlarda tatiller ve hesap ayarları yoktur; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
+Dosyanın ilk satırı kayıtların JSON'u, devamı fotoğraflardır (`lib/backupFile.ts`). Biçimi sürüm 4'tür. Sürüm 3 ve 2 dosyaları da açılır: ikisinde ders hatırlatması saatle yazılıdır, sürüm 2'de tatiller ve hesap ayarları da yoktur; 1.2.0 ve öncesindeki deneme sürümlerinin yedekleri açılmaz.
 
 ## Belgeler
 

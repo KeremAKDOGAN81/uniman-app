@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { absenceRight, readAbsenceRight, weeklyLoad, changeAbsenceForm, readAbsenceForm } from '@/lib/attendance';
 
-const saat = (weekday, startTime, endTime) => ({ id: 1, courseId: 1, weekday, startTime, endTime, room: '', remindHours: 0 });
+const saat = (weekday, startTime, endTime) => ({ id: 1, courseId: 1, weekday, startTime, endTime, room: '', remindMinutes: 0 });
 const hak = (part) => absenceRight({ weeks: 14, attendance: 70, hours: 3, longestDay: 3, ...part });
 
 test('hak; hafta, haftalık saat ve devam yüzdesinden bulunur', () => {

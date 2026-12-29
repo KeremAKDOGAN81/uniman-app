@@ -78,7 +78,7 @@ const TABLES: { [K in keyof AppData]: Table<AppData[K][number]> } = {
       startTime: { column: 'start_time' },
       endTime: { column: 'end_time' },
       room: { column: 'room' },
-      remindHours: { column: 'remind_hours' },
+      remindMinutes: { column: 'remind_minutes' },
     },
   },
   absences: {
