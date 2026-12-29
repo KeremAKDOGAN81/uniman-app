@@ -68,6 +68,8 @@ function ClassForm({
   const activeTermId = useAppStore((state) => state.activeTermId);
   const termId = useCourse(item?.courseId)?.termId ?? activeTermId;
   const schedule = useSchedule(termId);
+  // Önerilen saat form açılırkenki programdan gelir; kaydedilen ders sayfa kapanırken öneriyi ilerletmesin.
+  const [planned] = useState(schedule);
   const addScheduleItems = useAppStore((state) => state.addScheduleItems);
   const updateScheduleItem = useAppStore((state) => state.updateScheduleItem);
   const toast = useToast((state) => state.show);
@@ -82,7 +84,7 @@ function ClassForm({
   const change = (id: number, part: Partial<Slot>) =>
     setSlots((all) => all.map((slot) => (slot.id === id ? { ...slot, ...part } : slot)));
   const timeOf = ({ weekday: day, time }: Slot) => {
-    const { startTime, endTime } = time ?? nextClassTime(schedule, day);
+    const { startTime, endTime } = time ?? nextClassTime(planned, day);
     return { startTime, endTime };
   };
   const freeDay = item ? null : nextFreeDay(slots.map((slot) => slot.weekday));
