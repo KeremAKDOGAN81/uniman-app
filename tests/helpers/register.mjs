@@ -9,6 +9,7 @@ const fakes = {
   'expo-sqlite': './expo-sqlite.mjs',
   'expo-file-system': './expo-file-system.mjs',
   'expo-image-picker': './expo-image-picker.mjs',
+  'expo-image-manipulator': './expo-image-manipulator.mjs',
 };
 
 registerHooks({

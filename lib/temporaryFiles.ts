@@ -1,10 +1,8 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
-import type { Note } from '@/lib/types';
-
 const DAY = 24 * 60 * 60 * 1000;
-/** expo-image-picker ve expo-document-picker kopyalarını geçici klasörde bu adlarla tutar. */
-const PICKER_FOLDERS = ['ImagePicker', 'DocumentPicker'];
+/** expo-image-picker, expo-image-manipulator ve expo-document-picker kopyalarını geçici klasörde bu adlarla tutar. */
+const PICKER_FOLDERS = ['ImagePicker', 'ImageManipulator', 'DocumentPicker'];
 
 function filesIn(folder: Directory): File[] {
   return folder.exists ? folder.list().filter((entry) => entry instanceof File) : [];
@@ -25,11 +23,11 @@ function deleteCopy(file: File): void {
 
 /**
  * Yedek paylaşırken, yedek seçerken ve fotoğraf eklerken geride kalan geçici kopyaları siler.
- * Yalnızca açılışta çağrılmalı: iPhone'da yeni seçilen yedeğin kopyası asıl dosyanın eski tarihini taşır.
+ * `images`, kayıtlı ve yarım kalan notların fotoğrafları. Yalnızca açılışta çağrılmalı: iPhone'da yeni seçilen yedeğin kopyası asıl dosyanın eski tarihini taşır.
  */
-export function sweepTemporaryFiles(notes: Note[]): void {
+export function sweepTemporaryFiles(images: string[]): void {
   // Fotoğrafı kopyalanamayan not hâlâ geçici dosyayı gösterir; sonraki açılışta yeniden denenir.
-  const used = new Set(notes.map((note) => note.imageUri.split('/').pop()));
+  const used = new Set(images.map((uri) => uri.split('/').pop()));
   try {
     const copies = [
       ...filesIn(Paths.cache).filter((file) => file.extension === '.uniman'),

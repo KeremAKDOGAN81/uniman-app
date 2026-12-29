@@ -3,12 +3,23 @@ import { beforeEach, test } from 'node:test';
 
 import { useAsk } from '@/lib/ask';
 import { pickNoteImage } from '@/lib/pickNoteImage';
+import { setShrinkError } from './helpers/expo-image-manipulator.mjs';
 import { setPhoto } from './helpers/expo-image-picker.mjs';
 
-beforeEach(() => useAsk.setState({ queue: [] }));
+beforeEach(() => {
+  useAsk.setState({ queue: [] });
+  setShrinkError(null);
+});
 const sorular = () => useAsk.getState().queue.map(({ title }) => title);
 
-test('galerinin tamamına izin vermeyen de fotoğraf ekler', async () => {
+test('galerinin tamamına izin vermeyen de fotoğraf ekler, fotoğraf küçültülür', async () => {
+  setPhoto('file:///tahta.heic');
+  assert.equal(await pickNoteImage(), 'file:///tahta.heic-2000x2000.jpeg');
+  assert.deepEqual(sorular(), []);
+});
+
+test('fotoğraf küçültülemezse olduğu gibi eklenir', async () => {
+  setShrinkError(new Error('Bellek yetmedi'));
   setPhoto('file:///tahta.jpg');
   assert.equal(await pickNoteImage(), 'file:///tahta.jpg');
   assert.deepEqual(sorular(), []);

@@ -114,6 +114,17 @@ export type Note = {
   imageUri: string;
 };
 
+/** Kaydedilmeden yarım kalan not; uygulama kapanırsa form bununla açılır. Yedeğe girmez. */
+export type UnsavedNote = {
+  /** Düzenlenen not; yeni notta null. */
+  itemId: number | null;
+  courseId: number | null;
+  courseName: string;
+  title: string;
+  body: string;
+  imageUri: string;
+};
+
 export type AppData = {
   terms: Term[];
   holidays: Holiday[];

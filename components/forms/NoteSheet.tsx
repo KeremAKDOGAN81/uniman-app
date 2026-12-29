@@ -1,17 +1,19 @@
-import { useContext, useState } from 'react';
-import { Image } from 'react-native';
+import { useContext, useEffect, useState } from 'react';
+import { Image, Text, View } from 'react-native';
 
 import { CourseField } from '@/components/forms/CourseField';
 import { SaveButton, Sheet, type SheetHandle } from '@/components/Sheet';
 import { SheetFormContext } from '@/components/sheetForm';
 import { Actions, Field, SoftButton, useColors } from '@/components/ui';
+import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
+import { useUnsavedNote } from '@/hooks/useUnsavedNote';
 import { ask } from '@/lib/ask';
 import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
 import { hapticSuccess } from '@/lib/haptics';
 import { pickNoteImage } from '@/lib/pickNoteImage';
 import { useToast } from '@/lib/toast';
-import type { Note } from '@/lib/types';
+import type { Note, UnsavedNote } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 export type NoteDraft = { courseId?: number; item?: Note };
@@ -39,15 +41,35 @@ function NoteForm({
   const toast = useToast((state) => state.show);
   const activeTermId = useAppStore((state) => state.activeTermId);
   const course = useCourse(item ? item.courseId : startCourseId);
-  const [choice, setChoice] = useState<CourseChoice>({ courseId: course?.id ?? null, name: course?.name ?? '' });
-  const [title, setTitle] = useState(item?.title ?? '');
-  const [body, setBody] = useState(item?.body ?? '');
-  const [imageUri, setImageUri] = useState(item?.imageUri ?? '');
+  const blank: UnsavedNote = {
+    itemId: item?.id ?? null,
+    courseId: course?.id ?? null,
+    courseName: course?.name ?? '',
+    title: item?.title ?? '',
+    body: item?.body ?? '',
+    imageUri: item?.imageUri ?? '',
+  };
+  const [unsaved, setUnsaved] = useState(() => {
+    const note = useAppStore.getState().unsavedNote;
+    return note?.itemId === blank.itemId ? note : null;
+  });
+  const [note, setNote] = useState(unsaved ?? blank);
+  const { title, body, imageUri } = note;
+  const choice: CourseChoice = { courseId: note.courseId, name: note.courseName };
+  const change = (part: Partial<UnsavedNote>) => setNote((last) => ({ ...last, ...part }));
+  useUnsavedNote(JSON.stringify(note) === JSON.stringify(blank) ? null : note);
 
   const { markEdited } = useContext(SheetFormContext);
+  useEffect(() => {
+    if (unsaved) markEdited();
+  }, [markEdited, unsaved]);
+  const startOver = () => {
+    setUnsaved(null);
+    setNote(blank);
+  };
   const changeImage = (uri: string) => {
     markEdited();
-    setImageUri(uri);
+    change({ imageUri: uri });
   };
   const pick = async () => {
     const uri = await pickNoteImage();
@@ -71,18 +93,26 @@ function NoteForm({
 
   return (
     <>
-      <Field label="Başlık" value={title} onChangeText={setTitle} placeholder="Ağaçlar, özet" />
+      {unsaved ? (
+        <View style={{ gap: 10 }}>
+          <Text style={[type.body, { color: c.muted }]}>Bu not kaydedilmeden kalmıştı, kaldığın yerden sürdürebilirsin.</Text>
+          <Actions>
+            <SoftButton label={item ? 'Kayıtlı hâline dön' : 'Boş nota başla'} onPress={startOver} />
+          </Actions>
+        </View>
+      ) : null}
+      <Field label="Başlık" value={title} onChangeText={(text) => change({ title: text })} placeholder="Ağaçlar, özet" />
       <Field
         label="Not"
         value={body}
-        onChangeText={setBody}
+        onChangeText={(text) => change({ body: text })}
         placeholder={'## Başlık\n- madde\n**kalın** yazı'}
         multiline
       />
       <CourseField
         label="Ders (isteğe bağlı)"
         value={choice}
-        onChange={setChoice}
+        onChange={(next) => change({ courseId: next.courseId, courseName: next.name })}
         termId={course?.termId ?? activeTermId}
         allowNew={!item}
         optional

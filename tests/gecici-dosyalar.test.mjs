@@ -24,6 +24,7 @@ test('bir günden eski yedek ve seçici kopyaları açılışta silinir', async 
   const old = [
     temporary(backupFileName('yedek'), 25),
     temporary('foto.jpg', 25, 'ImagePicker'),
+    temporary('kucuk.jpg', 25, 'ImageManipulator'),
     temporary('gelen.uniman', 25, 'DocumentPicker'),
   ];
   await restart();

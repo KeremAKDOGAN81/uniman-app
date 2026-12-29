@@ -49,6 +49,10 @@ export function keepNoteImage(uri: string): string {
   }
 }
 
+export function imageExists(uri: string): boolean {
+  return uri !== '' && new File(uri).exists;
+}
+
 export function deleteNoteImage(uri: string): void {
   if (!uri || !isKept(uri)) return;
   try {

@@ -11,6 +11,7 @@ import {
   type BackupPlan,
   type ExamExtra,
   type ThemeChoice,
+  type UnsavedNote,
   type UserProfile,
   type Weekday,
 } from '@/lib/types';
@@ -322,6 +323,17 @@ export async function getIntroDone(): Promise<boolean> {
 
 export async function setIntroDone(done: boolean): Promise<void> {
   await setSetting('intro_done', done ? '1' : '0');
+}
+
+export async function getUnsavedNote(): Promise<UnsavedNote | null> {
+  const raw = await getSetting('unsaved_note');
+  if (!raw) return null;
+  const note = JSON.parse(raw) as UnsavedNote;
+  return { ...note, imageUri: fromStoredImage(note.imageUri) };
+}
+
+export async function setUnsavedNote(note: UnsavedNote | null): Promise<void> {
+  await setSetting('unsaved_note', note ? JSON.stringify({ ...note, imageUri: toStoredImage(note.imageUri) }) : '');
 }
 
 export async function getBackupPlan(): Promise<BackupPlan | null> {

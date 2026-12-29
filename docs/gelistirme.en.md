@@ -45,7 +45,7 @@ Download the APK from the Expo build page, install on the phone (allow unknown s
 | **Home** | Greeting, current/next class, today’s timetable rows. |
 | **Schedule** | Day / week view (Mon–Sun), room, class reminders, share week as text. A course can be added to several days at once, and two classes may share the same hour. |
 | **Calc** | **Final:** required score from midterm + weighted activities. **Average:** all courses of the active term and the term GPA (4.00 / 100), with the overall GPA and your target below; ungraded courses don't count. |
-| **Notes** | Notes of the active term: course picker, markdown preview, optional photo, pin. Search covers every term. |
+| **Notes** | Notes of the active term: course picker, markdown preview, optional photo (stored at up to 2000 pixels on the long side), pin. Search covers every term. If the app closes before saving, the form reopens where you left off. |
 | **Track** | Exam/homework reminders (with optional early alert) and attendance limits, worked out from weeks, weekly hours and the attendance rule, or typed by hand. |
 
 ### Extra routes
