@@ -25,6 +25,7 @@ export function resetNotifications() {
   stuck.clear();
   beforeSchedule(() => {});
   breakService(false);
+  hideChannels(false);
   refuse(undefined);
   setPermission('granted');
   setExactTime(false);
@@ -58,8 +59,13 @@ export async function deleteNotificationChannelAsync(id) {
   if (channels.has(id)) deletedChannels.set(id, channels.get(id));
   channels.delete(id);
 }
+let channelsUnreadable = false;
+/** Telefon yalnızca kanal listesini vermiyor. */
+export function hideChannels(value) {
+  channelsUnreadable = value;
+}
 export async function getNotificationChannelsAsync() {
-  if (broken) throw new Error('Bildirim servisi cevap vermiyor');
+  if (broken || channelsUnreadable) throw new Error('Bildirim servisi cevap vermiyor');
   return [...channels.values()];
 }
 /** Kullanıcının kanalı telefonun bildirim ayarından kapatması ya da açması. */

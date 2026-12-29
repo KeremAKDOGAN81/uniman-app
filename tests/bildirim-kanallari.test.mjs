@@ -5,8 +5,8 @@ import { Platform } from 'react-native';
 import { configureNotifications } from '@/lib/notifications';
 import { addClass, app, newPhone, restart, setNow } from './helpers/app.mjs';
 import {
-  breakService,
   channels,
+  hideChannels,
   scheduled,
   scheduleNotificationAsync,
   setChannelOff,
@@ -78,8 +78,9 @@ test('uygulamanın olmayan kanal, kapalı olsa da söylenmez', async () => {
   assert.deepEqual(app().mutedChannels, []);
 });
 
-test('kanallar okunamazsa kayıt yine tamamlanır', async () => {
-  breakService(true);
-  await assert.doesNotReject(app().refreshOnFocus());
+test('kanallar okunamazsa bildirimler yine kurulur', async () => {
+  hideChannels(true);
+  await kayitlar();
+  assert.deepEqual(kanallar(/./).sort(), ['uniman-ders', 'uniman-is', 'uniman-ozet']);
   assert.deepEqual(app().mutedChannels, []);
 });

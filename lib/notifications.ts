@@ -47,9 +47,14 @@ async function channelsByState(): Promise<{ muted: ChannelId[]; open: ChannelId[
   return { muted: ids.filter((id) => off.includes(id)), open: ids.filter((id) => !off.includes(id)) };
 }
 
-/** Telefonun ayarından kapatılmış türlerin adları. */
+/** Telefonun ayarından kapatılmış türlerin adları. Yalnızca bilgi içindir; okunamazsa boştur, bildirimlerin kurulmasını durdurmaz. */
 export async function mutedChannels(): Promise<string[]> {
-  return (await channelsByState()).muted.map((id) => CHANNELS[id].name);
+  try {
+    return (await channelsByState()).muted.map((id) => CHANNELS[id].name);
+  } catch (error) {
+    console.warn('Bildirim kanalları okunamadı', error);
+    return [];
+  }
 }
 
 async function hasNotificationPermission(): Promise<boolean> {
