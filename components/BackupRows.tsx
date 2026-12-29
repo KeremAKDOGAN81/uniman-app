@@ -15,6 +15,7 @@ import {
   canBackUpToPhone,
   changeBackupFolder,
   folderName,
+  turnOffAutoBackup,
   turnOnAutoBackup,
 } from '@/lib/phoneBackup';
 import { useToast } from '@/lib/toast';
@@ -26,7 +27,6 @@ export function BackupRows() {
   const pasteSheet = useSheet();
   const [paste, setPaste] = useState('');
   const { folder, auto, next } = useAppStore((state) => state.backupPlan);
-  const setBackupPlan = useAppStore((state) => state.setBackupPlan);
   const isAuto = auto && folder !== '';
 
   const openPaste = () => {
@@ -130,7 +130,7 @@ export function BackupRows() {
               <Switch
                 accessibilityLabel="Otomatik yedek"
                 value={isAuto}
-                onValueChange={(on) => void (on ? turnOnAutoBackup() : setBackupPlan({ auto: false }))}
+                onValueChange={(on) => void (on ? turnOnAutoBackup() : turnOffAutoBackup())}
                 trackColor={{ true: c.accent, false: c.line }}
                 thumbColor="#FFFFFF"
               />

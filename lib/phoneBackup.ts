@@ -1,7 +1,7 @@
 import { Directory, File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
-import { ask } from '@/lib/ask';
+import { ask, askOnce, tellNotSaved } from '@/lib/ask';
 import { writeBackupFile } from '@/lib/backupFile';
 import { dayFromNow, toDateInput } from '@/lib/dates';
 import { useToast } from '@/lib/toast';
@@ -36,6 +36,17 @@ export function folderName(uri: string): string {
 
 const getPlan = () => useAppStore.getState().backupPlan;
 const setPlan = useAppStore.getState().setBackupPlan;
+/** Kullanıcının kendi seçimi; yazılamazsa söylenir ve `false` döner. */
+async function choosePlan(patch: Parameters<typeof setPlan>[0]): Promise<boolean> {
+  try {
+    await setPlan(patch);
+    return true;
+  } catch (error) {
+    console.warn('Yedek ayarı kaydedilemedi', error);
+    tellNotSaved();
+    return false;
+  }
+}
 const afterMonths = () => dayFromNow({ months: MONTHS_BETWEEN });
 
 let busy = false;
@@ -50,7 +61,7 @@ async function alone(work: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Seçilmezse, seçilen klasör telefonda değilse `false` döner. */
+/** Seçilmezse, seçilen klasör telefonda değilse ya da kaydedilemezse `false` döner. */
 async function chooseFolder(): Promise<boolean> {
   let folder: string;
   try {
@@ -66,8 +77,7 @@ async function chooseFolder(): Promise<boolean> {
     ask('Bu klasör kullanılamıyor', 'Telefonun belleğinden başka bir klasör seç.');
     return false;
   }
-  await setPlan({ folder });
-  return true;
+  return choosePlan({ folder });
 }
 
 const chooseFolderThen = (work: () => Promise<void>) => () =>
@@ -115,7 +125,7 @@ async function writeToFolder(kind: 'yedek' | 'otomatik'): Promise<{ uri: string;
 
 function sayFailed(title: string, retry: () => Promise<void>, error: unknown): void {
   console.warn(title, error);
-  ask(title, 'Klasör silinmiş ya da telefonda yer kalmamış olabilir. Kayıtların uygulamada duruyor.', [
+  askOnce(title, 'Klasör silinmiş ya da telefonda yer kalmamış olabilir. Kayıtların uygulamada duruyor.', [
     { text: 'Tamam', style: 'cancel' },
     { text: 'Klasör seç', onPress: chooseFolderThen(retry) },
   ]);
@@ -158,8 +168,12 @@ export async function backUpNow(): Promise<void> {
   else askForFolder(writeOwn);
 }
 
+export async function turnOffAutoBackup(): Promise<void> {
+  await choosePlan({ auto: false });
+}
+
 export async function turnOnAutoBackup(): Promise<void> {
-  await setPlan({ auto: true });
+  if (!(await choosePlan({ auto: true }))) return;
   if (getPlan().folder) await runAutoBackup();
   else askForFolder(writeAuto);
 }

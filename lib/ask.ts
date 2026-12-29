@@ -28,12 +28,14 @@ export function answer(id: number, picked: Answer): void {
   picked.onPress?.();
 }
 
-const NOT_SAVED = 'Değişiklik kaydedilemedi';
+/** Aynı başlıklı uyarı zaten ekrandaysa ikincisi çıkmaz. */
+export function askOnce(title: string, message: string, answers?: Answer[]): void {
+  if (!useAsk.getState().queue.some((question) => question.title === title)) ask(title, message, answers);
+}
 
-/** Bir kayıt yazılamadı. Uyarı zaten ekrandaysa ikincisi çıkmaz. */
+/** Bir kayıt yazılamadı. */
 export function tellNotSaved(): void {
-  if (useAsk.getState().queue.some(({ title }) => title === NOT_SAVED)) return;
-  ask(NOT_SAVED, 'Telefonda boş yer kaldığından emin ol, sonra yeniden dene.');
+  askOnce('Değişiklik kaydedilemedi', 'Telefonda boş yer kaldığından emin ol, sonra yeniden dene.');
 }
 
 /** Geri tuşunun ve boşluğa dokunmanın yerine geçen cevap. */
