@@ -1,16 +1,20 @@
 import { Tabs } from 'expo-router';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { InkTabBar } from '@/components/InkTabBar';
 import { useColors } from '@/components/ui';
 
 export default function TabLayout() {
   const c = useColors();
+  const reduced = useReducedMotion();
 
   return (
     <Tabs
       tabBar={(props) => <InkTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        // Yeni sekme, çubuktaki yönünden hafifçe kayarak gelir.
+        animation: reduced ? 'none' : 'shift',
         sceneStyle: { backgroundColor: c.bg },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Ana' }} />

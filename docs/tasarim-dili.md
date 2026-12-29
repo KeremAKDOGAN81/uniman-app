@@ -41,6 +41,9 @@ Tek aile: Hanken Grotesk (400, 500, 600, 700). Ağırlık `fontWeight` ile deği
 
 - Hareket bir dokunuşa cevap verir: satır açılır, ders yeni notuna kayar, işaret yerine gider.
 - Süre ve eğriler `lib/motion.ts` dosyasındadır.
-- Sekme değişince işaret eski sekmedeki yerinden yenisine kayar.
-- Tanıtımda önce işaret gider, durağın yazısı işaret varınca açılır.
+- Sekme değişince ekran çubuktaki yönünden hafifçe kayarak gelir, işaret eski sekmedeki yerinden yenisine gider.
+- Tanıtımda önce işaret gider. Varınca durağın başlığı yerinde büyür, yazısı altından açılır; yazı bir boydan ötekine atlamaz.
+- İşaret uzaktan gelip durunca çevresinde bir halka açılır. Dakika başı ilerlerken açılmaz.
+- Basılan düğme hafifçe çöker, seçilen seçeneğin rengi geçişle değişir. Uzun listelerin satırları çökmez, yalnızca solar.
+- Varışla başlayan hareket, ekranın yeniden çizilmesini beklemez (`LineBoard` içindeki `arrived`); beklerse ilk kareleri atlanıyor.
 - Telefonda "hareketi azalt" açıksa geçişler oynatılmaz. `entering`, `exiting` ve `layout` geçişleri `usePlay` ile verilir; doğrudan verilirse bu ayarda satırlar görünmüyor, açılan düğmelere basılamıyor.

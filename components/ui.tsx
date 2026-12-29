@@ -22,7 +22,7 @@ import { SheetFormContext } from '@/components/sheetForm';
 import { palettes, type ThemeColors } from '@/constants/theme';
 import { type } from '@/constants/typography';
 import { hapticSelect } from '@/lib/haptics';
-import { glide } from '@/lib/motion';
+import { glide, recolor, sink, usePlay } from '@/lib/motion';
 import { useAppStore } from '@/store/useAppStore';
 
 export const PAGE_PADDING = 20;
@@ -59,12 +59,44 @@ export function Press({
   );
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Basınca çöken düğme. Satırlar `Press` kullanır: uzun listede her satıra ayrı hareket ağır gelir. */
+function PushButton({ onPress, style, children, ...props }: ComponentProps<typeof Press>) {
+  const pushed = useSharedValue(0);
+  const push = useAnimatedStyle(() => ({
+    opacity: 1 - 0.25 * pushed.value,
+    transform: [{ scale: 1 - 0.05 * pushed.value }],
+  }));
+  return (
+    <View style={props.disabled ? { opacity: 0.5 } : null} onLayout={props.onLayout}>
+      <AnimatedPressable
+        accessibilityRole="button"
+        {...props}
+        onLayout={undefined}
+        onPressIn={() => {
+          pushed.value = withTiming(1, sink);
+        }}
+        onPressOut={() => {
+          pushed.value = withTiming(0, { ...sink, duration: 260 });
+        }}
+        onPress={() => {
+          hapticSelect();
+          onPress();
+        }}
+        style={[style, push]}>
+        {children}
+      </AnimatedPressable>
+    </View>
+  );
+}
+
 export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
   const c = useColors();
   return (
-    <Press onPress={onPress} disabled={disabled} style={[styles.primary, { backgroundColor: c.accent }]}>
+    <PushButton onPress={onPress} disabled={disabled} style={[styles.primary, { backgroundColor: c.accent }]}>
       <Text style={[type.button, { color: c.onAccent, textAlign: 'center' }]}>{label}</Text>
-    </Press>
+    </PushButton>
   );
 }
 
@@ -86,13 +118,13 @@ export function SoftButton({
 }) {
   const c = useColors();
   return (
-    <Press
+    <PushButton
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={accessibilityLabel ?? label}
       style={[styles.soft, { backgroundColor: filled ? c.accent : c.soft }]}>
       <Text style={[type.buttonSmall, { color: filled ? c.onAccent : danger ? c.danger : c.text }]}>{label}</Text>
-    </Press>
+    </PushButton>
   );
 }
 
@@ -150,12 +182,12 @@ export function RoundButton({
 }) {
   const c = useColors();
   return (
-    <Press
+    <PushButton
       onPress={onPress}
       accessibilityLabel={label}
       style={[styles.round, filled ? { backgroundColor: c.accent } : null]}>
       <Ionicons name={icon} size={filled ? 24 : 23} color={filled ? c.onAccent : c.text} />
-    </Press>
+    </PushButton>
   );
 }
 
@@ -173,15 +205,18 @@ export function Chip({
   onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   const c = useColors();
+  const play = usePlay();
   return (
-    <Press
+    <PushButton
       onPress={onPress}
       onLayout={onLayout}
       disabled={disabled}
       accessibilityState={{ selected: Boolean(selected), disabled }}
-      style={[styles.chip, { backgroundColor: selected ? c.accent : c.soft }]}>
-      <Text style={[type.buttonSmall, { color: selected ? c.onAccent : c.text }]}>{label}</Text>
-    </Press>
+      style={[styles.chip, play(recolor), { backgroundColor: selected ? c.accent : c.soft }]}>
+      <Animated.Text style={[type.buttonSmall, play(recolor), { color: selected ? c.onAccent : c.text }]}>
+        {label}
+      </Animated.Text>
+    </PushButton>
   );
 }
 

@@ -139,9 +139,9 @@ export default function RootLayout() {
                 gestureEnabled: true,
               }}
             />
-            <Stack.Screen name="course" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
-            <Stack.Screen name="terms" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
-            <Stack.Screen name="average" options={{ animation: 'slide_from_right', gestureEnabled: true }} />
+            <Stack.Screen name="course" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
+            <Stack.Screen name="terms" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
+            <Stack.Screen name="average" options={{ animation: 'ios_from_right', gestureEnabled: true }} />
             {/* Yalnızca Ayarlar'dan açılır; Ayarlar modal olduğu için bu da öyle. */}
             <Stack.Screen
               name="holidays"

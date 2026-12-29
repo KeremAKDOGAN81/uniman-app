@@ -9,7 +9,7 @@ import { Actions, Empty, PAGE_PADDING, Press, SoftButton, useColors } from '@/co
 import { type } from '@/constants/typography';
 import { useTermCourses } from '@/hooks/useTermData';
 import { absenceStatus } from '@/lib/attendance';
-import { revealed, rowEnter, rowExit, rowLayout, usePlay } from '@/lib/motion';
+import { fillUp, revealed, rowEnter, rowExit, rowLayout, usePlay } from '@/lib/motion';
 import type { Absence, Course } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -19,19 +19,26 @@ const MOST_PIECES = 16;
 /** Yatık çizgi: her parça bir hak, dolu parçalar kullanılanlar. */
 function RightsLine({ used, limit }: { used: number; limit: number }) {
   const c = useColors();
+  const play = usePlay();
   const left = limit - used;
   const color = left <= 0 ? c.danger : left === 1 || used / limit >= 0.75 ? c.warning : c.accent;
   if (limit > MOST_PIECES) {
     return (
       <View style={[styles.piece, { backgroundColor: c.line }]}>
-        <View style={[styles.piece, { width: `${Math.min(100, (used / limit) * 100)}%`, backgroundColor: color }]} />
+        <Animated.View
+          style={[styles.piece, play(fillUp), { width: `${Math.min(100, (used / limit) * 100)}%`, backgroundColor: color }]}
+        />
       </View>
     );
   }
   return (
     <View style={{ flexDirection: 'row', gap: 4 }}>
       {Array.from({ length: limit }, (_, index) => (
-        <View key={index} style={[styles.piece, { flex: 1, backgroundColor: index < used ? color : c.line }]} />
+        <View key={index} style={[styles.piece, { flex: 1, backgroundColor: c.line }]}>
+          <Animated.View
+            style={[styles.piece, play(fillUp), { width: index < used ? '100%' : '0%', backgroundColor: color }]}
+          />
+        </View>
       ))}
     </View>
   );

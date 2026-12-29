@@ -7,11 +7,14 @@ import { type } from '@/constants/typography';
 import { formatGpa } from '@/lib/gpa';
 import { glide } from '@/lib/motion';
 
+/** İlk açılışta değerin bu kadarından başlar; basamak sayısı çoğu zaman değişmediği için yazı kaymaz. */
+const HEAD_START = 0.6;
+
 /** Değer değişince rakam eskisinden yenisine işaretle aynı sürede sayar. */
 function useCounting(value: number): number {
   const reduced = useReducedMotion();
-  const [shown, setShown] = useState(value);
-  const current = useRef(value);
+  const [shown, setShown] = useState(reduced ? value : value * HEAD_START);
+  const current = useRef(shown);
 
   useEffect(() => {
     const from = current.current;
