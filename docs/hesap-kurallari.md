@@ -40,7 +40,7 @@ Sınırlar kayıtta ve yedekte harf adıyla durur: `{"AA":90,"BA":85,…}`. Eski
 
 Kod: `lib/calendar.ts`. Testler: `tatiller.test.mjs`.
 
-- Dönemin ilk ders gününden önce, son ders gününden sonra ve tatilde ders bildirimi gelmez, sabah özeti ders saymaz. Ana sayfa o gün dersleri değil, nedenini gösterir. Tarih yazılmadıysa dönem sınırsızdır.
+- Dönemin ilk ders gününden önce, son ders gününden sonra ve tatilde ders bildirimi gelmez, sabah özeti ders saymaz. Ana sayfa o gün dersleri değil, nedenini gösterir; sıradaki dersli günden önce sınav varsa nedenin yerinde o sınav durur. Tarih yazılmadıysa dönem sınırsızdır.
 - Sınav ve ödev hatırlatmaları tatilden ve dönem tarihlerinden etkilenmez. Sabah özeti de o günün sınavını ve ödevini tatilde ve dönem dışında söyler.
 - Dersi, sınavı ve ödevi olmayan günde sabah özeti gelmez.
 - Resmî tatiller hazır gelir, silinemez. 28 Ekim'de ve bayram arifelerinde yalnızca 13.00 ve sonrasında başlayan dersler yapılmaz sayılır.

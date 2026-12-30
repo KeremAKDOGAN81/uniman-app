@@ -69,7 +69,7 @@ No sign-in is needed. On first launch, tap "Tanıtımı atla" (Skip intro), type
 
 All data stays on the device in a local database. The app has no server, no account, no analytics and no ads. Reminders are local notifications.
 
-To see a reminder: open the "Takip" tab, tap "+", enter a title and a date in the near future, and allow notifications when asked.
+To see a reminder: open the last tab in the bottom bar (check mark icon, "Takip"), tap "+", enter a title and a date in the near future, and allow notifications when asked.
 
 Photos are added to notes with the system photo picker. The app does not use the camera or the microphone. NSCameraUsageDescription is present only because the image picker library references the camera API.
 ```
