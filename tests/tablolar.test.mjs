@@ -166,6 +166,21 @@ test('silinemeyen kopya sonraki açılışta yeniden denenir', async () => {
   assert.deepEqual(copyNames(), []);
 });
 
+test('kopya silindikten hemen sonra uygulama kapandıysa sonraki açılış işi bitirir', async () => {
+  setNow('2027-02-01T12:00:00');
+  await initDb();
+  rawExec(VERSION_3_ROWS);
+  await initDb();
+  setNow('2027-03-10T12:00:00');
+  rawExec("CREATE TRIGGER kapandi BEFORE DELETE ON settings BEGIN SELECT RAISE(ABORT, 'kapandı'); END;");
+  await initDb();
+  assert.deepEqual(copyNames(), []);
+  assert.notEqual(await getSetting('previous_database_at'), null);
+  rawExec('DROP TRIGGER kapandi');
+  await initDb();
+  assert.equal(await getSetting('previous_database_at'), null);
+});
+
 test('yeni kopya alınınca 30 gün baştan sayılır', async () => {
   setNow('2027-02-01T12:00:00');
   await initDb();

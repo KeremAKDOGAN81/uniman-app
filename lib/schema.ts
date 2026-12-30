@@ -1,4 +1,11 @@
-import { backupDatabaseAsync, deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { File } from 'expo-file-system';
+import {
+  backupDatabaseAsync,
+  defaultDatabaseDirectory,
+  deleteDatabaseAsync,
+  openDatabaseAsync,
+  type SQLiteDatabase,
+} from 'expo-sqlite';
 
 import { withoutTimeZone } from '@/lib/dates';
 
@@ -140,7 +147,10 @@ async function dropPrevious(database: SQLiteDatabase): Promise<void> {
   const row = await database.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', PREVIOUS_AT);
   if (!row || Date.now() - Number(row.value) < KEEP_PREVIOUS) return;
   try {
-    await deleteDatabaseAsync(PREVIOUS_DATABASE);
+    await deleteDatabaseAsync(PREVIOUS_DATABASE).catch((error) => {
+      // Dosya yoksa önceki açılış silmiş, alttaki satıra gelemeden kapanmıştır.
+      if (new File(`file://${defaultDatabaseDirectory}`, PREVIOUS_DATABASE).exists) throw error;
+    });
     await database.runAsync('DELETE FROM settings WHERE key = ?', PREVIOUS_AT);
   } catch (error) {
     console.warn('Güncellemeden önceki kopya silinemedi', error);
