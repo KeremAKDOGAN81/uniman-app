@@ -45,6 +45,31 @@ test('yeni ders notuyla birlikte yazılır; yazılamazsa hiç eklenmez, ikinci d
   assert.equal(await kaydet(), 'duplicate');
 });
 
+for (const [ne, ...engel] of [
+  ['tarihleri', 'UPDATE', 'terms', "NEW.starts_on = '2027-02-08'"],
+  ['etkin olduğu', 'INSERT', 'settings', "NEW.key = 'active_term_id'"],
+]) {
+  test(`arşivdeki dönem tarihleriyle birlikte etkinleşir; ${ne} yazılamazsa hiçbiri değişmez`, async () => {
+    const guz = app().activeTermId;
+    await app().addPastTerm({ name: '2020-2021 Bahar', startsOn: null, endsOn: null });
+    const bahar = app().terms.find(({ id }) => id !== guz).id;
+    const durum = () => [app().activeTermId, app().terms.find(({ id }) => id === bahar).startsOn];
+    const etkinlestir = () => app().activateTerm(bahar, { startsOn: '2027-02-08', endsOn: '2027-05-28' });
+
+    const kaldir = engelle(...engel);
+    await assert.rejects(etkinlestir(), /disk is full/);
+    assert.deepEqual(durum(), [guz, null]);
+    await restart();
+    assert.deepEqual(durum(), [guz, null]);
+
+    kaldir();
+    await etkinlestir();
+    assert.deepEqual(durum(), [bahar, '2027-02-08']);
+    await restart();
+    assert.deepEqual(durum(), [bahar, '2027-02-08']);
+  });
+}
+
 test('aynı uyarı ekrandayken ikinci kez çıkmaz', async () => {
   setDatabaseDown(true);
   await Promise.allSettled([app().ensureCourse('Kimya'), app().setTheme('dark')]);

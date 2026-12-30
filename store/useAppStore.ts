@@ -118,7 +118,8 @@ type AppState = AppData & {
   /** Arşive ekler. `yearless`: arşivde yılı yazmayan bir dönem daha var, ikisinin sırası bilinemez. */
   addPastTerm: (input: TermInput) => Promise<'ok' | 'duplicate' | 'yearless'>;
   updateTerm: (id: number, input: TermInput) => Promise<'ok' | 'duplicate'>;
-  activateTerm: (id: number) => Promise<void>;
+  /** `dates` verilirse dönemin tarihleri de onunla birlikte değişir. */
+  activateTerm: (id: number, dates?: Pick<Term, 'startsOn' | 'endsOn'>) => Promise<void>;
   /** Dersleri ve onlara bağlı her şeyle siler; etkin dönemde bir şey yapmaz. */
   removeTerm: (id: number) => Promise<void>;
   addHoliday: (input: HolidayInput) => Promise<void>;
@@ -539,10 +540,13 @@ export const useAppStore = create<AppState>((set, get) => {
         return 'ok';
       }),
 
-    activateTerm: (id) =>
+    activateTerm: (id, dates) =>
       inOrder(async () => {
         if (id === get().activeTermId || !get().terms.some((term) => term.id === id)) return;
-        await setActiveTermId(id);
+        await withTransaction(async () => {
+          if (dates) await updateRow('terms', id, dates);
+          await setActiveTermId(id);
+        });
         await switchTerm(id);
       }),
 

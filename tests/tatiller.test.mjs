@@ -173,6 +173,17 @@ test('dönem tarihi değişince dışarıda kalan derslerin bildirimi kalkar', a
   assert.equal(deliveredAt('2026-11-10T07:30:00').length, 0);
 });
 
+test('arşivdeki dönem yeni tarihleriyle etkinleşince bildirimler o tarihlere göre kurulur', async () => {
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
+  const guz = app().activeTermId;
+  await app().startTerm({ name: '2026-2027 Bahar', startsOn: null, endsOn: null });
+  assert.equal(dersSaatleri(), 0);
+  await app().activateTerm(guz, { startsOn: '2026-11-02', endsOn: '2026-11-09' });
+  assert.equal(deliveredAt('2026-10-26T08:00:00').length, 0);
+  assert.equal(deliveredAt('2026-11-02T08:00:00').length, 1);
+  assert.equal(deliveredAt('2026-11-16T08:00:00').length, 0);
+});
+
 test('biten dönemde derslerin bildirimi ve özeti kalkar, sınavınki kalır', async () => {
   await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
   await app().addReminder({ courseId: null, title: 'Final', kind: 'sinav', dueAt: new Date('2026-11-16T10:00:00'), leadHours: 0 });

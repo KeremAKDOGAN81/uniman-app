@@ -97,8 +97,7 @@ function TermForm({ draft: { mode, item }, close }: { draft: TermDraft; close: S
               text: 'Etkin yap',
               onPress: () =>
                 void whileSaving(async () => {
-                  await activateTerm(same.id);
-                  await updateTerm(same.id, { name: same.name, ...dates });
+                  await activateTerm(same.id, dates);
                   toast(`${same.name} etkin`);
                   close();
                 }),
