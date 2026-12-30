@@ -14,7 +14,7 @@ It works offline. There is no account, and your records stay on your phone. The 
 
 <p align="center">
   <img src="docs/magaza/gorseller/play-ekran-2-final.png" width="32%" alt="Final target: at least 68 is needed on the final to pass Probability">
-  <img src="docs/magaza/gorseller/play-ekran-3-ortalama.png" width="32%" alt="Term average 3.11, overall average 2.97, and what is needed to reach 3.00">
+  <img src="docs/magaza/gorseller/play-ekran-3-ortalama.png" width="32%" alt="Term average 3.39, overall average 2.94, and what is needed to reach 3.00">
   <img src="docs/magaza/gorseller/play-ekran-4-hafta.png" width="32%" alt="Weekly timetable with classes, rooms and free time between them">
 </p>
 <p align="center">
