@@ -9,7 +9,7 @@ import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
 import { confirmAction } from '@/lib/confirm';
-import { chosenCourse, offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
+import { chosenCourse, courseToSave, offerRepeat, openedCourse, type CourseChoice } from '@/lib/courseChoice';
 import { calculateRequiredFinal, finalMessage, readFinalRows } from '@/lib/finalGrade';
 import { parseScore } from '@/lib/parseNumber';
 import { useAppStore } from '@/store/useAppStore';
@@ -86,11 +86,10 @@ function FinalForm({
       return;
     }
     const write = async () => {
-      const { courseId, repeats } = await resolveCourse(choice);
+      const courseId = courseToSave(choice);
       if (courseId === null) return;
-      await saveFinalPlan({ courseId, ...plan });
-      onSaved(courseId);
-      close(() => offerRepeat(courseId, repeats));
+      onSaved(await saveFinalPlan({ courseId, ...plan }));
+      close(() => offerRepeat(openedCourse(courseId)));
     };
     const chosen = chosenCourse(choice);
     if (!item && finalPlans.some((plan) => plan.courseId === chosen?.id)) {

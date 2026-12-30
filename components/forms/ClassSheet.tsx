@@ -20,7 +20,7 @@ import {
   overlapEachOther,
   type ClassTime,
 } from '@/lib/classForm';
-import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
+import { courseToSave, offerRepeat, openedCourse, type CourseChoice } from '@/lib/courseChoice';
 import { minutesFromClock, padTime } from '@/lib/dates';
 import { followUpDue, followUpReminder } from '@/lib/reminderFollowUp';
 import { useToast } from '@/lib/toast';
@@ -128,14 +128,14 @@ function ClassForm({
   };
 
   const write = async (times: ClassTime[], another: boolean) => {
-    const { courseId, repeats } = await resolveCourse(choice);
-    if (courseId === null) return;
-    const inputs = times.map((time, index) => ({ courseId, ...time, room: slots[index].room.trim(), remindMinutes }));
-    const { notifications } = item ? await updateScheduleItem(item.id, inputs[0]) : await addScheduleItems(inputs);
+    const course = courseToSave(choice);
+    if (course === null) return;
+    const days = times.map((time, index) => ({ ...time, room: slots[index].room.trim(), remindMinutes }));
+    const { notifications } = item ? await updateScheduleItem(item.id, course, days[0]) : await addScheduleItems(course, days);
     const followedUp = previous?.followedUp ?? 0;
     const due = followUpDue(followedUp, remindMinutes);
     const followUp = () => {
-      offerRepeat(courseId, repeats);
+      offerRepeat(openedCourse(course));
       if (due) void followUpReminder(notifications, remindMinutes);
     };
     onSaved(times[0].weekday);

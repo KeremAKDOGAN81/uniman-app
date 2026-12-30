@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import { beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { useAsk } from '@/lib/ask';
 import { BackupError } from '@/lib/backup';
 import { importBackupText } from '@/lib/backupFile';
-import { app, exportBackup, exportBackupFile, newPhone, restart, restoreFile } from './helpers/app.mjs';
+import { addClass, app, exportBackup, exportBackupFile, newPhone, restart, restoreFile } from './helpers/app.mjs';
 import { clearCache, Directory, File, makeUnreadable, moveContainer, Paths } from './helpers/expo-file-system.mjs';
-import { rawExec } from './helpers/expo-sqlite.mjs';
+import { scheduled } from './helpers/expo-notifications.mjs';
+import { blockWrite, rawExec } from './helpers/expo-sqlite.mjs';
 
 beforeEach(newPhone);
 
@@ -20,6 +22,7 @@ const addNote = (title, imageUri = '') => app().addNote({ title, body: '', cours
 const uriOf = (title) => app().notes.find((note) => note.title === title).imageUri;
 const read = (uri) => fs.readFileSync(fileURLToPath(uri), 'utf8');
 const exists = (uri) => new File(uri).exists;
+const kept = () => new Directory(Paths.document, 'note-images').list().map((file) => read(file.uri));
 
 test('telefon geçici dosyaları silince not fotoğrafı kaybolmaz', async () => {
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
@@ -43,6 +46,25 @@ test('eski sürümde geçici klasörde kalan fotoğraf açılışta kurtarılır
   clearCache();
   await restart();
   assert.equal(read(app().notes[0].imageUri), 'eski');
+});
+
+test('kurtarılan fotoğrafın adresi yazılamazsa uygulama yine açılır, kopyası kalmaz', async () => {
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
+  const photo = pickedPhoto('eski');
+  rawExec(`INSERT INTO notes (title, body, created_at, image_uri) VALUES ('Eski', '', '2026-10-01T10:00:00.000Z', '${photo}')`);
+  const unblock = blockWrite('UPDATE', 'notes');
+  for (let i = 0; i < 2; i++) {
+    scheduled.clear();
+    await restart();
+    assert.deepEqual([app().ready, app().unreadable, uriOf('Eski')], [true, false, photo]);
+    assert.deepEqual(kept(), []);
+    assert.notEqual(scheduled.size, 0);
+  }
+
+  unblock();
+  await restart();
+  assert.notEqual(uriOf('Eski'), photo);
+  assert.deepEqual(kept(), ['eski']);
 });
 
 test('yeni telefona yüklenen yedekte fotoğraf da gelir', async () => {
@@ -171,6 +193,46 @@ test('fotoğraf değişince veya not silinince eski dosya telefonda kalmaz', asy
 
   await app().removeNote(id);
   assert.equal(exists(second), false);
+});
+
+test('seçilen fotoğrafın dosyası gitmişse not kaydedilmez, eskisi silinmez', async () => {
+  useAsk.setState({ queue: [] });
+  await addNote('Tahta', pickedPhoto('ilk'));
+  const [saved] = app().notes;
+  const picked = pickedPhoto('ikinci');
+  clearCache();
+
+  for (const save of [
+    () => app().updateNote(saved.id, { title: 'Tahta 2', body: '', courseId: null, imageUri: picked }),
+    () => app().addNote({ title: 'Yeni', body: '', courseId: 'Fizik', imageUri: picked }),
+  ]) {
+    await assert.rejects(save());
+    const [{ title, message }, ...others] = useAsk.getState().queue;
+    assert.deepEqual([title, message, others], ['Fotoğraf bulunamadı', 'Fotoğrafı yeniden seç.', []]);
+    useAsk.setState({ queue: [] });
+    await restart();
+    assert.deepEqual([app().notes, app().courses, kept()], [[saved], [], ['ilk']]);
+  }
+
+  // Yeniden seçince kaydedilir.
+  await app().updateNote(saved.id, { title: 'Tahta 2', body: '', courseId: null, imageUri: pickedPhoto('ikinci') });
+  assert.deepEqual([app().notes[0].title, kept()], ['Tahta 2', ['ikinci']]);
+});
+
+test('nottan kaldırılan fotoğrafın dosyası da silinir', async () => {
+  await addNote('Tahta', pickedPhoto('ilk'));
+  await app().updateNote(app().notes[0].id, { title: 'Tahta', body: '', courseId: null, imageUri: '' });
+  assert.deepEqual([app().notes[0].imageUri, kept()], ['', []]);
+});
+
+test('fotoğrafı çoktan kaybolmuş not yine düzenlenir', async () => {
+  useAsk.setState({ queue: [] });
+  await addNote('Tahta', pickedPhoto('ilk'));
+  const { id, imageUri } = app().notes[0];
+  new File(imageUri).delete();
+  await app().updateNote(id, { title: 'Tahta 2', body: '', courseId: null, imageUri });
+  assert.deepEqual([app().notes[0].title, app().notes[0].imageUri], ['Tahta 2', '']);
+  assert.deepEqual(useAsk.getState().queue, []);
 });
 
 test('yarıda kalan silmenin fotoğrafı açılışta silinir, kullanılanlar kalır', async () => {

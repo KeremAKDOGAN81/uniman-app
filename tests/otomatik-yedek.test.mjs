@@ -7,6 +7,7 @@ import { answer, useAsk } from '@/lib/ask';
 import { backUpNow, folderName, runAutoBackup, turnOnAutoBackup } from '@/lib/phoneBackup';
 import { addClass, app, newPhone, restart, restoreFile, setNow } from './helpers/app.mjs';
 import { Directory, File, Paths, removeFolder, setFreeBytes, setPicked, setStorageDown } from './helpers/expo-file-system.mjs';
+import { blockWrite } from './helpers/expo-sqlite.mjs';
 
 const BELGELER = 'content://com.android.externalstorage.documents/tree/primary%3ADocuments';
 const files = (folder = BELGELER) => new Directory(folder).list().map((file) => file.name).sort();
@@ -176,6 +177,27 @@ test('telefonda yer kalmazsa yarım dosya kalmaz, eskiler durur, bir hafta sonra
   setFreeBytes(Infinity);
   await openOn('2027-01-08');
   assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-otomatik-2027-01-08.uniman']);
+});
+
+test('yazılan dosyanın adresi saklanamazsa boş dosya kalmaz, sonra yeniden alınır', async () => {
+  setPicked(BELGELER);
+  await turnOnAutoBackup();
+  await press('Klasör seç');
+
+  setNow('2026-10-02T10:00:00');
+  // Yalnızca adres ya da, telefonda hiç yer yoksa, hiçbir ayar yazılamaz.
+  for (const condition of [`NEW.value NOT LIKE '%"writing":""%'`, '1']) {
+    const unblock = blockWrite('INSERT', 'settings', condition);
+    await backUpNow();
+    assert.deepEqual(questions(), ['Yedek alınamadı']);
+    assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman']);
+    unblock();
+    await press('Tamam');
+  }
+
+  await backUpNow();
+  assert.deepEqual(questions(), []);
+  assert.deepEqual(files(), ['uniman-otomatik-2026-10-01.uniman', 'uniman-yedek-2026-10-02.uniman']);
 });
 
 test('yarım dosya o an silinemezse sonraki yedekte silinir', async () => {

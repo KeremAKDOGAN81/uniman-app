@@ -2,6 +2,7 @@ import { mock } from 'node:test';
 
 import { stringifyBackup } from '@/lib/backup';
 import { openBackupFile, writeBackupFile } from '@/lib/backupFile';
+import { chosenCourse } from '@/lib/courseChoice';
 import { useAppStore } from '@/store/useAppStore';
 import { File, Paths, resetFiles } from './expo-file-system.mjs';
 import { resetNotifications } from './expo-notifications.mjs';
@@ -31,9 +32,14 @@ export function setNow(localTime) {
 }
 
 /** Etkin dönemde dersi (yoksa açarak) programa ekler. */
-export async function addClass(weekday, name, startTime, endTime, extra = {}) {
-  const course = await app().ensureCourse(name);
-  return app().addScheduleItems([{ courseId: course.id, weekday, startTime, endTime, room: '', remindMinutes: 0, ...extra }]);
+export function addClass(weekday, name, startTime, endTime, extra = {}) {
+  return app().addScheduleItems(name, [{ weekday, startTime, endTime, room: '', remindMinutes: 0, ...extra }]);
+}
+
+/** Etkin dönemde bu addaki ders; yoksa açılır. */
+export async function openCourse(name) {
+  await app().addCourse(app().activeTermId, name);
+  return chosenCourse({ courseId: null, name });
 }
 
 export function exportBackup() {

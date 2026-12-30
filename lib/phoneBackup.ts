@@ -111,8 +111,8 @@ async function writeToFolder(kind: 'yedek' | 'otomatik'): Promise<{ uri: string;
   const { folder, writing } = getPlan();
   if (writing) removeFile(new File(writing));
   const file = new Directory(folder).createFile(backupFileName(kind), 'application/octet-stream');
-  await setPlan({ writing: file.uri });
   try {
+    await setPlan({ writing: file.uri });
     const missing = await writeBackupFile(file);
     await setPlan({ writing: '' });
     return { uri: file.uri, missing };

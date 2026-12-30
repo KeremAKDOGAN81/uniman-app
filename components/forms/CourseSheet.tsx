@@ -116,8 +116,7 @@ function CourseForm({
     }
     toast(item ? 'Ders güncellendi' : 'Ders eklendi');
     close(() => {
-      const { courses, terms } = useAppStore.getState();
-      if (result !== 'ok') offerRepeat(result.id, earlierCourse(result, courses, terms));
+      if (result !== 'ok') offerRepeat(result);
     });
   };
 

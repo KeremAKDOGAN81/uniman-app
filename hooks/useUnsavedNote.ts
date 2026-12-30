@@ -7,9 +7,13 @@ import { useAppStore } from '@/store/useAppStore';
 
 /**
  * Formdaki notu, kaydedilmeden uygulama kapanırsa kaybolmasın diye saklar. Form kapanınca siler;
- * uygulama kapatılırken form kapanmadığı için not kalır. Dönen işlev not kaydedilir edilmez çağrılır.
+ * uygulama kapatılırken form kapanmadığı için not kalır. Not, dönen işlevin içinde kaydedilir.
  */
-export function useUnsavedNote(itemId: number | null, note: UnsavedNote | null, restored: boolean): () => void {
+export function useUnsavedNote(
+  itemId: number | null,
+  note: UnsavedNote | null,
+  restored: boolean
+): (work: () => Promise<void>) => Promise<void> {
   const [keeper] = useState(() => {
     const { keepUnsavedNote, dropUnsavedNote } = useAppStore.getState();
     return createNoteKeeper(itemId, restored, { keep: keepUnsavedNote, drop: dropUnsavedNote });
@@ -31,5 +35,5 @@ export function useUnsavedNote(itemId: number | null, note: UnsavedNote | null, 
     };
   }, [keeper]);
 
-  return keeper.finish;
+  return keeper.save;
 }

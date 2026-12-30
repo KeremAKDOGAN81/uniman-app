@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { tellNotSaved } from '@/lib/ask';
+import { ask, tellNotSaved } from '@/lib/ask';
 import { parseBackup, type BackupData } from '@/lib/backup';
 import { DEFAULT_CALC, type CalcSettings } from '@/lib/calcSettings';
 import { calendarOf } from '@/lib/calendar';
@@ -52,6 +52,7 @@ import type {
   BackupPlan,
   ClassSlot,
   Course,
+  CourseRef,
   FinalPlan,
   Holiday,
   Note,
@@ -65,10 +66,11 @@ import type {
 
 export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
 type CourseDetails = Partial<Omit<Course, 'id' | 'termId' | 'name'>>;
-export type SlotInput = Omit<ClassSlot, 'id'>;
-export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
+export type SlotInput = Omit<ClassSlot, 'id' | 'courseId'>;
+export type ReminderInput = Pick<Reminder, 'title' | 'kind' | 'leadHours'> & { courseId: CourseRef | null; dueAt: Date };
 export type HolidayInput = Omit<Holiday, 'id'>;
-export type NoteInput = Pick<Note, 'courseId' | 'title' | 'body' | 'imageUri'>;
+export type NoteInput = Pick<Note, 'title' | 'body' | 'imageUri'> & { courseId: CourseRef | null };
+export type FinalInput = Omit<FinalPlan, 'courseId'> & { courseId: CourseRef };
 /**
  * Kayıttan sonra bildirimlerin durumu; kayıt hatırlatma istemiyorsa hep `ok`.
  * Kanal adıysa bildirim kuruldu ama kullanıcı o türü telefondan kapattığı için görünmeyecek.
@@ -105,7 +107,7 @@ type AppState = AppData & {
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
-  /** Not formu yazılırken çağırır; kaydedilince ya da vazgeçilince `dropUnsavedNote` ile siler. */
+  /** Not formu yazılırken çağırır; vazgeçilince `dropUnsavedNote` ile siler. Kaydedilen notunki notla birlikte silinir. */
   keepUnsavedNote: (note: UnsavedNote) => Promise<void>;
   dropUnsavedNote: (itemId: number | null) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
@@ -125,8 +127,6 @@ type AppState = AppData & {
   addHoliday: (input: HolidayInput) => Promise<void>;
   updateHoliday: (id: number, input: HolidayInput) => Promise<void>;
   removeHoliday: (id: number) => Promise<void>;
-  /** Etkin dönemde bu adda ders varsa onu, yoksa yeni açtığını döndürür. */
-  ensureCourse: (name: string) => Promise<Course>;
   /** Dersi AKTS'si ve notuyla tek seferde yazar. */
   addCourse: (termId: number, name: string, details?: CourseDetails) => Promise<Course | 'duplicate'>;
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
@@ -134,16 +134,18 @@ type AppState = AppData & {
   setLetters: (letters: Pick<Course, 'id' | 'letter'>[]) => Promise<void>;
   /** Derse bağlı her şeyle siler. */
   removeCourse: (id: number) => Promise<void>;
+  /** Devamsızlık hakkını yazar; okulun kuralı da sonraki derste yeniden yazılmasın diye saklanır. */
+  trackCourse: (course: CourseRef, absenceLimit: number, rule: Partial<Pick<CalcSettings, 'weeks' | 'attendance'>>) => Promise<void>;
   /** Bir dersin bir ya da birkaç günü; hepsi birlikte yazılır. */
-  addScheduleItems: (inputs: SlotInput[]) => Promise<Saved>;
-  updateScheduleItem: (id: number, input: SlotInput) => Promise<Saved>;
+  addScheduleItems: (course: CourseRef, inputs: SlotInput[]) => Promise<Saved>;
+  updateScheduleItem: (id: number, course: CourseRef, input: SlotInput) => Promise<Saved>;
   removeScheduleItem: (id: number) => Promise<void>;
   setClassReminder: (id: number, minutes: RemindMinutes) => Promise<Saved>;
   /** `missedOn` null ise tarihsiz yazılır. */
   addAbsence: (courseId: number, missedOn: string | null) => Promise<'ok' | 'duplicate'>;
   removeAbsence: (id: number) => Promise<void>;
-  /** Dersin eski hesabının yerine geçer. */
-  saveFinalPlan: (plan: FinalPlan) => Promise<void>;
+  /** Dersin eski hesabının yerine geçer. Dersin numarasını döndürür. */
+  saveFinalPlan: (plan: FinalInput) => Promise<number>;
   removeFinalPlan: (courseId: number) => Promise<void>;
   addReminder: (input: ReminderInput) => Promise<Saved>;
   /** Zamanı ileri bir güne ya da saate alınan yapılmış iş yeniden açılır. */
@@ -175,6 +177,9 @@ const NO_DATA: AppData = {
 /** Yazma işleri sırayla çalışır: hızlı iki basış iki ders açmaz, veritabanı işlemleri birbirine karışmaz. */
 const queue = createQueue();
 
+/** Seçilen fotoğrafın geçici dosyasını telefon kaydetmeden önce silmiş. */
+class PhotoGoneError extends Error {}
+
 /** Kullanıcının bir değişikliği. Yazılamazsa burada söylenir; hata, form açık kalsın diye yukarı da gider. */
 const inOrder = <T>(task: () => Promise<T>): Promise<T> =>
   queue(async () => {
@@ -182,10 +187,18 @@ const inOrder = <T>(task: () => Promise<T>): Promise<T> =>
       return await task();
     } catch (error) {
       console.warn('Değişiklik kaydedilemedi', error);
-      tellNotSaved();
+      if (error instanceof PhotoGoneError) ask('Fotoğraf bulunamadı', 'Fotoğrafı yeniden seç.');
+      else tellNotSaved();
       throw error;
     }
   });
+
+/** Notun kalıcı klasördeki fotoğrafı. `saved` nottaki eski fotoğraftır; yalnızca o kayıpsa boş döner. */
+function photoToSave(imageUri: string, saved = ''): string {
+  const kept = keepNoteImage(imageUri);
+  if (imageUri && !kept && imageUri !== saved) throw new PhotoGoneError();
+  return kept;
+}
 
 const sameName = (a: string, b: string) => normalizeCourseName(a) === normalizeCourseName(b);
 
@@ -211,12 +224,16 @@ async function ensureBackupPlan(): Promise<BackupPlan> {
   return plan;
 }
 
-/** Eski yerinde, geçici klasörde kalan not fotoğraflarını kalıcı klasöre alır. */
+/** Eski yerinde, geçici klasörde kalan not fotoğraflarını kalıcı klasöre alır. Alamazsa sonraki açılışta yeniden denenir. */
 async function rescueNoteImages(): Promise<void> {
-  const { notes } = await readData();
-  for (const note of notes) {
-    const imageUri = keepNoteImage(note.imageUri);
-    if (imageUri && imageUri !== note.imageUri) await updateRow('notes', note.id, { imageUri });
+  try {
+    const { notes } = await readData();
+    for (const note of notes) {
+      const imageUri = keepNoteImage(note.imageUri);
+      if (imageUri && imageUri !== note.imageUri) await updateRow('notes', note.id, { imageUri });
+    }
+  } catch (error) {
+    console.warn('Not fotoğrafları kurtarılamadı', error);
   }
 }
 
@@ -226,10 +243,12 @@ function checkUnsaved(unsaved: UnsavedNote[], { notes, courses }: AppData): Unsa
     .filter(({ itemId }) => itemId === null || notes.some((note) => note.id === itemId))
     .map((note) => {
       const courseGone = note.courseId !== null && !courses.some((course) => course.id === note.courseId);
+      const saved = notes.find(({ id }) => id === note.itemId);
       return {
         ...note,
         ...(courseGone ? { courseId: null, courseName: '' } : {}),
-        imageUri: imageExists(note.imageUri) ? note.imageUri : '',
+        // Yeni seçilen gitmişse nottaki fotoğraf kalır; kullanıcının kaldırdığı geri gelmez.
+        imageUri: imageExists(note.imageUri) ? note.imageUri : note.imageUri && (saved?.imageUri ?? ''),
       };
     });
 }
@@ -290,8 +309,8 @@ export const useAppStore = create<AppState>((set, get) => {
   const courseNamed = (termId: number, name: string, exceptId?: number) =>
     get().courses.find((course) => course.termId === termId && course.id !== exceptId && sameName(course.name, name));
 
-  const createCourse = async (termId: number, name: string, details?: CourseDetails): Promise<Course> => {
-    const id = await insertRow('courses', {
+  const insertCourse = (termId: number, name: string, details?: CourseDetails): Promise<number> =>
+    insertRow('courses', {
       termId,
       name: name.trim(),
       credits: null,
@@ -301,8 +320,25 @@ export const useAppStore = create<AppState>((set, get) => {
       repeatsId: null,
       ...details,
     });
-    await reload();
-    return get().courses.find((course) => course.id === id)!;
+
+  /**
+   * Kaydı, dersinin numarasını alan `write` ile yazar. Adıyla gelen ders etkin dönemde yoksa aynı işlemde açılır;
+   * biri yazılamazsa ikisi de kalmaz.
+   */
+  const withCourse = async <Ref extends CourseRef | null, Result>(
+    course: Ref,
+    write: (courseId: number | Extract<Ref, null>) => Promise<Result>
+  ): Promise<Result> => {
+    const { activeTermId } = get();
+    let result!: Result;
+    await withTransaction(async () => {
+      const courseId =
+        typeof course === 'string'
+          ? (courseNamed(activeTermId, course)?.id ?? (await insertCourse(activeTermId, course)))
+          : course;
+      result = await write(courseId as number | Extract<Ref, null>);
+    });
+    return result;
   };
 
   const isArchived = (courseId: number) =>
@@ -357,6 +393,23 @@ export const useAppStore = create<AppState>((set, get) => {
   const saveUnsaved = async (unsavedNotes: UnsavedNote[]) => {
     await setUnsavedNotes(unsavedNotes);
     set({ unsavedNotes });
+  };
+
+  const unsavedExcept = (id: number | null) => get().unsavedNotes.filter(({ itemId }) => itemId !== id);
+
+  /** Notu yazar, yarım kalanını aynı işlemde siler; biri yazılamazsa ikisi de olduğu gibi kalır. */
+  const writeNote = async (
+    itemId: number | null,
+    course: CourseRef | null,
+    write: (courseId: number | null) => Promise<unknown>
+  ) => {
+    const unsavedNotes = unsavedExcept(itemId);
+    await withCourse(course, async (courseId) => {
+      await write(courseId);
+      await setUnsavedNotes(unsavedNotes);
+    });
+    set({ unsavedNotes });
+    await reload();
   };
 
   const switchTerm = async (activeTermId: number) => {
@@ -460,11 +513,9 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ backupPlan });
       }),
 
-    keepUnsavedNote: (note) =>
-      queue(() => saveUnsaved([...get().unsavedNotes.filter(({ itemId }) => itemId !== note.itemId), note])),
+    keepUnsavedNote: (note) => queue(() => saveUnsaved([...unsavedExcept(note.itemId), note])),
 
-    dropUnsavedNote: (id) =>
-      queue(() => saveUnsaved(get().unsavedNotes.filter(({ itemId }) => itemId !== id))),
+    dropUnsavedNote: (id) => queue(() => saveUnsaved(unsavedExcept(id))),
 
     setTheme: (theme) =>
       inOrder(async () => {
@@ -575,14 +626,13 @@ export const useAppStore = create<AppState>((set, get) => {
         await afterHolidaysChanged();
       }),
 
-    ensureCourse: (name) =>
-      inOrder(async () => {
-        const { activeTermId } = get();
-        return courseNamed(activeTermId, name) ?? createCourse(activeTermId, name);
-      }),
-
     addCourse: (termId, name, details) =>
-      inOrder(async () => (courseNamed(termId, name) ? 'duplicate' : createCourse(termId, name, details))),
+      inOrder(async () => {
+        if (courseNamed(termId, name)) return 'duplicate';
+        const id = await insertCourse(termId, name, details);
+        await reload();
+        return get().courses.find((course) => course.id === id)!;
+      }),
 
     updateCourse: (id, patch) =>
       inOrder(async () => {
@@ -606,18 +656,29 @@ export const useAppStore = create<AppState>((set, get) => {
 
     removeCourse: (id) => inOrder(() => removeWithCourses('courses', id, [id])),
 
-    addScheduleItems: (inputs) =>
+    trackCourse: (course, absenceLimit, rule) =>
+      inOrder(async () => {
+        const calc = { ...get().calc, ...rule };
+        await withCourse(course, async (courseId) => {
+          await updateRow('courses', courseId, { absenceLimit });
+          await persistCalc(calc);
+        });
+        set({ calc });
+        await reload();
+      }),
+
+    addScheduleItems: (course, inputs) =>
       inOrder(async () => {
         const ids: number[] = [];
-        await withTransaction(async () => {
-          for (const input of inputs) ids.push(await insertRow('slots', input));
+        await withCourse(course, async (courseId) => {
+          for (const input of inputs) ids.push(await insertRow('slots', { ...input, courseId }));
         });
         return afterSlotsSaved(ids);
       }),
 
-    updateScheduleItem: (id, input) =>
+    updateScheduleItem: (id, course, input) =>
       inOrder(async () => {
-        await updateRow('slots', id, input);
+        await withCourse(course, (courseId) => updateRow('slots', id, { ...input, courseId }));
         return afterSlotsSaved([id]);
       }),
 
@@ -649,12 +710,16 @@ export const useAppStore = create<AppState>((set, get) => {
         await reload();
       }),
 
-    saveFinalPlan: (plan) =>
+    saveFinalPlan: ({ courseId: course, ...plan }) =>
       inOrder(async () => {
-        const exists = get().finalPlans.some((item) => item.courseId === plan.courseId);
-        if (exists) await updateRow('finalPlans', plan.courseId, plan);
-        else await insertRow('finalPlans', plan);
+        const saved = await withCourse(course, async (courseId) => {
+          const exists = get().finalPlans.some((item) => item.courseId === courseId);
+          if (exists) await updateRow('finalPlans', courseId, plan);
+          else await insertRow('finalPlans', { courseId, ...plan });
+          return courseId;
+        });
         await reload();
+        return saved;
       }),
 
     removeFinalPlan: (courseId) =>
@@ -663,18 +728,23 @@ export const useAppStore = create<AppState>((set, get) => {
         await reload();
       }),
 
-    addReminder: ({ dueAt, ...input }) =>
-      inOrder(async () =>
-        afterReminderSaved(await insertRow('reminders', { ...input, dueAt: toLocalDateTime(dueAt), done: false }))
-      ),
+    addReminder: ({ courseId: course, dueAt, ...input }) =>
+      inOrder(async () => {
+        const id = await withCourse(course, (courseId) =>
+          insertRow('reminders', { ...input, courseId, dueAt: toLocalDateTime(dueAt), done: false })
+        );
+        return afterReminderSaved(id);
+      }),
 
-    updateReminder: (id, { dueAt, ...input }) =>
+    updateReminder: (id, { courseId: course, dueAt, ...input }) =>
       inOrder(async () => {
         const saved = get().reminders.find((item) => item.id === id);
         const next = toLocalDateTime(dueAt);
         // Yapılmış iş ileri bir zamana alındıysa yeniden yapılacak demektir. Form saniyeyi saklamaz, ona bakılmaz.
         const moved = saved?.dueAt.slice(0, 16) !== next.slice(0, 16) && dueAt.getTime() > Date.now();
-        await updateRow('reminders', id, { ...input, dueAt: next, ...(moved ? { done: false } : {}) });
+        await withCourse(course, (courseId) =>
+          updateRow('reminders', id, { ...input, courseId, dueAt: next, ...(moved ? { done: false } : {}) })
+        );
         return afterReminderSaved(id);
       }),
 
@@ -694,24 +764,20 @@ export const useAppStore = create<AppState>((set, get) => {
         await refreshNotifications({ mayAsk: false });
       }),
 
-    addNote: (input) =>
+    addNote: ({ courseId: course, ...input }) =>
       inOrder(async () => {
-        await insertRow('notes', {
-          ...input,
-          imageUri: keepNoteImage(input.imageUri),
-          createdAt: new Date().toISOString(),
-          pinned: false,
-        });
-        await reload();
+        const imageUri = photoToSave(input.imageUri);
+        await writeNote(null, course, (courseId) =>
+          insertRow('notes', { ...input, courseId, imageUri, createdAt: new Date().toISOString(), pinned: false })
+        );
       }),
 
-    updateNote: (id, input) =>
+    updateNote: (id, { courseId: course, ...input }) =>
       inOrder(async () => {
         const current = get().notes.find((note) => note.id === id);
         if (!current) return;
-        const imageUri = keepNoteImage(input.imageUri);
-        await updateRow('notes', id, { ...input, imageUri });
-        await reload();
+        const imageUri = photoToSave(input.imageUri, current.imageUri);
+        await writeNote(id, course, (courseId) => updateRow('notes', id, { ...input, courseId, imageUri }));
         if (imageUri !== current.imageUri) deleteNoteImage(current.imageUri);
       }),
 

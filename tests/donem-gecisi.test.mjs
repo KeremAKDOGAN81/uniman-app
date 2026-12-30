@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import { app, newPhone, restart, setNow } from './helpers/app.mjs';
+import { addClass, app, newPhone, openCourse, restart, setNow } from './helpers/app.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
 const donem = (name) => ({ name, startsOn: null, endsOn: null });
@@ -20,22 +20,22 @@ test('ilk açılışta içinde bulunulan dönem hazır gelir', async () => {
 });
 
 test('aynı ad aynı derse gider, iki kez basmak ikinci ders açmaz', async () => {
-  const [first, second] = await Promise.all([app().ensureCourse('Fizik'), app().ensureCourse(' FİZİK ')]);
-  assert.equal(first.id, second.id);
+  await Promise.all([addClass('Pazartesi', 'Fizik', '09:00', '10:00'), addClass('Salı', ' FİZİK ', '09:00', '10:00')]);
   assert.deepEqual(app().courses.map((course) => course.name), ['Fizik']);
+  assert.deepEqual(app().slots.map((slot) => slot.courseId), [app().courses[0].id, app().courses[0].id]);
 });
 
 test('büyük I ile yazılan ad ikinci ders açmaz', async () => {
   for (const [first, second] of [['Linux', 'LINUX'], ['Kimya', 'KIMYA'], ['Isı Transferi', 'ISI TRANSFERİ']]) {
-    assert.equal((await app().ensureCourse(second)).id, (await app().ensureCourse(first)).id, second);
+    assert.equal((await openCourse(second)).id, (await openCourse(first)).id, second);
   }
 });
 
 test('yeni dönem başlayınca eskisi arşivde durur, aynı adlı dersler karışmaz', async () => {
-  const guzFizik = await app().ensureCourse('Fizik');
+  const guzFizik = await openCourse('Fizik');
   await app().updateCourse(guzFizik.id, { letter: 'FF', credits: 5 });
   assert.equal(await app().startTerm(donem('2026-2027 Bahar')), 'ok');
-  const baharFizik = await app().ensureCourse('Fizik');
+  const baharFizik = await openCourse('Fizik');
   await restart();
 
   assert.equal(etkin(), '2026-2027 Bahar');
@@ -49,8 +49,8 @@ test('yeni dönem başlayınca eskisi arşivde durur, aynı adlı dersler karı�
 });
 
 test('dönemde aynı ad ikinci kez kullanılamaz', async () => {
-  await app().ensureCourse('Fizik');
-  const kimya = await app().ensureCourse('Kimya');
+  await openCourse('Fizik');
+  const kimya = await openCourse('Kimya');
   assert.equal(await app().updateCourse(kimya.id, { name: 'fizik' }), 'duplicate');
   assert.equal(await app().updateCourse(kimya.id, { name: 'KİMYA' }), 'ok');
   assert.equal(await app().addCourse(app().activeTermId, 'Fizik'), 'duplicate');
@@ -75,7 +75,7 @@ test('yılı yazmayan ikinci geçmiş dönem eklenmez, sırası bilinemez', asyn
 
 test('etkin dönem silinmez, arşivdeki dersleriyle silinir', async () => {
   const guz = app().activeTermId;
-  await app().ensureCourse('Fizik');
+  await openCourse('Fizik');
   await app().startTerm(donem('2026-2027 Bahar'));
   await app().removeTerm(app().activeTermId);
   assert.equal(app().terms.length, 2);

@@ -9,7 +9,7 @@ import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
 import { useUnsavedNote } from '@/hooks/useUnsavedNote';
 import { ask } from '@/lib/ask';
-import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
+import { chosenCourse, courseToSave, offerRepeat, openedCourse, type CourseChoice } from '@/lib/courseChoice';
 import { hapticSuccess } from '@/lib/haptics';
 import { pickNoteImage } from '@/lib/pickNoteImage';
 import { useToast } from '@/lib/toast';
@@ -57,7 +57,7 @@ function NoteForm({
   const choice: CourseChoice = { courseId: note.courseId, name: note.courseName };
   const change = (part: Partial<UnsavedNote>) => setNote((last) => ({ ...last, ...part }));
   const isBlank = JSON.stringify(note) === JSON.stringify(blank);
-  const forget = useUnsavedNote(blank.itemId, isBlank ? null : note, unsaved !== null);
+  const saveNote = useUnsavedNote(blank.itemId, isBlank ? null : note, unsaved !== null);
 
   const { markEdited } = useContext(SheetFormContext);
   useEffect(() => {
@@ -81,15 +81,13 @@ function NoteForm({
       ask('Başlık boş', 'Nota bir başlık yaz.');
       return;
     }
-    const { courseId, repeats } = await resolveCourse(choice);
+    const courseId = courseToSave(choice);
     const input = { courseId, title: title.trim(), body: body.trim(), imageUri };
-    if (item) await updateNote(item.id, input);
-    else await addNote(input);
-    forget();
+    await saveNote(() => (item ? updateNote(item.id, input) : addNote(input)));
     hapticSuccess();
     toast(item ? 'Not güncellendi' : 'Not eklendi');
-    if (!item) onAdded?.(courseId);
-    close(() => offerRepeat(courseId, repeats));
+    if (!item) onAdded?.(chosenCourse(choice)?.id ?? null);
+    close(() => offerRepeat(openedCourse(courseId)));
   };
 
   return (
