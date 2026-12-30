@@ -4,7 +4,7 @@ import { beforeEach, mock, test } from 'node:test';
 import { createNoteKeeper } from '@/lib/unsavedNote';
 import { app, exportBackup, newPhone, openCourse, restart } from './helpers/app.mjs';
 import { File, moveContainer, Paths, setAge } from './helpers/expo-file-system.mjs';
-import { rawExec } from './helpers/expo-sqlite.mjs';
+import { blockWrite, rawExec } from './helpers/expo-sqlite.mjs';
 
 const YENI = { itemId: null, courseId: null, courseName: 'Fizik', title: 'Optik', body: 'Kırılma', imageUri: '' };
 const yarimlar = () => app().unsavedNotes;
@@ -36,6 +36,32 @@ test('her notun yarım kalanı ayrı durur', async () => {
   assert.deepEqual(yarimlar(), [YENI, { ...eski, body: 'Devamı' }]);
   await app().dropUnsavedNote(eski.itemId);
   assert.deepEqual(yarimlar(), [YENI]);
+});
+
+test('not, yarım kalanının silinmesiyle birlikte yazılır; silinemezse not da yazılmaz', async () => {
+  const tahta = await yaz('Tahta');
+  const eski = { ...YENI, itemId: tahta.id, title: 'Tahta, ek' };
+  await app().keepUnsavedNote(YENI);
+  await app().keepUnsavedNote(eski);
+  const kaydet = [
+    () => app().addNote({ courseId: null, title: 'Optik', body: '', imageUri: '' }),
+    () => app().updateNote(tahta.id, { courseId: null, title: 'Tahta, ek', body: '', imageUri: '' }),
+  ];
+  const durum = () => [app().notes.map((note) => note.title), yarimlar()];
+
+  const kaldir = blockWrite('INSERT', 'settings', "NEW.key = 'unsaved_notes'");
+  for (const yazma of kaydet) await assert.rejects(yazma(), /disk is full/);
+  assert.deepEqual(durum(), [['Tahta'], [YENI, eski]]);
+  await restart();
+  assert.deepEqual(durum(), [['Tahta'], [YENI, eski]]);
+
+  kaldir();
+  await kaydet[0]();
+  assert.deepEqual(durum(), [['Optik', 'Tahta'], [eski]]);
+  await kaydet[1]();
+  assert.deepEqual(durum(), [['Optik', 'Tahta, ek'], []]);
+  await restart();
+  assert.deepEqual(durum(), [['Optik', 'Tahta, ek'], []]);
 });
 
 test('yarım notun seçilmiş fotoğrafı da durur, silinmişse not fotoğrafsız açılır', async () => {
@@ -118,7 +144,7 @@ test('değişiklik yapılmayan form saklananlara dokunmaz', () => {
   assert.deepEqual(olan, []);
 });
 
-test('kaydedilen not, form kapanırken ana ekrana dönülünce geri gelmez', () => {
+test('vazgeçilen not, form kapanırken ana ekrana dönülünce geri gelmez', () => {
   const { olan, change, flush, bekle, finish } = form(null);
   change({ title: 'Optik' });
   bekle();
@@ -126,6 +152,29 @@ test('kaydedilen not, form kapanırken ana ekrana dönülünce geri gelmez', () 
   flush();
   change({ title: 'Optik 2' });
   bekle();
+  assert.deepEqual(olan, ['sakla Optik', 'sil null']);
+});
+
+test('kaydedilen notun yazılmayı bekleyen son hâli, form kapanırken de saklanmaz', async () => {
+  const { olan, change, flush, bekle, save, finish } = form(null);
+  change({ title: 'Optik' });
+  await save(async () => {
+    flush();
+    bekle();
+  });
+  change({ title: 'Optik 2' });
+  bekle();
+  flush();
+  finish();
+  assert.deepEqual(olan, []);
+});
+
+test('kaydedilemeyen not saklanmayı sürdürür, vazgeçilince silinir', async () => {
+  const { olan, change, bekle, save, finish } = form(null);
+  change({ title: 'Optik' });
+  await assert.rejects(save(async () => Promise.reject(new Error('Yer kalmadı'))));
+  bekle();
+  finish();
   assert.deepEqual(olan, ['sakla Optik', 'sil null']);
 });
 

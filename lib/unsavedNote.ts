@@ -15,11 +15,12 @@ type Storage = {
 export function createNoteKeeper(itemId: number | null, restored: boolean, { keep, drop }: Storage) {
   let latest: UnsavedNote | null = null;
   let isKept = restored;
+  let isSaving = false;
   let isDone = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const write = () => {
-    if (isDone) return;
+    if (isSaving || isDone) return;
     if (latest) {
       isKept = true;
       void keep(latest);
@@ -41,7 +42,19 @@ export function createNoteKeeper(itemId: number | null, restored: boolean, { kee
       clearTimeout(timer);
       write();
     },
-    /** Not kaydedildi ya da vazgeçildi; bundan sonra gelen değişiklik de saklanmaz. */
+    /** Notu yazan iş, saklananı da siler; o sırada ve sonrasında saklanmaz. Yazılamazsa saklama sürer. */
+    async save(work: () => Promise<void>): Promise<void> {
+      isSaving = true;
+      try {
+        await work();
+        isDone = true;
+      } finally {
+        isSaving = false;
+        clearTimeout(timer);
+        timer = setTimeout(write, PAUSE);
+      }
+    },
+    /** Vazgeçildi; bundan sonra gelen değişiklik de saklanmaz. */
     finish(): void {
       latest = null;
       clearTimeout(timer);

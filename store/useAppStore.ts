@@ -107,7 +107,7 @@ type AppState = AppData & {
   setLetterScale: (scale: LetterScaleId) => Promise<void>;
   setCalc: (patch: Partial<CalcSettings>) => Promise<void>;
   setBackupPlan: (patch: Partial<BackupPlan>) => Promise<void>;
-  /** Not formu yazılırken çağırır; kaydedilince ya da vazgeçilince `dropUnsavedNote` ile siler. */
+  /** Not formu yazılırken çağırır; vazgeçilince `dropUnsavedNote` ile siler. Kaydedilen notunki notla birlikte silinir. */
   keepUnsavedNote: (note: UnsavedNote) => Promise<void>;
   dropUnsavedNote: (itemId: number | null) => Promise<void>;
   setTheme: (theme: ThemeChoice) => Promise<void>;
@@ -382,6 +382,23 @@ export const useAppStore = create<AppState>((set, get) => {
     set({ unsavedNotes });
   };
 
+  const unsavedExcept = (id: number | null) => get().unsavedNotes.filter(({ itemId }) => itemId !== id);
+
+  /** Notu yazar, yarım kalanını aynı işlemde siler; biri yazılamazsa ikisi de olduğu gibi kalır. */
+  const writeNote = async (
+    itemId: number | null,
+    course: CourseRef | null,
+    write: (courseId: number | null) => Promise<unknown>
+  ) => {
+    const unsavedNotes = unsavedExcept(itemId);
+    await withCourse(course, async (courseId) => {
+      await write(courseId);
+      await setUnsavedNotes(unsavedNotes);
+    });
+    set({ unsavedNotes });
+    await reload();
+  };
+
   const switchTerm = async (activeTermId: number) => {
     set({ ...(await readData()), activeTermId });
     await refreshNotifications({ mayAsk: true });
@@ -483,11 +500,9 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ backupPlan });
       }),
 
-    keepUnsavedNote: (note) =>
-      queue(() => saveUnsaved([...get().unsavedNotes.filter(({ itemId }) => itemId !== note.itemId), note])),
+    keepUnsavedNote: (note) => queue(() => saveUnsaved([...unsavedExcept(note.itemId), note])),
 
-    dropUnsavedNote: (id) =>
-      queue(() => saveUnsaved(get().unsavedNotes.filter(({ itemId }) => itemId !== id))),
+    dropUnsavedNote: (id) => queue(() => saveUnsaved(unsavedExcept(id))),
 
     setTheme: (theme) =>
       inOrder(async () => {
@@ -739,10 +754,9 @@ export const useAppStore = create<AppState>((set, get) => {
     addNote: ({ courseId: course, ...input }) =>
       inOrder(async () => {
         const imageUri = keepNoteImage(input.imageUri);
-        await withCourse(course, (courseId) =>
+        await writeNote(null, course, (courseId) =>
           insertRow('notes', { ...input, courseId, imageUri, createdAt: new Date().toISOString(), pinned: false })
         );
-        await reload();
       }),
 
     updateNote: (id, { courseId: course, ...input }) =>
@@ -750,8 +764,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const current = get().notes.find((note) => note.id === id);
         if (!current) return;
         const imageUri = keepNoteImage(input.imageUri);
-        await withCourse(course, (courseId) => updateRow('notes', id, { ...input, courseId, imageUri }));
-        await reload();
+        await writeNote(id, course, (courseId) => updateRow('notes', id, { ...input, courseId, imageUri }));
         if (imageUri !== current.imageUri) deleteNoteImage(current.imageUri);
       }),
 

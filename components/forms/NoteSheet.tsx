@@ -57,7 +57,7 @@ function NoteForm({
   const choice: CourseChoice = { courseId: note.courseId, name: note.courseName };
   const change = (part: Partial<UnsavedNote>) => setNote((last) => ({ ...last, ...part }));
   const isBlank = JSON.stringify(note) === JSON.stringify(blank);
-  const forget = useUnsavedNote(blank.itemId, isBlank ? null : note, unsaved !== null);
+  const saveNote = useUnsavedNote(blank.itemId, isBlank ? null : note, unsaved !== null);
 
   const { markEdited } = useContext(SheetFormContext);
   useEffect(() => {
@@ -83,9 +83,7 @@ function NoteForm({
     }
     const courseId = courseToSave(choice);
     const input = { courseId, title: title.trim(), body: body.trim(), imageUri };
-    if (item) await updateNote(item.id, input);
-    else await addNote(input);
-    forget();
+    await saveNote(() => (item ? updateNote(item.id, input) : addNote(input)));
     hapticSuccess();
     toast(item ? 'Not güncellendi' : 'Not eklendi');
     if (!item) onAdded?.(chosenCourse(choice)?.id ?? null);
