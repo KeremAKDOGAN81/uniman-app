@@ -143,7 +143,8 @@ test('geciken bildirim, dersin adı değişince silinmez, saati değişince sili
   assert.equal(deliveredAt('2027-01-25T08:00:00').length, 1);
   assert.equal(deliveredAt('2027-02-01T08:00:00')[0].body, 'Fizik I saat 09:00');
 
-  await app().updateScheduleItem(app().slots[0].id, { ...app().slots[0], startTime: '09:10' });
+  const { id, courseId, ...saat } = app().slots[0];
+  await app().updateScheduleItem(id, courseId, { ...saat, startTime: '09:10' });
   assert.equal(deliveredAt('2027-01-25T08:00:00').length, 0);
 });
 

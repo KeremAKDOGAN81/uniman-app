@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, mock, test } from 'node:test';
 
 import { createNoteKeeper } from '@/lib/unsavedNote';
-import { app, exportBackup, newPhone, restart } from './helpers/app.mjs';
+import { app, exportBackup, newPhone, openCourse, restart } from './helpers/app.mjs';
 import { File, moveContainer, Paths, setAge } from './helpers/expo-file-system.mjs';
 import { rawExec } from './helpers/expo-sqlite.mjs';
 
@@ -75,7 +75,7 @@ test('notu silinen ya da yedekle değişen yarım düzenleme kalmaz', async () =
 });
 
 test('dersi silinen yarım not derssiz açılır', async () => {
-  const ders = await app().ensureCourse('Fizik');
+  const ders = await openCourse('Fizik');
   await app().keepUnsavedNote({ ...YENI, courseId: ders.id });
   await app().removeCourse(ders.id);
   await restart();

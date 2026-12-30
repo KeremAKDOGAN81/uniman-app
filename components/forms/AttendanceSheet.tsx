@@ -8,7 +8,7 @@ import { type } from '@/constants/typography';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
 import { absenceHint, changeAbsenceForm, readAbsenceForm, weeklyLoad, type AbsenceForm } from '@/lib/attendance';
-import { chosenCourse, NO_COURSE, offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
+import { chosenCourse, courseToSave, NO_COURSE, offerRepeat, openedCourse, type CourseChoice } from '@/lib/courseChoice';
 import { parseNumber } from '@/lib/parseNumber';
 import { useToast } from '@/lib/toast';
 import type { Course } from '@/lib/types';
@@ -32,9 +32,8 @@ const loadOf = (courseId: number | undefined) =>
 function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle<AttendanceDraft>['close'] }) {
   const c = useColors();
   const activeTermId = useAppStore((state) => state.activeTermId);
-  const updateCourse = useAppStore((state) => state.updateCourse);
+  const trackCourse = useAppStore((state) => state.trackCourse);
   const calc = useAppStore((state) => state.calc);
-  const setCalc = useAppStore((state) => state.setCalc);
   const toast = useToast((state) => state.show);
   const [choice, setChoice] = useState<CourseChoice>(course ? { courseId: course.id, name: course.name } : NO_COURSE);
   const [form, setForm] = useState<AbsenceForm>({
@@ -59,13 +58,11 @@ function AttendanceForm({ course, close }: { course?: Course; close: SheetHandle
       ask('Hak sayısı geçersiz', 'Devamsızlık hakkına en az 1 olan bir tam sayı yaz.');
       return;
     }
-    const { courseId, repeats } = await resolveCourse(choice);
-    if (courseId === null) return;
-    await updateCourse(courseId, { absenceLimit: max });
-    // Okulun kuralı sonraki derste yeniden yazılmasın.
-    if (right) await setCalc({ weeks: right.weeks, attendance: right.attendance });
+    const saved = courseToSave(choice);
+    if (saved === null) return;
+    await trackCourse(saved, max, right ? { weeks: right.weeks, attendance: right.attendance } : {});
     toast(tracked ? 'Devamsızlık hakkı güncellendi' : 'Ders takibe alındı');
-    close(() => offerRepeat(courseId, repeats));
+    close(() => offerRepeat(openedCourse(saved)));
   };
 
   return (

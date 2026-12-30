@@ -3,7 +3,7 @@ import { beforeEach, test } from 'node:test';
 
 import { answer, useAsk } from '@/lib/ask';
 import { offerNewLetters } from '@/lib/newLetters';
-import { app, newPhone, restart } from './helpers/app.mjs';
+import { app, newPhone, openCourse, restart } from './helpers/app.mjs';
 
 const SAU = { AA: 90, BA: 85, BB: 80, CB: 75, CC: 65, DC: 58, DD: 50, FD: 40 };
 const soru = () => useAsk.getState().queue[0];
@@ -15,7 +15,7 @@ const sec = async (text) => {
 const harfler = () => Object.fromEntries(app().courses.map((course) => [course.name, course.letter]));
 
 async function not(name, letter, score100) {
-  const course = await app().ensureCourse(name);
+  const course = await openCourse(name);
   await app().updateCourse(course.id, { credits: 5, letter, score100 });
   return course;
 }

@@ -54,6 +54,9 @@ export type Course = {
   repeatsId: number | null;
 };
 
+/** Kaydın dersi: numarası ya da kayıtla birlikte etkin dönemde açılacak dersin adı. */
+export type CourseRef = number | string;
+
 /** Dersten kaç dakika önce haber verileceği; 0 ise hatırlatma yok. */
 export type RemindMinutes = 0 | 10 | 15 | 30 | 60 | 120 | 180;
 

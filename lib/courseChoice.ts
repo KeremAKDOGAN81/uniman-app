@@ -1,7 +1,7 @@
 import { ask } from '@/lib/ask';
 import { normalizeCourseName } from '@/lib/courseName';
 import { earlierCourse } from '@/lib/termScope';
-import type { Course } from '@/lib/types';
+import type { Course, CourseRef } from '@/lib/types';
 import { useAppStore } from '@/store/useAppStore';
 
 /** Formdaki ders: listeden seçildiyse numarası, yazıldıysa yalnızca adı. */
@@ -17,32 +17,28 @@ export function chosenCourse({ courseId, name }: CourseChoice): Course | undefin
   return courses.find((course) => course.termId === activeTermId && normalizeCourseName(course.name) === key);
 }
 
-/**
- * Dersin numarası; yazılan ad etkin dönemde yoksa ders açılır. Ad boşsa null.
- * `repeats`: yeni açılan dersin tekrarı olabileceği eski ders.
- */
-export async function resolveCourse(
-  choice: CourseChoice
-): Promise<{ courseId: number | null; repeats: Course | null }> {
-  if (choice.courseId === null && !choice.name.trim()) return { courseId: null, repeats: null };
-  const existing = chosenCourse(choice);
-  if (existing) return { courseId: existing.id, repeats: null };
-  const course = await useAppStore.getState().ensureCourse(choice.name);
-  const { courses, terms } = useAppStore.getState();
-  return { courseId: course.id, repeats: earlierCourse(course, courses, terms) };
+/** Kaydedilecek ders; yazılan ad etkin dönemde yoksa ders kayıtla birlikte açılır. Ad boşsa null. */
+export function courseToSave(choice: CourseChoice): CourseRef | null {
+  return chosenCourse(choice)?.id ?? (choice.name.trim() || null);
+}
+
+/** Kayıtla birlikte açılan ders; ders zaten varsa ya da seçilmediyse yoktur. */
+export function openedCourse(saved: CourseRef | null): Course | undefined {
+  return typeof saved === 'string' ? chosenCourse({ courseId: null, name: saved }) : undefined;
 }
 
 /** Yeni açılan ders eski bir dönemde de varsa ikisini bağlamayı önerir. */
-export function offerRepeat(courseId: number | null, repeats: Course | null): void {
-  if (courseId === null || !repeats) return;
-  const { terms, updateCourse } = useAppStore.getState();
+export function offerRepeat(opened: Course | undefined): void {
+  const { courses, terms, updateCourse } = useAppStore.getState();
+  const repeats = opened && earlierCourse(opened, courses, terms);
+  if (!repeats) return;
   const term = terms.find((item) => item.id === repeats.termId);
   ask(
     'Bu dersi tekrar mı alıyorsun?',
     `${repeats.name}, ${term?.name} döneminde de var. Bağlarsan ikisi aynı dersin tekrarı sayılır.`,
     [
       { text: 'Hayır', style: 'cancel' },
-      { text: 'Evet, tekrar', onPress: () => void updateCourse(courseId, { repeatsId: repeats.id }) },
+      { text: 'Evet, tekrar', onPress: () => void updateCourse(opened.id, { repeatsId: repeats.id }) },
     ]
   );
 }

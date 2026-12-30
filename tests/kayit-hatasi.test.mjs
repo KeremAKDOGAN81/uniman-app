@@ -66,7 +66,7 @@ for (const [ne, ...engel] of [
 
 test('aynı uyarı ekrandayken ikinci kez çıkmaz', async () => {
   setDatabaseDown(true);
-  await Promise.allSettled([app().ensureCourse('Kimya'), app().setTheme('dark')]);
+  await Promise.allSettled([app().addCourse(app().activeTermId, 'Kimya'), app().setTheme('dark')]);
   assert.deepEqual(uyarilar(), ['Değişiklik kaydedilemedi']);
 });
 

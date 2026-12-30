@@ -7,7 +7,7 @@ import { ChipRow, Field, Labelled } from '@/components/ui';
 import { EARLY_REMINDERS, REMINDER_KINDS } from '@/constants/options';
 import { useCourse } from '@/hooks/useTermData';
 import { ask } from '@/lib/ask';
-import { offerRepeat, resolveCourse, type CourseChoice } from '@/lib/courseChoice';
+import { courseToSave, offerRepeat, openedCourse, type CourseChoice } from '@/lib/courseChoice';
 import { comingDateInputs, formatDay, padTime, parseLocalDateTime, toDateInput } from '@/lib/dates';
 import { hapticSuccess } from '@/lib/haptics';
 import { pickDay, reminderDays, savedDay, typeDay } from '@/lib/reminderDay';
@@ -71,13 +71,13 @@ function ReminderForm({
       ask('Zamanı geçmiş', 'İleri bir gün ya da saat seç.');
       return;
     }
-    const { courseId, repeats } = await resolveCourse(choice);
+    const courseId = courseToSave(choice);
     const input = { courseId, title: title.trim(), kind, dueAt, leadHours };
     const { notifications } = item ? await updateReminder(item.id, input) : await addReminder(input);
     hapticSuccess();
     toast(item ? 'Hatırlatma güncellendi' : 'Hatırlatma eklendi');
     close(() => {
-      offerRepeat(courseId, repeats);
+      offerRepeat(openedCourse(courseId));
       if (future) void followUpReminder(notifications);
     });
   };
