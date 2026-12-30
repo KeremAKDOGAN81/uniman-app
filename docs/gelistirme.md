@@ -30,6 +30,8 @@ npm test
 npx tsc --noEmit
 ```
 
+Yeni indirilen klasörde `tsc`, `transitionProperty` gibi stiller için hata verirse önce `npx expo customize tsconfig.json` çalıştır. Eksik olan `expo-env.d.ts` dosyasını oluşturur; `npm start` da aynısını yapar.
+
 ## Telefona APK kurma (Android)
 
 ```bash

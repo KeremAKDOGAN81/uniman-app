@@ -30,6 +30,8 @@ npm test
 npx tsc --noEmit
 ```
 
+In a fresh clone, `tsc` may report errors for styles such as `transitionProperty`. Run `npx expo customize tsconfig.json` first: it creates the missing `expo-env.d.ts`. `npm start` creates it too.
+
 ## Sideload APK (Android)
 
 ```bash
