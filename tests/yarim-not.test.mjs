@@ -3,7 +3,7 @@ import { beforeEach, mock, test } from 'node:test';
 
 import { createNoteKeeper } from '@/lib/unsavedNote';
 import { app, exportBackup, newPhone, openCourse, restart } from './helpers/app.mjs';
-import { File, moveContainer, Paths, setAge } from './helpers/expo-file-system.mjs';
+import { clearCache, File, moveContainer, Paths, setAge } from './helpers/expo-file-system.mjs';
 import { blockWrite, rawExec } from './helpers/expo-sqlite.mjs';
 
 const YENI = { itemId: null, courseId: null, courseName: 'Fizik', title: 'Optik', body: 'Kırılma', imageUri: '' };
@@ -86,6 +86,23 @@ test('düzenlenen notun fotoğrafı uygulama güncellenince de yerindedir', asyn
   await restart();
   assert.equal(yarimlar()[0].imageUri, app().notes[0].imageUri);
   assert.equal(new File(yarimlar()[0].imageUri).exists, true);
+});
+
+test('yarım düzenlemede seçilen yeni fotoğraf silinmişse notun eski fotoğrafı kalır, kaldırılan geri gelmez', async () => {
+  const foto = (ad) => {
+    const dosya = new File(Paths.cache, ad);
+    dosya.writeSync(ad);
+    return dosya.uri;
+  };
+  await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: foto('eski.jpg') });
+  const [not] = app().notes;
+  await app().keepUnsavedNote({ ...YENI, itemId: not.id, imageUri: foto('yeni.jpg') });
+  clearCache();
+  await restart();
+  assert.equal(yarimlar()[0].imageUri, not.imageUri);
+  await app().keepUnsavedNote({ ...YENI, itemId: not.id, imageUri: '' });
+  await restart();
+  assert.equal(yarimlar()[0].imageUri, '');
 });
 
 test('notu silinen ya da yedekle değişen yarım düzenleme kalmaz', async () => {

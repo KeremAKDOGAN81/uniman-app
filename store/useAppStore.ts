@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { tellNotSaved } from '@/lib/ask';
+import { ask, tellNotSaved } from '@/lib/ask';
 import { parseBackup, type BackupData } from '@/lib/backup';
 import { DEFAULT_CALC, type CalcSettings } from '@/lib/calcSettings';
 import { calendarOf } from '@/lib/calendar';
@@ -177,6 +177,9 @@ const NO_DATA: AppData = {
 /** Yazma işleri sırayla çalışır: hızlı iki basış iki ders açmaz, veritabanı işlemleri birbirine karışmaz. */
 const queue = createQueue();
 
+/** Seçilen fotoğrafın geçici dosyasını telefon kaydetmeden önce silmiş. */
+class PhotoGoneError extends Error {}
+
 /** Kullanıcının bir değişikliği. Yazılamazsa burada söylenir; hata, form açık kalsın diye yukarı da gider. */
 const inOrder = <T>(task: () => Promise<T>): Promise<T> =>
   queue(async () => {
@@ -184,10 +187,18 @@ const inOrder = <T>(task: () => Promise<T>): Promise<T> =>
       return await task();
     } catch (error) {
       console.warn('Değişiklik kaydedilemedi', error);
-      tellNotSaved();
+      if (error instanceof PhotoGoneError) ask('Fotoğraf bulunamadı', 'Fotoğrafı yeniden seç.');
+      else tellNotSaved();
       throw error;
     }
   });
+
+/** Notun kalıcı klasördeki fotoğrafı. `saved` nottaki eski fotoğraftır; yalnızca o kayıpsa boş döner. */
+function photoToSave(imageUri: string, saved = ''): string {
+  const kept = keepNoteImage(imageUri);
+  if (imageUri && !kept && imageUri !== saved) throw new PhotoGoneError();
+  return kept;
+}
 
 const sameName = (a: string, b: string) => normalizeCourseName(a) === normalizeCourseName(b);
 
@@ -232,10 +243,12 @@ function checkUnsaved(unsaved: UnsavedNote[], { notes, courses }: AppData): Unsa
     .filter(({ itemId }) => itemId === null || notes.some((note) => note.id === itemId))
     .map((note) => {
       const courseGone = note.courseId !== null && !courses.some((course) => course.id === note.courseId);
+      const saved = notes.find(({ id }) => id === note.itemId);
       return {
         ...note,
         ...(courseGone ? { courseId: null, courseName: '' } : {}),
-        imageUri: imageExists(note.imageUri) ? note.imageUri : '',
+        // Yeni seçilen gitmişse nottaki fotoğraf kalır; kullanıcının kaldırdığı geri gelmez.
+        imageUri: imageExists(note.imageUri) ? note.imageUri : note.imageUri && (saved?.imageUri ?? ''),
       };
     });
 }
@@ -753,7 +766,7 @@ export const useAppStore = create<AppState>((set, get) => {
 
     addNote: ({ courseId: course, ...input }) =>
       inOrder(async () => {
-        const imageUri = keepNoteImage(input.imageUri);
+        const imageUri = photoToSave(input.imageUri);
         await writeNote(null, course, (courseId) =>
           insertRow('notes', { ...input, courseId, imageUri, createdAt: new Date().toISOString(), pinned: false })
         );
@@ -763,7 +776,7 @@ export const useAppStore = create<AppState>((set, get) => {
       inOrder(async () => {
         const current = get().notes.find((note) => note.id === id);
         if (!current) return;
-        const imageUri = keepNoteImage(input.imageUri);
+        const imageUri = photoToSave(input.imageUri, current.imageUri);
         await writeNote(id, course, (courseId) => updateRow('notes', id, { ...input, courseId, imageUri }));
         if (imageUri !== current.imageUri) deleteNoteImage(current.imageUri);
       }),
