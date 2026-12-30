@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 import { BackupError } from '@/lib/backup';
 import { importBackupText } from '@/lib/backupFile';
-import { app, exportBackup, exportBackupFile, newPhone, restart, restoreFile } from './helpers/app.mjs';
+import { addClass, app, exportBackup, exportBackupFile, newPhone, restart, restoreFile } from './helpers/app.mjs';
 import { clearCache, Directory, File, makeUnreadable, moveContainer, Paths } from './helpers/expo-file-system.mjs';
-import { rawExec } from './helpers/expo-sqlite.mjs';
+import { scheduled } from './helpers/expo-notifications.mjs';
+import { blockWrite, rawExec } from './helpers/expo-sqlite.mjs';
 
 beforeEach(newPhone);
 
@@ -20,6 +21,7 @@ const addNote = (title, imageUri = '') => app().addNote({ title, body: '', cours
 const uriOf = (title) => app().notes.find((note) => note.title === title).imageUri;
 const read = (uri) => fs.readFileSync(fileURLToPath(uri), 'utf8');
 const exists = (uri) => new File(uri).exists;
+const kept = () => new Directory(Paths.document, 'note-images').list().map((file) => read(file.uri));
 
 test('telefon geçici dosyaları silince not fotoğrafı kaybolmaz', async () => {
   await app().addNote({ title: 'Tahta', body: '', courseId: null, imageUri: pickedPhoto('tahta') });
@@ -43,6 +45,25 @@ test('eski sürümde geçici klasörde kalan fotoğraf açılışta kurtarılır
   clearCache();
   await restart();
   assert.equal(read(app().notes[0].imageUri), 'eski');
+});
+
+test('kurtarılan fotoğrafın adresi yazılamazsa uygulama yine açılır, kopyası kalmaz', async () => {
+  await addClass('Pazartesi', 'Fizik', '09:00', '10:00', { remindMinutes: 60 });
+  const photo = pickedPhoto('eski');
+  rawExec(`INSERT INTO notes (title, body, created_at, image_uri) VALUES ('Eski', '', '2026-10-01T10:00:00.000Z', '${photo}')`);
+  const unblock = blockWrite('UPDATE', 'notes');
+  for (let i = 0; i < 2; i++) {
+    scheduled.clear();
+    await restart();
+    assert.deepEqual([app().ready, app().unreadable, uriOf('Eski')], [true, false, photo]);
+    assert.deepEqual(kept(), []);
+    assert.notEqual(scheduled.size, 0);
+  }
+
+  unblock();
+  await restart();
+  assert.notEqual(uriOf('Eski'), photo);
+  assert.deepEqual(kept(), ['eski']);
 });
 
 test('yeni telefona yüklenen yedekte fotoğraf da gelir', async () => {

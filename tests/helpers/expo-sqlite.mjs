@@ -21,6 +21,12 @@ export function rawExec(sql) {
 
 export const rawAll = (sql) => connection.prepare(sql).all();
 
+/** Koşula uyan kayıt yazılamaz; dönen işlev engeli kaldırır. */
+export function blockWrite(when, table, condition = '1') {
+  rawExec(`CREATE TRIGGER engel BEFORE ${when} ON ${table} WHEN ${condition} BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END;`);
+  return () => rawExec('DROP TRIGGER engel');
+}
+
 let down = false;
 /** Kayıtlar okunamaz ve yazılamaz; `false` ile düzelir. */
 export function setDatabaseDown(value) {

@@ -211,12 +211,16 @@ async function ensureBackupPlan(): Promise<BackupPlan> {
   return plan;
 }
 
-/** Eski yerinde, geçici klasörde kalan not fotoğraflarını kalıcı klasöre alır. */
+/** Eski yerinde, geçici klasörde kalan not fotoğraflarını kalıcı klasöre alır. Alamazsa sonraki açılışta yeniden denenir. */
 async function rescueNoteImages(): Promise<void> {
-  const { notes } = await readData();
-  for (const note of notes) {
-    const imageUri = keepNoteImage(note.imageUri);
-    if (imageUri && imageUri !== note.imageUri) await updateRow('notes', note.id, { imageUri });
+  try {
+    const { notes } = await readData();
+    for (const note of notes) {
+      const imageUri = keepNoteImage(note.imageUri);
+      if (imageUri && imageUri !== note.imageUri) await updateRow('notes', note.id, { imageUri });
+    }
+  } catch (error) {
+    console.warn('Not fotoğrafları kurtarılamadı', error);
   }
 }
 
