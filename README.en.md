@@ -38,15 +38,18 @@ It works offline. There is no account, and your records stay on your phone. The 
 - Shows your term average and overall average (GPA) separately.
 - Set a target GPA to see the average you need from the courses without a grade yet.
 - Letter grade limits can be changed to match your school.
+- Link a course you are retaking to the earlier one, and only one of the two counts in your GPA.
 
 ### Exams, homework and absences
 
 - Reminds you 1 hour or 1 day before an exam or a deadline.
+- During exam week, on days without classes, the home screen shows your next exam in large type with the time left.
 - Works out your absence limit for a course and shows how many you have left.
 
 ### Notes and terms
 
 - Link a note to its course and add a photo of the blackboard.
+- An unfinished note is kept even if the app closes, so you can carry on where you left off.
 - Starting a new term moves the old one to the archive. Its courses, notes and average stay there, and note search covers the archive too.
 
 ## Your records stay with you

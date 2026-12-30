@@ -38,15 +38,18 @@ UniMan üniversite öğrencileri için bir ders asistanı. Açınca günün ders
 - Dönem ortalamanı ve genel ortalamanı (AGNO) ayrı gösterir.
 - Hedeflediğin genel ortalamayı yazınca, notu girilmemiş derslerden kaç ortalama gerektiğini hesaplar.
 - Harf notu sınırlarını okuluna göre değiştirebilirsin.
+- Tekrar aldığın dersi eskisine bağlarsın, genel ortalamada ikisinden yalnızca biri sayılır.
 
 ### Sınav, ödev ve devamsızlık
 
 - Sınav ve ödevden 1 saat ya da 1 gün önce hatırlatır.
+- Sınav haftasında, dersin olmadığı gün sıradaki sınavını ana sayfada büyük yazar, ne kadar kaldığını gösterir.
 - Derslerinin devamsızlık hakkını hesaplar, kaç hakkın kaldığını gösterir.
 
 ### Notlar ve dönemler
 
 - Notunu dersine bağlar, yanına tahtanın fotoğrafını eklersin.
+- Yarım kalan notun kaybolmaz, uygulama kapansa da kaldığın yerden sürdürürsün.
 - Yeni dönem başlatınca eskisi arşive kaydedilir. Eski derslerin, notların ve ortalaman orada durur, notlarda arama arşive de bakar.
 
 ## Kayıtların sende
