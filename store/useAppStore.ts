@@ -64,6 +64,7 @@ import type {
 } from '@/lib/types';
 
 export type TermInput = Pick<Term, 'name' | 'startsOn' | 'endsOn'>;
+type CourseDetails = Partial<Omit<Course, 'id' | 'termId' | 'name'>>;
 export type SlotInput = Omit<ClassSlot, 'id'>;
 export type ReminderInput = Pick<Reminder, 'courseId' | 'title' | 'kind' | 'leadHours'> & { dueAt: Date };
 export type HolidayInput = Omit<Holiday, 'id'>;
@@ -125,7 +126,8 @@ type AppState = AppData & {
   removeHoliday: (id: number) => Promise<void>;
   /** Etkin dönemde bu adda ders varsa onu, yoksa yeni açtığını döndürür. */
   ensureCourse: (name: string) => Promise<Course>;
-  addCourse: (termId: number, name: string) => Promise<Course | 'duplicate'>;
+  /** Dersi AKTS'si ve notuyla tek seferde yazar. */
+  addCourse: (termId: number, name: string, details?: CourseDetails) => Promise<Course | 'duplicate'>;
   updateCourse: (id: number, patch: Partial<Omit<Course, 'id' | 'termId'>>) => Promise<'ok' | 'duplicate'>;
   /** Derslerin harfini birlikte değiştirir; 100'lük notları kalır. */
   setLetters: (letters: Pick<Course, 'id' | 'letter'>[]) => Promise<void>;
@@ -287,7 +289,7 @@ export const useAppStore = create<AppState>((set, get) => {
   const courseNamed = (termId: number, name: string, exceptId?: number) =>
     get().courses.find((course) => course.termId === termId && course.id !== exceptId && sameName(course.name, name));
 
-  const createCourse = async (termId: number, name: string): Promise<Course> => {
+  const createCourse = async (termId: number, name: string, details?: CourseDetails): Promise<Course> => {
     const id = await insertRow('courses', {
       termId,
       name: name.trim(),
@@ -296,6 +298,7 @@ export const useAppStore = create<AppState>((set, get) => {
       score100: null,
       absenceLimit: null,
       repeatsId: null,
+      ...details,
     });
     await reload();
     return get().courses.find((course) => course.id === id)!;
@@ -574,8 +577,8 @@ export const useAppStore = create<AppState>((set, get) => {
         return courseNamed(activeTermId, name) ?? createCourse(activeTermId, name);
       }),
 
-    addCourse: (termId, name) =>
-      inOrder(async () => (courseNamed(termId, name) ? 'duplicate' : createCourse(termId, name))),
+    addCourse: (termId, name, details) =>
+      inOrder(async () => (courseNamed(termId, name) ? 'duplicate' : createCourse(termId, name, details))),
 
     updateCourse: (id, patch) =>
       inOrder(async () => {

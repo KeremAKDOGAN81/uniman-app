@@ -106,9 +106,9 @@ function CourseForm({
       score100,
       ...(older ? { repeatsId: repeatsId || null } : {}),
     };
-    const added = item ? null : await addCourse(courseTermId, trimmed);
-    const result =
-      added === 'duplicate' ? added : await updateCourse(added?.id ?? item!.id, { ...grade, name: trimmed });
+    const result = item
+      ? await updateCourse(item.id, { ...grade, name: trimmed })
+      : await addCourse(courseTermId, trimmed, grade);
     if (result === 'duplicate') {
       const term = useAppStore.getState().terms.find((other) => other.id === courseTermId);
       ask('Bu adda bir ders var', `${term?.name} döneminde ${trimmed} zaten kayıtlı.`);
@@ -117,7 +117,7 @@ function CourseForm({
     toast(item ? 'Ders güncellendi' : 'Ders eklendi');
     close(() => {
       const { courses, terms } = useAppStore.getState();
-      if (added && added !== 'duplicate') offerRepeat(added.id, earlierCourse(added, courses, terms));
+      if (result !== 'ok') offerRepeat(result.id, earlierCourse(result, courses, terms));
     });
   };
 

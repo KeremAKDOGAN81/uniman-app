@@ -3,9 +3,9 @@ import { beforeEach, test } from 'node:test';
 
 import { answer, useAsk } from '@/lib/ask';
 import { runAutoBackup, turnOffAutoBackup, turnOnAutoBackup } from '@/lib/phoneBackup';
-import { addClass, app, newPhone } from './helpers/app.mjs';
+import { addClass, app, newPhone, restart } from './helpers/app.mjs';
 import { setPicked } from './helpers/expo-file-system.mjs';
-import { setDatabaseDown } from './helpers/expo-sqlite.mjs';
+import { rawExec, setDatabaseDown } from './helpers/expo-sqlite.mjs';
 
 const uyarilar = () => useAsk.getState().queue.map(({ title }) => title);
 
@@ -21,6 +21,28 @@ test('değişiklik yazılamazsa söylenir, hata forma da gider', async () => {
   await assert.rejects(app().removeScheduleItem(ders.id));
   assert.deepEqual(uyarilar(), ['Değişiklik kaydedilemedi']);
   assert.equal(app().slots.length, 1);
+});
+
+/** Koşula uyan kayıt yazılamaz; dönen işlev engeli kaldırır. */
+const engelle = (when, table, condition) => {
+  rawExec(`CREATE TRIGGER engel BEFORE ${when} ON ${table} WHEN ${condition} BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END;`);
+  return () => rawExec('DROP TRIGGER engel');
+};
+
+test('yeni ders notuyla birlikte yazılır; yazılamazsa hiç eklenmez, ikinci deneme ekler', async () => {
+  const kaydet = () => app().addCourse(app().activeTermId, 'Kimya', { credits: 5, letter: 'AA', score100: 92 });
+  const kaldir = engelle('INSERT', 'courses', 'NEW.credits = 5');
+  await assert.rejects(kaydet(), /disk is full/);
+  assert.deepEqual(uyarilar(), ['Değişiklik kaydedilemedi']);
+  await restart();
+  assert.deepEqual(app().courses.map(({ name }) => name), ['Fizik']);
+
+  kaldir();
+  const kimya = await kaydet();
+  assert.deepEqual([kimya.name, kimya.credits, kimya.letter, kimya.score100, kimya.repeatsId], ['Kimya', 5, 'AA', 92, null]);
+  await restart();
+  assert.deepEqual(app().courses.find(({ id }) => id === kimya.id), kimya);
+  assert.equal(await kaydet(), 'duplicate');
 });
 
 test('aynı uyarı ekrandayken ikinci kez çıkmaz', async () => {
