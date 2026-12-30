@@ -14,7 +14,7 @@ UniMan üniversite öğrencileri için bir ders asistanı. Açınca günün ders
 
 <p align="center">
   <img src="docs/magaza/gorseller/play-ekran-2-final.png" width="32%" alt="Final hesabı: Olasılık dersinden geçmek için finalden en az 68 gerekiyor">
-  <img src="docs/magaza/gorseller/play-ekran-3-ortalama.png" width="32%" alt="Dönem ortalaması 3.11, genel ortalama 2.97 ve 3.00 hedefi için gereken ortalama">
+  <img src="docs/magaza/gorseller/play-ekran-3-ortalama.png" width="32%" alt="Dönem ortalaması 3.39, genel ortalama 2.94 ve 3.00 hedefi için gereken ortalama">
   <img src="docs/magaza/gorseller/play-ekran-4-hafta.png" width="32%" alt="Haftalık program: dersler, sınıflar ve aradaki boş saatler">
 </p>
 <p align="center">
